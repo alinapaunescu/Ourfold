@@ -4,6 +4,60 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## Phase 1: Supabase schema foundation & RLS (2026-11-23)
+
+**Status:** done locally; waiting on the owner to link the hosted project so the migrations can be pushed (task 8).
+
+### Built
+- `npx supabase init` (`project_id = "ourfold"`, Postgres 17). Migrations `0001`–`0010`: helpers, profiles
+  (auto-created on sign-up), families + members + membership RPCs, children, module_settings, consents,
+  invites + invite RPCs, push_tokens, duty_shifts, and the `powersync` publication (synced tables only).
+- RPCs: `create_family`, `create_invite` (6 chars, no `0O1I`, 72 h, owner/adult only), `accept_invite`
+  (single use, expiry, already-member check, 10 failed attempts per user per hour), `leave_family`
+  (last owner can't leave while others remain; the last member out closes the family), `remove_member`
+  (owner only, never the last owner).
+- Server-side §7 rules: `created_by` is always the caller, scope columns can't change, edits to soft-deleted
+  rows are ignored unless the update undeletes, clients cannot hard-delete anything except their own push tokens.
+- `supabase/seed.sql`: Alex (owner) and Sam (adult) in "Demo Family" with Robin, due 6 weeks ago and born
+  2 weeks early. Local-only sign-in: `alex@example.com` / `sam@example.com`, password `ourfold-local-demo`.
+- `src/core/family/api.ts`: typed, zod-parsed wrappers for the five RPCs with stable error codes. It takes an
+  `rpc` function, so Phase 3 passes `(fn, args) => supabase.rpc(fn, args)`.
+- CI's database job now runs `npx supabase db start` + `npx supabase test db` with the CLI pinned in package.json.
+
+### Verified
+- `npx supabase test db`: **77 assertions pass** in 5 files (schema-wide checks, membership RLS, family and
+  user-scope data RLS, RPC behaviour). Includes: member reads ✓, non-member reads/writes ✗, partner can't read
+  personal module settings, consents or push tokens, invite expiry, double accept, already-member,
+  guessing limit, last-owner rules.
+- Planted two loosened policies → 3 tests failed as expected → database reset.
+- `npm run verify` green: 22 tests, also in all 6 time zones.
+
+### Deviations (details in docs/decisions/002-database-security-model.md)
+- Helpers live in a `private` schema (not callable through the API); `is_family_member` is created in `0003`.
+- `accept_invite` returns `{ok, ...}` instead of raising, so failed guesses can be counted (new table
+  `invite_attempts`).
+- `duty_shifts.tzid` added (needed for repeating shifts, R21); `children.due_date` is nullable but a child
+  needs a due date or a birth date.
+- Phase 12 no longer creates `duty_shifts` (done here); plan updated.
+
+### Not done yet
+- **Task 8, `npx supabase db push`:** needs the owner to sign the CLI in and link `ourfold-dev` (see below).
+  After that Claude runs the push, with the owner's OK.
+
+### Owner's manual checks (Phase 1)
+1. In PowerShell in the project folder run `npx supabase login` (opens the browser), then
+   `npx supabase link --project-ref YOUR_PROJECT_REF` (the ref is in the dashboard URL; it asks for the
+   database password from B3). Tell Claude when it's done.
+2. After the push, in the Supabase dashboard → Table Editor, check that the tables exist and each shows
+   "RLS enabled". Nothing needs checking on the iPhone or Android for this phase: it has no app screens.
+
+### Open questions
+- Ownership transfer: today the only way to hand over is for an owner to stay until a second owner exists, and
+  there is no RPC to promote someone. Add `set_member_role` in Phase 3 (Family tab)?
+- Should a user be limited in how many families they can create? (No limit today.)
+
+---
+
 ## Phase 0: Project bootstrap & guardrails (2026-11-23)
 
 **Status:** code complete, waiting on the owner's device builds (see below).
@@ -51,5 +105,5 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 3. Check both in light and dark mode.
 
 ### Open questions
-- GitHub repository URL, so it can be added as the git remote (pushing still needs the owner's OK).
+- ~~GitHub repository URL~~: added as `origin` (`alinapaunescu/Ourfold`) in Phase 1. Not pushed yet.
 - Does the owner want the template's Expo plugin for Claude Code enabled? (Not needed for the plan.)

@@ -267,7 +267,7 @@ interface ModuleManifest {
 | `module_settings` | `id`, `module_id`, `family_id` *or* `user_id`, `enabled` (bool), `hidden` (bool, user override), `config` (jsonb) | family / user |
 | `consents` | `id`, `user_id`, `kind` (`health_data`, `cycle_sync`, ...), `granted_at`, `revoked_at`, `policy_version` | user |
 | `push_tokens` | `user_id`, `token`, `platform` | **not synced** |
-| `duty_shifts` | `id`, `family_id`, `user_id`, `starts_at`, `ends_at`, `recurrence` (rrule, optional) | family |
+| `duty_shifts` | `id`, `family_id`, `user_id` (who is on duty), `starts_at`, `ends_at`, `recurrence` (rrule, optional), `tzid` (required when recurring) | family |
 
 ### 6.2 Household
 | `chores` | `id`, `family_id`, `title`, `notes`, `assignee_user_id`, `effort` (1–3), `rrule` (null = one-off), `dtstart_local` (`YYYY-MM-DDTHH:mm`), `tzid`, `due_date`, `sort_key` |
@@ -296,6 +296,7 @@ interface ModuleManifest {
 ### 6.7 RLS helpers (Phase 1)
 ```sql
 -- SECURITY DEFINER avoids recursive RLS on family_members (classic Supabase pitfall)
+-- Built in Phase 1 as private.is_family_member (the `private` schema is not exposed by the Data API)
 create function public.is_family_member(fid uuid) returns boolean
   language sql security definer stable set search_path = public as $$
   select exists (select 1 from family_members
@@ -645,7 +646,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 **Prerequisites:** Phases 7 and 4 (push tokens).
 
 **Tasks**
-1. Migrations + RLS + pgTAP for `duty_shifts` (+ `handoff_briefs`: `id`, `family_id`, `from_user`, `to_user`, `created_at`, `payload` jsonb, `note`).
+1. Migrations + RLS + pgTAP for `handoff_briefs` (`duty_shifts` already exists from Phase 1, migration 0009) (`handoff_briefs`: `id`, `family_id`, `from_user`, `to_user`, `created_at`, `payload` jsonb, `note`).
 2. Duty schedule screen: tonight's split (presets: "I take first half", alternate nights) stored as shifts; current on-duty indicator in the Today header.
 3. `logic/brief.ts` (pure): build the brief from care events since the shift start (uses infant summaries through the **core event/query interface**, not by importing the infant module. Expose the needed read functions via a core-level `CareSummaryProvider` that the infant module registers. Document this pattern in an ADR).
 4. Edge Function `notify-family` (Deno): triggered by a database webhook on `handoff_briefs` insert → sends an Expo push to `to_user`. Also used for opt-in "partner logged X" notifications. Respects on-duty: during a shift, non-urgent reminders target only the on-duty user (local scheduler checks `duty_shifts`).

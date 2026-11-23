@@ -300,9 +300,9 @@ When you're done, tell Claude "the .env.local file is filled in".
 - [x] B1: Apple Developer enrollment started (reported 2026-11-23; must be approved before the first iPhone build)
 - [x] B2: Expo account (verified: logged in as `alinanae`)
 - [x] B3: Supabase `ourfold-dev` project, DB password in your password manager (reported)
-- [x] B4: private GitHub repo (reported; give Claude the URL in Phase 0)
-- [ ] B5: ✅ Docker 29.9 (running), EAS CLI 27.11, Git identity, Git long paths. ❌ **Windows long paths still off** (B5 step 5)
-- [ ] B6: ✅ Android SDK, `Pixel_10` emulator with Google Play, platform-tools on PATH. ❌ **`ANDROID_HOME` variable missing** (B6 step 4)
+- [x] B4: private GitHub repo `alinapaunescu/Ourfold` (added as the `origin` remote; nothing pushed yet)
+- [x] B5: Docker 29.9 (running), EAS CLI 27.11, Git identity, Git long paths, Windows long paths (fixed)
+- [x] B6: Android SDK, `Pixel_10` emulator with Google Play, platform-tools on PATH, `ANDROID_HOME` (fixed)
 - [x] C: `eas login` done (verified)
 - [ ] Optional: I1 Google Play account started
 
