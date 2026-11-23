@@ -134,7 +134,7 @@ These are **interactive and take passwords**, so you run them, not Claude. Open 
    npx supabase link --project-ref YOUR_PROJECT_REF
    ```
 
-### C1. iPhone: register and install (during Phase 0, when Claude asks)
+### C1. iPhone: register and install (⏸ paused: Android-first until the Apple account exists)
 1. Run this, choose **Website**, and open the link/QR code **on the iPhone in Safari**:
    ```bash
    eas device:create
@@ -163,8 +163,11 @@ Claude (or you) runs `npx expo start --dev-client`. On the iPhone, open Ourfold.
 
 1. Sign up at https://www.powersync.com (free tier is fine for development).
 2. Create a project/instance in a region near your Supabase region.
-3. Follow PowerSync's official **Supabase integration guide** to connect it to `ourfold-dev`. Enter the database details and password from B3 **in the PowerSync dashboard yourself**.
-   - If the guide tells you to create a publication named `powersync`, check with Claude first: Phase 1 already creates it.
+3. Connect it to `ourfold-dev` with the **manual** database connection, **not** the "Set Up with Supabase" button
+   (that one creates a publication for *all* tables, including invites and push tokens, which must not sync).
+   Use the `powersync_role` database user (Claude creates it in a migration, then you set its password in the
+   Supabase SQL Editor) and Supabase's **Direct** connection string.
+   - Don't run the guide's `CREATE PUBLICATION` SQL: Phase 1 already created the `powersync` publication.
 4. In the instance's **client auth** settings, enable **Supabase Auth**.
 5. Copy the **instance URL** (`https://<id>.powersync.journeyapps.com`) for Part E.
 6. When Claude finishes `powersync/sync-config.yaml` in Phase 3, deploy it in the PowerSync dashboard (Claude will tell you where).
@@ -181,7 +184,7 @@ Claude creates `.env.example`. You create `.env.local` next to it (it's gitignor
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API Keys → **publishable** key (older projects call it **anon**) | ✅ yes (security rules protect data) |
 | `EXPO_PUBLIC_POWERSYNC_URL` | D5 | ✅ yes |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | H2 | ✅ yes |
-| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | H4 | ✅ yes |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | H4 (leave empty while Android-first) | ✅ yes |
 
 **Never** put these in the project folder, in git or in the chat:
 - ❌ Supabase **secret / service_role** key. It only lives in Supabase as an Edge Function secret, which you set yourself when Phase 12/14 asks.
@@ -192,7 +195,7 @@ Claude creates `.env.example`. You create `.env.local` next to it (it's gitignor
 When you're done, tell Claude "the .env.local file is filled in".
 
 ### E1. Supabase Auth settings (before Phase 3)
-1. **Apple:** Supabase → Authentication → Sign In / Providers → **Apple** → enable → put your identifier (A4) under *Client IDs* → Save. (The secret-key fields are for web sign-in. Leave them empty.)
+1. ⏸ *(skip while Android-first)* **Apple:** Supabase → Authentication → Sign In / Providers → **Apple** → enable → put your identifier (A4) under *Client IDs* → Save. (The secret-key fields are for web sign-in. Leave them empty.)
 2. **Email code:** Authentication → Email Templates → **Magic Link** template → make sure the body contains `{{ .Token }}` (users type the 6-digit code) → Save.
 3. **Account linking:** Authentication → Sign In / Providers (or Settings) → turn on **"Allow manual linking"**, so users can add Google/email to an Apple account before switching to Android.
 4. **Before TestFlight (Phase 14):** set up custom SMTP (Resend, Postmark, Amazon SES…) under Authentication → SMTP Settings. The built-in sender is heavily rate-limited.
@@ -222,7 +225,7 @@ When you're done, tell Claude "the .env.local file is filled in".
 2. **Clients → Create client** → type **Android** → package name = your identifier (A4) → paste the SHA-1 → Create. (Nothing to copy; Google matches it automatically.)
 3. Repeat for every other signing key Claude tells you about: the EAS **production** keystore, and later the **Play App Signing** key from Play Console → *Test and release → App integrity*. A missing fingerprint causes the `DEVELOPER_ERROR` failure on Android.
 
-### H4. iOS client ID
+### H4. iOS client ID (⏸ skip while Android-first)
 1. **Clients → Create client** → type **iOS** → bundle ID = your identifier (A4) → Create.
 2. Copy the **Client ID** into `.env.local` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. Claude derives the "reversed client ID" URL scheme from it.
 

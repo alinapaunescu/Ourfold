@@ -2,6 +2,11 @@
 
 Newest phase first. Each entry: what was built, deviations, owner's manual checks, open questions.
 
+> **Android-first (owner's decision, 2026-11-23):** there is no paid Apple Developer account yet, so iPhone
+> builds and Apple-only work are paused. Until it exists: build and test on Android only (emulator + a second
+> Android device); defer Sign in with Apple, the iOS Google client ID and every "iPhone" manual check. Code
+> stays cross-platform (R35–R38 still apply), and the iPhone checks run once the account exists.
+
 ---
 
 ## Phase 2: `core/time`, the date & time library (2026-11-23)
