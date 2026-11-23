@@ -13,5 +13,55 @@
     "title": "Page not found",
     "message": "This screen doesn't exist.",
     "goHome": "Go to the home screen"
+  },
+  "time": {
+    "relative": {
+      "justNow": "just now",
+      "minutesAgo_one": "{{count}} min ago",
+      "minutesAgo_other": "{{count}} min ago",
+      "hoursAgo_one": "{{count}} h ago",
+      "hoursAgo_other": "{{count}} h ago",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "inMinutes_one": "in {{count}} min",
+      "inMinutes_other": "in {{count}} min",
+      "inHours_one": "in {{count}} h",
+      "inHours_other": "in {{count}} h",
+      "inDays_one": "in {{count}} day",
+      "inDays_other": "in {{count}} days"
+    },
+    "duration": {
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "unit": {
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months"
+    },
+    "age": {
+      "days_one": "{{count}} day old",
+      "days_other": "{{count}} days old",
+      "weeks_one": "{{count}} week old",
+      "weeks_other": "{{count}} weeks old",
+      "months_one": "{{count}} month old",
+      "months_other": "{{count}} months old",
+      "years_one": "{{count}} year old",
+      "years_other": "{{count}} years old",
+      "yearsMonths": "{{years}} {{months}} old"
+    },
+    "due": {
+      "daysUntil_one": "{{count}} day until due date",
+      "daysUntil_other": "{{count}} days until due date",
+      "weeksUntil_one": "{{count}} week until due date",
+      "weeksUntil_other": "{{count}} weeks until due date"
+    },
+    "pregnancy": {
+      "weeksDays": "{{weeks}}w {{days}}d",
+      "daysPastDue_one": "{{count}} day past due date",
+      "daysPastDue_other": "{{count}} days past due date"
+    }
   }
 }

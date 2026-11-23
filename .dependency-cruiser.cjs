@@ -35,6 +35,14 @@ module.exports = {
       to: { path: '^src/app/' },
     },
     {
+      name: 'time-only-through-index',
+      comment:
+        'R23: outside src/core/time, import the date library from @/core/time (index.ts) only.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/core/time/' },
+      to: { path: '^src/core/time/', pathNot: '^src/core/time/index\\.ts$' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       from: { path: '^src/' },
