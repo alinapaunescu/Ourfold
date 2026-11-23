@@ -6,7 +6,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 1: Supabase schema foundation & RLS (2026-11-23)
 
-**Status:** migrations 0001–0010 pushed to `ourfold-dev` (2026-11-23). 0011 (privilege alignment) is tested locally and waits for the owner's OK to push.
+**Status:** complete. Migrations 0001–0011 pushed to `ourfold-dev` (2026-11-23); hosted schema matches the migrations.
 
 ### Built
 - `npx supabase init` (`project_id = "ourfold"`, Postgres 17). Migrations `0001`–`0010`: helpers, profiles
@@ -46,8 +46,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
   Migration `0011_align_privileges` makes both identical (clients: only explicit grants; service role: plain
   read/write) and two new tests lock it in.
 
-### Not done yet
-- Push `0011_align_privileges` to `ourfold-dev` (needs the owner's OK), then re-run `db diff --remote`.
+- `0011` pushed; `db diff --remote` (public + private schemas) now reports no differences.
 
 ### Owner's manual checks (Phase 1)
 1. ~~Sign the CLI in and link `ourfold-dev`~~ (done 2026-11-23).
