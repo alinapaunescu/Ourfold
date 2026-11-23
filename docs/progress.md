@@ -6,7 +6,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 1: Supabase schema foundation & RLS (2026-11-23)
 
-**Status:** done locally; waiting on the owner to link the hosted project so the migrations can be pushed (task 8).
+**Status:** migrations 0001–0010 pushed to `ourfold-dev` (2026-11-23). 0011 (privilege alignment) is tested locally and waits for the owner's OK to push.
 
 ### Built
 - `npx supabase init` (`project_id = "ourfold"`, Postgres 17). Migrations `0001`–`0010`: helpers, profiles
@@ -25,7 +25,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 - CI's database job now runs `npx supabase db start` + `npx supabase test db` with the CLI pinned in package.json.
 
 ### Verified
-- `npx supabase test db`: **77 assertions pass** in 5 files (schema-wide checks, membership RLS, family and
+- `npx supabase test db`: **79 assertions pass** in 5 files (schema-wide checks, membership RLS, family and
   user-scope data RLS, RPC behaviour). Includes: member reads ✓, non-member reads/writes ✗, partner can't read
   personal module settings, consents or push tokens, invite expiry, double accept, already-member,
   guessing limit, last-owner rules.
@@ -40,15 +40,18 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
   needs a due date or a birth date.
 - Phase 12 no longer creates `duty_shifts` (done here); plan updated.
 
+- `db push --remote`: 0001–0010 applied to `ourfold-dev`; remote migration history matches local.
+- `db diff --remote` after the push showed only privilege differences: the hosted project gives new tables no
+  default privileges (and the service role no read/write), while the local stack grants everything.
+  Migration `0011_align_privileges` makes both identical (clients: only explicit grants; service role: plain
+  read/write) and two new tests lock it in.
+
 ### Not done yet
-- **Task 8, `npx supabase db push`:** needs the owner to sign the CLI in and link `ourfold-dev` (see below).
-  After that Claude runs the push, with the owner's OK.
+- Push `0011_align_privileges` to `ourfold-dev` (needs the owner's OK), then re-run `db diff --remote`.
 
 ### Owner's manual checks (Phase 1)
-1. In PowerShell in the project folder run `npx supabase login` (opens the browser), then
-   `npx supabase link --project-ref YOUR_PROJECT_REF` (the ref is in the dashboard URL; it asks for the
-   database password from B3). Tell Claude when it's done.
-2. After the push, in the Supabase dashboard → Table Editor, check that the tables exist and each shows
+1. ~~Sign the CLI in and link `ourfold-dev`~~ (done 2026-11-23).
+2. in the Supabase dashboard → Table Editor, check that the tables exist and each shows
    "RLS enabled". Nothing needs checking on the iPhone or Android for this phase: it has no app screens.
 
 ### Open questions

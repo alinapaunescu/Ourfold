@@ -1,6 +1,6 @@
 -- Schema-wide guarantees that every later migration must keep.
 begin;
-select plan(9);
+select plan(11);
 
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -61,6 +61,20 @@ select is_empty(
      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'push_tokens'
        and has_table_privilege('authenticated', c.oid, 'DELETE, TRUNCATE') $$,
   'clients can hard-delete nothing except their own push tokens (R19)'
+);
+
+-- A table a future migration forgets to grant must be closed to clients, as on the hosted project.
+create table public.zz_privilege_probe (id int primary key);
+select ok(
+  not has_table_privilege('anon', 'public.zz_privilege_probe', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
+  and not has_table_privilege('authenticated', 'public.zz_privilege_probe', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE'),
+  'new tables get no client privileges unless a migration grants them'
+);
+select ok(
+  has_table_privilege('service_role', 'public.children', 'SELECT, INSERT, UPDATE, DELETE')
+  and has_table_privilege('service_role', 'public.zz_privilege_probe', 'SELECT')
+  and not has_table_privilege('service_role', 'public.children', 'TRUNCATE'),
+  'the service role can read and write tables (existing and new) but not truncate them'
 );
 
 select * from finish();
