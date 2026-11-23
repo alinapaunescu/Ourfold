@@ -67,7 +67,7 @@ In-app chat, location sharing, meal planning, AI chat assistant, web app, subscr
 
 ## 2. Tech stack summary (details in `tech_stack.md`)
 
-TypeScript (strict) · React Native via **Expo** (dev builds, not Expo Go) · **Expo Router** · **PowerSync** on-device SQLite (OP-SQLite + SQLCipher) · **Supabase** (Postgres + RLS, Auth, Edge Functions, Storage) · Zustand for UI state · zod · date-fns + @date-fns/tz (inside `src/core/time` only) · rrule · react-native-calendars + @howljs/calendar-kit · victory-native · Jest + fast-check · dependency-cruiser · EAS Build/Submit/Update.
+TypeScript (strict) · React Native via **Expo** (dev builds, not Expo Go) · **Expo Router** · **PowerSync** on-device SQLite (OP-SQLite + SQLCipher) · **Supabase** (Postgres + RLS, Auth, Edge Functions, Storage) · Zustand for UI state · zod · `src/core/time` (own epoch-day maths + `Intl`, ADR 003) · rrule · react-native-calendars + @howljs/calendar-kit · victory-native · Jest + fast-check · dependency-cruiser · EAS Build/Submit/Update.
 
 **Dev environment facts:** the machine is **Windows 11**, shell is **PowerShell** (Git Bash is also available). There is **no Xcode and no iOS Simulator**. The app is tested on the owner's physical iPhone through an EAS **development build**, **and on Android in every phase**: the Android Studio emulator on this PC (or the co-parent's real Android phone) runs an Android development build and acts as the "second parent" device. The App Store launch comes first, but Android must never be broken (rules R35–R37).
 
@@ -358,7 +358,7 @@ Private pregnancy rows: readable if `visibility = 'family' and is_family_member(
 
 Rules: negative age-from-due-date → show "X weeks until due date" and no development windows yet. Unknown due date → fall back to birth date and show a hint to add the due date. Twins share dates but are separate `children` rows.
 
-**Required test cases (minimum):** term baby (born on due date); born 10 days late (age-from-due < chronological); preterm 32w (correction applies, then stops at chronological day 730); preterm 36w6d (corrected) vs 37w0d (not corrected); birth on 2028-02-29; due date across a year boundary; property test `ageFromDueDateDays(due, addDays(due, n)) === n`.
+**Required test cases (minimum):** term baby (born on due date); born 10 days late (age-from-due > chronological, because the due date came first); preterm 32w (correction applies, then stops at chronological day 730); preterm 36w6d (corrected) vs 37w0d (not corrected); birth on 2028-02-29; due date across a year boundary; property test `ageFromDueDateDays(due, addDays(due, n)) === n`.
 
 ### 8.4 Pregnancy (`src/core/time/pregnancy.ts`)
 | From | Due date |
@@ -468,7 +468,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 **Prerequisites:** Phase 0. (Independent of Phase 1 and can run in either order.)
 
 **Tasks**
-1. Install `date-fns`, `@date-fns/tz`, `rrule`.
+1. Install `rrule`. (date-fns and @date-fns/tz were evaluated and not needed, see ADR 003.)
 2. Implement `types.ts`, `clock.ts` (+ `FixedClock`), `calendarDate.ts`, `zones.ts` (instant↔local), `age.ts`, `pregnancy.ts`, `recurrence.ts`, `format.ts` (i18n-aware relative and duration formatting), `index.ts` (public API; nothing else is imported from outside).
 3. Tests: every required case in §8.3, §8.4, §8.6 plus property tests; run under all `test:tz` zones.
 4. Write `src/core/time/README.md`: one-page cheat sheet of which helper to use when (future phases rely on it).

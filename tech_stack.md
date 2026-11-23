@@ -196,7 +196,7 @@ The best conflict strategy is a data model that rarely produces conflicts:
 
 | Package | Purpose |
 |---|---|
-| `date-fns` (v4+) + `@date-fns/tz` | Date arithmetic & time-zone conversion, **only used inside `src/core/time`** |
+| ~~`date-fns` + `@date-fns/tz`~~ | Not used (Phase 2, ADR 003): `src/core/time` does date maths with integers and time zones with `Intl.DateTimeFormat` directly. Still approved if a later phase needs locale-aware formatting. |
 | `rrule` | RFC 5545 recurrence for events and chores |
 | `react-native-calendars` | Month view / agenda, cycle calendar with marked days |
 | `@howljs/calendar-kit` | Day/week timeline view for the shared calendar |

@@ -4,6 +4,50 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## Phase 2: `core/time`, the date & time library (2026-11-23)
+
+**Status:** complete, waiting for approval.
+
+### Built
+- `src/core/time/`: `types.ts` (branded `CalendarDate`, `Instant`, `LocalDateTime`, `WallTime`, `TimeZoneId`),
+  `calendarDate.ts` (epoch days, day/month/year maths with clamping, weekday, wall-clock maths), `zones.ts`
+  (instant parsing that also accepts Postgres/PowerSync formats, offsets, instant ↔ local with the plan's DST
+  rules, local day ranges), `clock.ts` (`systemClock`, `FixedClock`), `age.ts` (chronological, from due date,
+  corrected, preterm, plus `developmentAge` / `milestoneAge` with the "missing due date" fallback),
+  `pregnancy.ts` (due date by method, gestational age, trimester, past-due, post-term, due-date limits),
+  `recurrence.ts` (floating-time expansion for timed events, date-only expansion for all-day events and chores,
+  overrides, next occurrence), `format.ts` (relative time, durations, ages, gestational age; strings under
+  `time.*` in en.json), `index.ts` (the only public entry point), `README.md` (cheat sheet).
+- New dependency-cruiser rule: outside `src/core/time`, import only `@/core/time`.
+
+### Verified
+- `npm run verify` green: **196 tests**, also in all 6 time zones. Coverage of `src/core/time`: 99.7 % lines,
+  95.3 % branches (target ≥ 95 %).
+- Every required case from §8.3, §8.4 and §8.6, the 2027 DST transitions of New York, Bucharest and Sydney,
+  leap day 2028-02-29, year boundaries, plus property tests (epoch days vs `Date.UTC`, round trips,
+  `ageFromDueDateDays`, gestational age, local ↔ instant).
+- The fallback path for engines without `formatToParts` gives identical results (tested by removing it).
+- Planted a deep import of `@/core/time/calendarDate` and an `rrule` import in a module: depcruise and ESLint
+  both failed. Removed.
+
+### Deviations
+- **date-fns and @date-fns/tz not used** and uninstalled (ADR 003). `@date-fns/tz` returns NaN offsets on
+  runtimes without the `longOffset` Intl option, which Hermes may lack. The library uses `Intl` directly.
+- **Plan erratum fixed:** §8.3 said a baby born 10 days late has age-from-due < chronological. It's the other
+  way round (the due date came first). The test checks the correct maths, and the plan is corrected.
+- `Translate` (the `t` parameter) requires an options object, so i18next's `t` can be passed in directly.
+
+### Owner's manual checks
+None for this phase: it has no screens. The on-device check of Hermes' time-zone data happens in Phase 3's
+debug screen (iPhone and Android).
+
+### Open questions / for Phase 3
+- **Check on both phones in the Phase 3 debug screen:** `instantToLocal` for 3 zones, and that i18next plurals
+  work ("1 day" vs "2 days"). i18next needs `Intl.PluralRules`, and I can't confirm from here that Hermes in
+  RN 0.88 has it. If it's missing, a polyfill needs approval (R3).
+
+---
+
 ## Phase 1: Supabase schema foundation & RLS (2026-11-23)
 
 **Status:** complete. Migrations 0001–0011 pushed to `ourfold-dev` (2026-11-23); hosted schema matches the migrations.
