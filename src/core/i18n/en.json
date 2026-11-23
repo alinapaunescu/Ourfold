@@ -1,0 +1,17 @@
+{
+  "app": {
+    "name": "Ourfold"
+  },
+  "placeholder": {
+    "title": "Ourfold",
+    "body": "Your family's home base is being built. This is the Phase 0 placeholder screen.",
+    "configStatus": "Backend configuration: {{status}}",
+    "configOk": "ready",
+    "configMissing": "not set yet (expected until Phase 3)"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "message": "This screen doesn't exist.",
+    "goHome": "Go to the home screen"
+  }
+}
