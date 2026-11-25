@@ -309,6 +309,7 @@ Private pregnancy rows: readable if `visibility = 'family' and is_family_member(
 ### 6.8 Sync buckets (Phase 3; syntax must be checked against current PowerSync docs, which offer "Sync Rules" or the newer "Sync Streams")
 - `user_private` (parameter: `request.user_id()`): `cycle_days`, `consents`, user-scope `module_settings`, `pregnancies WHERE visibility='private' AND carrier_user_id = user`.
 - `family` (parameter: every `family_id` where the user is a non-deleted member): all family-scope tables, `pregnancies WHERE visibility='family'`, `cycle_shared_summaries`, `profiles` of co-members.
+- **Every new synced table** needs, in its migration: `alter publication powersync add table public.<t>;` **and** `grant select on public.<t> to powersync_role;` (role from migration 0012; a pgTAP test checks both lists match).
 - **Local-only tables** (never uploaded): `local_cycle_days` (used when `local_only = true`), `sync_errors`, `ui_prefs`.
 
 ---

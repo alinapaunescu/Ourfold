@@ -1,6 +1,6 @@
 -- Schema-wide guarantees that every later migration must keep.
 begin;
-select plan(11);
+select plan(13);
 
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -61,6 +61,20 @@ select is_empty(
      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'push_tokens'
        and has_table_privilege('authenticated', c.oid, 'DELETE, TRUNCATE') $$,
   'clients can hard-delete nothing except their own push tokens (R19)'
+);
+
+select set_eq(
+  $$ select c.relname::text from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r'
+       and has_table_privilege('powersync_role', c.oid, 'SELECT') $$,
+  $$ select tablename::text from pg_publication_tables where pubname = 'powersync' $$,
+  'powersync_role can read exactly the tables in the powersync publication'
+);
+
+select ok(
+  (select rolreplication and rolbypassrls from pg_roles where rolname = 'powersync_role')
+  and not has_table_privilege('powersync_role', 'public.children', 'INSERT, UPDATE, DELETE'),
+  'powersync_role can replicate but never write'
 );
 
 -- A table a future migration forgets to grant must be closed to clients, as on the hosted project.
