@@ -111,7 +111,7 @@ debug screen (iPhone and Android).
 
 ## Phase 0: Project bootstrap & guardrails (2026-11-23)
 
-**Status:** code complete, waiting on the owner's device builds (see below).
+**Status:** complete on Android: the owner's EAS development build shows the Ourfold placeholder screen on the Pixel_10 emulator (2026-11-25). iPhone check paused (Android-first).
 
 ### Built
 - Expo **SDK 58** app (React Native 0.88, React 19.3, TypeScript 6) scaffolded from the official template, demo
@@ -147,7 +147,7 @@ debug screen (iPhone and Android).
 - npm's install-script policy: `@parcel/watcher`'s fallback build script is denied (its prebuilt Windows binary is used).
 
 ### Owner's manual checks (Phase 0 acceptance)
-1. **Android:** in PowerShell in the project folder run `eas build --profile development --platform android`
+1. ✅ (2026-11-25) **Android:** in PowerShell in the project folder run `eas build --profile development --platform android`
    (answer Yes to generating a keystore). Start the Pixel_10 emulator, drag the downloaded `.apk` onto it,
    then run `npx expo start --dev-client` and press `a`. Expect the "Ourfold" placeholder card.
 2. **iPhone** (needs the Apple Developer account approved): `eas device:create` → install the profile on the
