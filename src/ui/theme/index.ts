@@ -1,8 +1,17 @@
 import { Platform, useColorScheme, type ViewStyle } from 'react-native';
 
-import { minTouchTarget, palette, radii, spacing, typography, type Colors } from './tokens';
+import {
+  memberColors,
+  minTouchTarget,
+  palette,
+  radii,
+  sizes,
+  spacing,
+  typography,
+  type Colors,
+} from './tokens';
 
-export { minTouchTarget, palette, radii, spacing, typography };
+export { memberColors, minTouchTarget, palette, radii, sizes, spacing, typography };
 export type { ColorScheme, ColorToken, Colors, TypographyVariant } from './tokens';
 
 export interface Theme {

@@ -1,1 +1,1 @@
-export { default } from '@/core/placeholder/NotFoundScreen';
+export { default } from '@/core/modules/screens/NotFoundScreen';

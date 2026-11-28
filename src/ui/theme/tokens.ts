@@ -62,3 +62,23 @@ export const typography = {
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
+
+/**
+ * Member colours (stored as hex in profiles.color / family_members.color, so they must read well on both the
+ * light and the dark background). Mid-tone, distinguishable, and none of them alarm-red (calm UI).
+ */
+export const memberColors = [
+  '#3E8E7E', // teal
+  '#C9845B', // clay
+  '#5B7FC9', // blue
+  '#9B6BC2', // violet
+  '#C2A23A', // ochre
+  '#C26B8E', // rose
+] as const;
+
+/** Fixed component sizes, in points. */
+export const sizes = {
+  swatchDot: 32,
+  dateFieldMinWidth: 160,
+  statusDot: 10,
+} as const;

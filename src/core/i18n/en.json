@@ -2,13 +2,6 @@
   "app": {
     "name": "Ourfold"
   },
-  "placeholder": {
-    "title": "Ourfold",
-    "body": "Your family's home base is being built. This is the Phase 0 placeholder screen.",
-    "configStatus": "Backend configuration: {{status}}",
-    "configOk": "ready",
-    "configMissing": "not set yet (expected until Phase 3)"
-  },
   "notFound": {
     "title": "Page not found",
     "message": "This screen doesn't exist.",
@@ -63,5 +56,200 @@
       "daysPastDue_one": "{{count}} day past due date",
       "daysPastDue_other": "{{count}} days past due date"
     }
+  },
+  "common": {
+    "loading": "Loading",
+    "continue": "Continue",
+    "save": "Save",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "saveFailed": "That didn't save. Please try again."
+  },
+  "configError": {
+    "title": "Ourfold isn’t set up yet",
+    "body": "These settings are missing from .env.local. Add them and restart the app:"
+  },
+  "tabs": {
+    "family": "Family"
+  },
+  "auth": {
+    "signIn": {
+      "title": "Welcome to Ourfold",
+      "intro": "One calm place for your family. Sign in to start or join your family.",
+      "google": "Continue with Google",
+      "or": "Or get a sign-in code by email",
+      "emailLabel": "Email address",
+      "sendCode": "Email me a code"
+    },
+    "verify": {
+      "header": "Enter code",
+      "title": "Check your email",
+      "intro": "We sent a code to {{email}}. Enter it below.",
+      "codeLabel": "Code",
+      "submit": "Sign in",
+      "resend": "Send a new code",
+      "resent": "A new code is on its way."
+    },
+    "error": {
+      "cancelled": "Sign-in was cancelled.",
+      "network": "Couldn’t reach Ourfold. Check your connection and try again.",
+      "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
+      "emailInvalid": "That doesn’t look like an email address.",
+      "codeInvalid": "That code didn’t work. Check it, or ask for a new one.",
+      "playServices": "Google sign-in needs Google Play services on this phone.",
+      "googleConfig": "Google sign-in isn’t set up correctly for this build yet.",
+      "alreadyLinked": "That account is already linked to another Ourfold account.",
+      "linkingDisabled": "Adding sign-in methods is turned off on the server.",
+      "emailSignInUnavailable": "Email sign-in isn’t available right now. Please use Google.",
+      "unknown": "Something went wrong. Please try again."
+    }
+  },
+  "account": {
+    "title": "Sign-in methods",
+    "intro": "Add another way to sign in, so you can use the same account on a new phone.",
+    "methods": "You can sign in with",
+    "method": {
+      "google": "Google",
+      "email": "Email code",
+      "apple": "Apple"
+    },
+    "addGoogle": "Add Google",
+    "emailLabel": "Email address to add",
+    "addEmail": "Add email",
+    "googleLinked": "Google is now linked to your account.",
+    "emailSent": "Check that inbox and confirm the address to finish."
+  },
+  "syncing": {
+    "title": "Getting your family’s data…",
+    "detail": "This only takes a moment the first time.",
+    "offline": "You’re offline. Connect to the internet to finish setting up."
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Hello!",
+      "intro": "What should your family call you? Your colour marks your things in the shared calendar and lists.",
+      "nameLabel": "Your name",
+      "colorLabel": "Your colour"
+    },
+    "consent": {
+      "header": "Your data",
+      "title": "How Ourfold handles your data",
+      "stored": "What you log, including health details like cycle or pregnancy information, is stored encrypted on your phone and synced to Ourfold’s servers so your devices stay in step.",
+      "private": "Your cycle data is private to you. Your partner only sees a summary, and only if you choose to share one.",
+      "never": "We never sell your data or use it for ads, and the app contains no analytics or tracking.",
+      "control": "You can export or delete your data at any time in Settings.",
+      "readPolicy": "Read the privacy policy",
+      "readPolicyHint": "Opens the privacy policy in your browser",
+      "agree": "I agree"
+    },
+    "start": {
+      "header": "Your family",
+      "title": "Set up your family",
+      "createTitle": "Start a new family",
+      "createBody": "You can invite your partner afterwards.",
+      "create": "Start a family",
+      "joinTitle": "Join your partner",
+      "joinBody": "Use the 6-character code from their Family tab.",
+      "join": "Enter a code"
+    },
+    "create": {
+      "header": "New family",
+      "title": "Name your family",
+      "nameLabel": "Family name",
+      "nameHint": "For example \"The Parkers\" or \"Home\".",
+      "zoneLabel": "Home time zone",
+      "zoneHint": "Used for reminders and the shared calendar.",
+      "zoneInvalid": "Use a time zone name like Europe/Bucharest.",
+      "submit": "Create family",
+      "settingUp": "Setting up your family…"
+    },
+    "join": {
+      "header": "Join a family",
+      "title": "Enter your invite code",
+      "intro": "Codes work once and expire after 3 days.",
+      "codeLabel": "Invite code",
+      "submit": "Join family",
+      "joining": "Joining your family…"
+    }
+  },
+  "color": {
+    "teal": "Teal",
+    "clay": "Clay",
+    "blue": "Blue",
+    "violet": "Violet",
+    "ochre": "Ochre",
+    "rose": "Rose"
+  },
+  "family": {
+    "homeZone": "Home time zone: {{zone}}",
+    "members": "Members",
+    "you": "{{name}} (you)",
+    "unnamed": "Unnamed",
+    "role": {
+      "owner": "Owner",
+      "adult": "Adult",
+      "caregiver": "Caregiver"
+    },
+    "invite": {
+      "create": "Invite someone",
+      "codeLabel": "Invite code",
+      "validity": "Works once, for the next 3 days.",
+      "share": "Share code",
+      "shareMessage": "Join our family on Ourfold with the code {{code}}, or open {{link}}"
+    },
+    "signOut": "Sign out",
+    "signOutPendingTitle": "Some changes haven’t uploaded yet",
+    "signOutPendingBody_one": "{{count}} change on this phone hasn’t reached the server. If you sign out now, it will be lost.",
+    "signOutPendingBody_other": "{{count}} changes on this phone haven’t reached the server. If you sign out now, they will be lost.",
+    "error": {
+      "not_authenticated": "Please sign in again.",
+      "not_allowed": "You don’t have permission to do that.",
+      "not_a_member": "You’re not a member of this family.",
+      "last_owner": "Make someone else an owner first.",
+      "invalid_name": "Please enter a family name (up to 60 characters).",
+      "invalid_timezone": "That time zone isn’t recognised.",
+      "invalid_code": "That code isn’t valid. Check it and try again.",
+      "invite_expired": "That code has expired. Ask for a new one.",
+      "invite_used": "That code has already been used. Ask for a new one.",
+      "already_member": "You’re already in this family.",
+      "too_many_attempts": "Too many tries. Please wait an hour and try again.",
+      "unexpected": "Couldn’t reach Ourfold. This needs an internet connection."
+    }
+  },
+  "children": {
+    "title": "Children",
+    "empty": "No children added yet.",
+    "add": "Add a child",
+    "addTitle": "Add a child",
+    "editTitle": "Edit child",
+    "editLabel": "Edit {{name}}",
+    "nameLabel": "Name",
+    "dueDateLabel": "Due date",
+    "birthDateLabel": "Birth date",
+    "notSet": "Not set",
+    "notBornYet": "Not born yet",
+    "needsDate": "Add a due date, a birth date, or both.",
+    "born": "Born {{date}}",
+    "due": "Due {{date}}",
+    "notFound": "Child not found",
+    "notFoundBody": "This profile may have been removed on another device."
+  },
+  "sync": {
+    "statusLabel": "Sync status: {{status}}",
+    "status": {
+      "synced": "Synced",
+      "syncing": "Syncing",
+      "offline": "Offline",
+      "errors": "Needs attention"
+    }
+  },
+  "debug": {
+    "open": "Developer tools",
+    "title": "Developer tools",
+    "sync": "Sync",
+    "errors_one": "{{count}} rejected upload",
+    "errors_other": "{{count}} rejected uploads",
+    "clearErrors": "Clear rejected uploads",
+    "time": "Time zones and plurals"
   }
 }

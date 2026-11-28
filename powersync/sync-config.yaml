@@ -1,0 +1,43 @@
+# PowerSync Sync Streams for Ourfold (execution_plan.md §6.8). Edition 3 syntax, checked against
+# docs.powersync.com/sync/streams (2026-11-28). Deploy: PowerSync dashboard → dev instance → Sync Streams →
+# paste this file → Validate → Deploy (manual_tasks.md Part D).
+#
+# These streams mirror the RLS policies in supabase/migrations: a stream may never hand a device more than
+# Postgres would let that user SELECT. Every table listed here must also be in the `powersync` publication
+# and granted to powersync_role (§6.8).
+#
+# Timestamps arrive as text 'YYYY-MM-DD hh:mm:ss.sssZ' (core/time parseInstant accepts it), booleans as 0/1.
+
+config:
+  edition: 3
+
+streams:
+  # Everything shared inside the families the user is an active member of.
+  family:
+    auto_subscribe: true
+    with:
+      my_families: SELECT family_id FROM family_members WHERE user_id = auth.user_id() AND deleted_at IS NULL
+    queries:
+      - SELECT * FROM families WHERE id IN my_families
+      - SELECT * FROM family_members WHERE family_id IN my_families
+      - SELECT * FROM children WHERE family_id IN my_families
+      - SELECT * FROM module_settings WHERE family_id IN my_families
+      - SELECT * FROM duty_shifts WHERE family_id IN my_families
+
+  # Display names and colours of everyone the user shares a family with (RLS: "profiles: co-members read").
+  # A separate stream because its filter is on profiles.id, not family_id.
+  co_member_profiles:
+    auto_subscribe: true
+    with:
+      my_families: SELECT family_id FROM family_members WHERE user_id = auth.user_id() AND deleted_at IS NULL
+    query: >-
+      SELECT * FROM profiles
+      WHERE id IN (SELECT user_id FROM family_members WHERE family_id IN my_families AND deleted_at IS NULL)
+
+  # The user's own rows. Personal module settings and consents never reach a partner.
+  user_private:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM profiles WHERE id = auth.user_id()
+      - SELECT * FROM consents WHERE user_id = auth.user_id()
+      - SELECT * FROM module_settings WHERE user_id = auth.user_id()

@@ -1,22 +1,63 @@
-import '@/core/i18n';
-
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
-import { useTheme } from '@/ui';
+import { AuthProvider } from '@/core/auth';
+import { ConfigErrorScreen } from '@/core/config/ConfigErrorScreen';
+import { getEnv } from '@/core/config/env';
+import { buildAppSchema, DbProvider } from '@/core/db';
+import { useRootGate } from '@/core/family/gate';
+// Importing @/core/i18n also initialises i18next before any screen renders.
+import { useTranslation } from '@/core/i18n';
+import { LoadingView, useTheme } from '@/ui';
+
+// Phase 4 passes the module tables from '@/modules/registry' here.
+const schema = buildAppSchema();
+
+function RootStack() {
+  const gate = useRootGate();
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={gate === 'signedOut'}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={gate === 'syncing'}>
+        <Stack.Screen name="syncing" />
+      </Stack.Protected>
+      <Stack.Protected guard={gate === 'onboarding'}>
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+      <Stack.Protected guard={gate === 'app'}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Screen name="join/[code]" />
+      <Stack.Screen name="+not-found" />
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
+  const { t } = useTranslation();
   const { scheme, colors } = useTheme();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...base,
     colors: { ...base.colors, background: colors.background, card: colors.surface, text: colors.text },
   };
+  const config = getEnv();
 
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }} />
+      {config.ok ? (
+        <AuthProvider>
+          <DbProvider schema={schema} fallback={<LoadingView label={t('common.loading')} />}>
+            <RootStack />
+          </DbProvider>
+        </AuthProvider>
+      ) : (
+        <ConfigErrorScreen missing={config.missing} />
+      )}
     </ThemeProvider>
   );
 }

@@ -1,1 +1,1 @@
-export { default } from '@/core/placeholder/PlaceholderScreen';
+export { default } from '@/core/family/screens/RootRedirect';

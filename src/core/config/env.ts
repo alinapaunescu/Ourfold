@@ -2,10 +2,19 @@
 // Values come from .env.local (gitignored). See manual_tasks.md Part E.
 import { z } from 'zod';
 
+const googleClientId = z.string().regex(/^[\w-]+\.apps\.googleusercontent\.com$/);
+
 const envSchema = z.object({
   EXPO_PUBLIC_SUPABASE_URL: z.url(),
   EXPO_PUBLIC_SUPABASE_ANON_KEY: z.string().min(20),
   EXPO_PUBLIC_POWERSYNC_URL: z.url(),
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: googleClientId,
+  // Only needed for iPhone builds, which are paused (Android-first). Empty means "not set".
+  EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: z
+    .string()
+    .optional()
+    .transform((value) => (value === undefined || value.trim() === '' ? undefined : value))
+    .pipe(googleClientId.optional()),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -31,5 +40,15 @@ export function loadEnv(): EnvResult {
     EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
     EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
     EXPO_PUBLIC_POWERSYNC_URL: process.env.EXPO_PUBLIC_POWERSYNC_URL,
+    EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   });
+}
+
+let cached: EnvResult | undefined;
+
+/** The configuration, read once. Screens show the config error screen when it is not ok. */
+export function getEnv(): EnvResult {
+  cached ??= loadEnv();
+  return cached;
 }

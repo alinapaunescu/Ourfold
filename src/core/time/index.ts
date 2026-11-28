@@ -56,6 +56,8 @@ export {
 
 export { FixedClock, systemClock, type Clock } from './clock';
 
+export { calendarDateToPickerValue, formatCalendarDate, pickerValueToCalendarDate } from './picker';
+
 export {
   ageFromDueDateDays,
   chronologicalAgeDays,
