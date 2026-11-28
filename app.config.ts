@@ -6,6 +6,20 @@ const APP_IDENTIFIER = 'com.ourfoldapp.app';
 // Expo project @alinanae/ourfold, created by `eas init`. Not a secret.
 const EAS_PROJECT_ID = 'a961f9b1-4b75-4b0b-8d6a-0ebcaf6e0ff7';
 
+// Google sign-in needs no native config on Android. On iPhone it needs the iOS client's reversed ID as a URL
+// scheme, so the plugin is only added once that client exists (paused while Android-first).
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
+const googleSignInPlugin: [string, { iosUrlScheme: string }][] = googleIosClientId
+  ? [
+      [
+        '@react-native-google-signin/google-signin',
+        {
+          iosUrlScheme: `com.googleusercontent.apps.${googleIosClientId.replace('.apps.googleusercontent.com', '')}`,
+        },
+      ],
+    ]
+  : [];
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Ourfold',
@@ -38,6 +52,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-localization',
+    'expo-secure-store',
+    '@react-native-community/datetimepicker',
+    ...googleSignInPlugin,
     [
       'expo-splash-screen',
       {
