@@ -309,4 +309,13 @@ When you're done, tell Claude "the .env.local file is filled in".
 - [x] C: `eas login` done (verified)
 - [ ] Optional: I1 Google Play account started
 
-Parts D, E, H and F come later. Claude will remind you at the start of the phase that needs them.
+## Checklist: ready for Phase 3? (Android-first, done 2026-11-28 with Claude driving Chrome)
+
+- [x] D: PowerSync Development instance connected to `ourfold-dev` as `powersync_role` (manual connection, no guided setup), Supabase Auth on (JWT signing keys, no legacy secret), instance URL in `.env.local`. Sync config is deployed in Phase 3.
+- [x] E: `.env.local` filled (Supabase URL, publishable key, PowerSync URL, Google Web client ID; iOS ID empty).
+- [x] E1: manual linking on. ⚠️ Email-code sign-in: the default Supabase email only has a link, and editing templates needs custom SMTP (decision pending; Google sign-in covers testing).
+- [x] H1: Google Cloud project `ourfold` (no billing), consent screen External/Testing, test user: owner. ⏳ add the second parent's Gmail.
+- [x] H2: Web client "Ourfold Supabase". [x] H3: Android client "Ourfold Android (EAS development)" with the EAS dev keystore SHA-1 (37:21:…:2C:71). ⏸ H4 (iOS).
+- [x] H5: Google provider enabled in Supabase with Web + Android client IDs and the secret (pasted by the owner).
+
+Parts F come later. Claude will remind you at the start of the phase that needs them.
