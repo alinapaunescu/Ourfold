@@ -139,7 +139,7 @@ Partners never receive raw cycle data. If the owner opts in, their device writes
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| On-device DB | **SQLite via PowerSync React Native SDK** with the **OP-SQLite adapter (`@powersync/op-sqlite`) and SQLCipher encryption enabled**; key stored in the iOS Keychain via `expo-secure-store` | Instant reads/writes, offline, encrypted at rest |
+| On-device DB | **SQLite via PowerSync React Native SDK** with the **OP-SQLite driver (bundled in SDK v2, needs `@op-engineering/op-sqlite`) and SQLCipher encryption enabled**; key stored in the iOS Keychain via `expo-secure-store` | Instant reads/writes, offline, encrypted at rest |
 | Sync engine | **PowerSync Cloud** (free tier for dev; self-hostable open-source service as an exit plan) | Streams per-user and per-family buckets; manages the upload queue |
 | Backend DB | **Supabase Postgres** with RLS on **every** table | Source of truth, authorization |
 | Auth | **Supabase Auth**: **Sign in with Apple** (iPhone only: native, via `expo-apple-authentication` + `signInWithIdToken`), **Sign in with Google** (iPhone *and* Android: native, via `@react-native-google-signin/google-signin` + `signInWithIdToken`) and **email one-time code** (everywhere). Manual identity linking is on, so a user can attach Google/email to an Apple-created account before switching phones. | Apple requires a privacy-preserving login option when you offer third-party logins (guideline 4.8). Apple sign-in covers it. Apple sign-in is not offered on Android (it needs a browser flow and a secret that expires every 6 months). |
@@ -184,7 +184,7 @@ The best conflict strategy is a data model that rarely produces conflicts:
 | `@supabase/supabase-js` | Auth, RPC, Storage, Edge Function calls |
 | `@react-native-google-signin/google-signin` | Native Google sign-in on Android and iPhone (ID token passed to Supabase) |
 | `@powersync/react-native` | Sync engine SDK |
-| `@powersync/op-sqlite` + `@op-engineering/op-sqlite` | SQLite adapter with SQLCipher encryption |
+| ~~`@powersync/op-sqlite`~~ + `@op-engineering/op-sqlite` | SQLite driver with SQLCipher encryption. PowerSync SDK v2 bundles the adapter, so only `@op-engineering/op-sqlite` is installed (ADR 004). |
 | `@powersync/react` | React hooks (`useQuery`, `usePowerSync`) if not re-exported by the RN SDK |
 | `expo-secure-store` | Keychain storage for the auth session and DB encryption key |
 | `expo-crypto` | `randomUUID()` for v4 IDs |

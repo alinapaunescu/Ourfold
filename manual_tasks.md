@@ -170,7 +170,7 @@ Claude (or you) runs `npx expo start --dev-client`. On the iPhone, open Ourfold.
    - Don't run the guide's `CREATE PUBLICATION` SQL: Phase 1 already created the `powersync` publication.
 4. In the instance's **client auth** settings, enable **Supabase Auth**.
 5. Copy the **instance URL** (`https://<id>.powersync.journeyapps.com`) for Part E.
-6. When Claude finishes `powersync/sync-config.yaml` in Phase 3, deploy it in the PowerSync dashboard (Claude will tell you where).
+6. Deploy `powersync/sync-config.yaml` (Phase 3): PowerSync dashboard → dev instance → **Sync Streams** → replace the contents with the file → **Validate** → **Deploy**. Redeploy whenever that file changes.
 
 ---
 

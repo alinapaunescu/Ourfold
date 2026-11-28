@@ -9,6 +9,104 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## Phase 3: Auth, local database & sync foundation (2026-11-28)
+
+**Status:** code complete and `verify` green. Waiting for the owner to deploy the Sync Streams, make a new
+Android development build, and run the two-device test below.
+
+### Built (tasks 1–10)
+1. **Packages** (all on tech_stack §5): `@supabase/supabase-js`, `expo-secure-store`,
+   `@react-native-google-signin/google-signin`, `expo-crypto`, `uuid`, `fractional-indexing`, `zustand`,
+   `@powersync/react-native`, `@powersync/react`, `@op-engineering/op-sqlite` (^18.2.5), and
+   `@react-native-community/datetimepicker` for `src/ui/DateField` (R38). SQLCipher is on (`package.json` →
+   `"op-sqlite"`). The SDK 58 patch updates were applied too (`expo` 58.1); `expo-doctor` passes 20/20.
+2. **`src/core/auth`:** Supabase client with the session in SecureStore (chunked), Google sign-in → `signInWithIdToken`,
+   email one-time code, identity linking (Google or email) on Settings → Account → Sign-in methods, a Zustand
+   status store, foreground-only token refresh, sign-out (warns when changes haven't uploaded yet). The env
+   schema has `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (required) and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (optional).
+3. **Root layout:** providers (i18n, theme, auth, PowerSync) and `Stack.Protected` guards: signed out →
+   `(auth)`, signed in but never synced → `syncing`, no family or no consent → `(onboarding)`, else `(app)`.
+   An incomplete `.env.local` shows the config error screen (names only, never values).
+4. **`src/core/db`:** core client schema plus the device-only `sync_errors` table, the connector (§7), an
+   encrypted database opened once, `useSyncStatus()` (synced / syncing / offline / errors), zod-checked
+   watched queries.
+5. **`powersync/sync-config.yaml`:** Sync Streams (edition 3): `family`, `co_member_profiles`, `user_private`.
+   **Not deployed yet** (owner step 1 below).
+6. **`src/core/sync`:** `newId()` (v4), `stableId(kind, ...parts)` (v5, fixed namespace pinned by a test),
+   `sortKeyBetween`, `compareBySortKey`, `isProbableDuplicate` (same child + type, ≤ 3 min, different loggers).
+7. **Onboarding:** name + colour → health-data consent (recorded in `consents`, policy link from
+   `src/core/config/links.ts`) → create a family (name + home zone, defaults to the device zone) or join with a
+   code, also via the deep link `ourfold://join/CODE`.
+8. **Family tab:** members with colours and roles, invite (code + share sheet, owner/adult only), sync status
+   in the header, children, sign-in methods, sign out.
+9. **Children:** repo (`src/core/family/repo.ts`) and Add / Edit screens. Edits update only the columns that
+   changed, so two parents editing different fields both win.
+10. **Developer tools** (dev builds only, Family tab → Developer tools): sync state, pending uploads, rejected
+    uploads, `instantToLocal` for 3 zones, `Intl.PluralRules`, and "1 day" vs "2 days".
+
+### Verified
+- `npm run verify` green: **320 tests** (124 new), also in all 6 time zones. depcruise: no violations.
+- New pure logic is at 92–100 % line coverage: upload rules, error classification, sync indicator, root gate,
+  ids, sort keys, duplicates, chunked storage, auth errors, picker dates.
+- Table-driven connector tests (§3 acceptance): permanent vs transient for 16 error shapes, ops upload in order,
+  a permanent rejection is recorded and the queue moves on, a transient error throws without completing,
+  DELETE is never sent.
+- A test checks that the synced tables match across the publication (0010), the `powersync_role` grants
+  (0012), the Sync Streams and the client list.
+- Smoke tests for every new screen (renders, and its primary action calls the mocked repo or auth layer).
+- `npx expo export --platform android` bundles. No SQL changed in this phase, so `supabase test db` has nothing
+  new. Non-member isolation is covered by the existing pgTAP tests (010, 020).
+
+### Deviations (ADR 004)
+- `@powersync/op-sqlite` not installed: PowerSync SDK v2 bundles the OP-SQLite driver. Plan updated.
+- **Sign in with Apple deferred** (Android-first): `expo-apple-authentication` not installed; the slot is marked
+  in `SignInScreen.tsx`. The Google config plugin is only added once an iOS client ID exists.
+- The connector also treats "table or column doesn't exist" errors (42703, 42P01, PGRST204/205) as permanent,
+  and keeps uploading the rest of a transaction after a permanent rejection.
+- `NotFoundScreen` moved to `src/core/modules/screens/` (the placeholder folder is gone). Phase 4 builds the
+  shell there.
+- The Family tab is the only tab for now. Phase 4 builds the 5-tab shell.
+
+### Owner's steps and manual checks
+1. **Deploy the Sync Streams:** PowerSync dashboard → your dev instance → **Sync Streams** → replace the
+   contents with `powersync/sync-config.yaml` → **Validate** → **Deploy**. (Claude can do this in Chrome.)
+2. **Second Google test user:** add the second parent's Gmail under Google Cloud → OAuth consent screen → Test
+   users (Claude can do this in Chrome once you send the address). The third account in check 6 needs to be a
+   test user too.
+3. **New Android development build** (new native modules: SQLCipher, secure store, Google sign-in, date picker):
+   `eas build --profile development --platform android`. It uses the same keystore, so the SHA-1 in H3 still
+   matches. Install the APK on the emulator (drag it onto the window) and on the second Android phone.
+   The emulator needs a system image **with Google Play** for Google sign-in.
+4. Run `npx expo start --dev-client`, press `a` for the emulator. On the phone, open Ourfold and scan the QR code.
+5. **Two-device test** (device A = emulator, device B = second Android phone):
+   1. A: Continue with Google (your account) → name + colour → I agree → Start a family → "Test Family".
+   2. A: Family tab → Invite someone → note the code (or Share it).
+   3. B: Continue with Google (the second parent's account) → name + colour → I agree → Enter a code → the code.
+      Both phones list both members.
+   4. A: Add a child "Robin" with a due date. Within 5 s it appears on B.
+   5. B: turn on airplane mode. B: rename Robin to "Robin B". A: rename Robin to "Robin A". B's header says Offline.
+   6. B: turn airplane mode off. Within a few seconds both phones show the same name (the edit that reached the
+      server last wins), and both headers say Synced.
+   7. Family tab → Developer tools on both: pending uploads 0, no rejected uploads.
+6. **Non-member check:** sign out on B, sign in with a third Google account → it goes to onboarding and sees no
+   family, no members and no children.
+7. **Developer tools on the device:** the three zones show plausible local times (Bucharest UTC+2, New York
+   UTC−5, Sydney UTC+11 in late November), `Intl.PluralRules: yes`, and "1 day ago" / "2 days ago". If plurals
+   show `_one`/`_other` or PluralRules is MISSING, tell Claude (a polyfill needs approval).
+8. Check the onboarding screens, Family tab and child form in light and dark mode.
+9. ⏸ iPhone: paused (Android-first). Sign in with Apple and the iOS Google client come with the Apple account.
+
+### Open questions
+- **Email-code sign-in on the hosted project:** the default Supabase template sends a link, not a code, and
+  editing it needs custom SMTP (a provider account). Until then email sign-in works only locally. Set up SMTP
+  now, or wait until Phase 14?
+- **Consent wording** in `en.json` (`onboarding.consent.*`) is a draft for your review, and the privacy policy
+  URL is a placeholder (`src/core/config/links.ts`).
+- An invite link opened by someone who is already in a family is ignored. Multi-family support isn't in v1.
+- Still open from Phase 1: `set_member_role` RPC for ownership transfer (Phase 4 settings?).
+
+---
+
 ## Phase 2: `core/time`, the date & time library (2026-11-23)
 
 **Status:** complete, waiting for approval.
