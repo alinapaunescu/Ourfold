@@ -11,8 +11,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 4: Module system & navigation shell (2026-11-29)
 
-**Status:** code complete, `verify` green, `supabase test db` green, committed locally (not pushed). Waiting for
-the owner's steps below (migration push, new Android dev build) and the on-device check. The temporary demo
+**Status:** code complete, `verify` green, `supabase test db` green, committed locally (not pushed). Migration
+0013 is on `ourfold-dev`. Waiting for the new Android dev build and the on-device check (steps below). The temporary demo
 module is still in the code because that check needs it; it gets deleted right after.
 
 ### Built (tasks 1–8)
@@ -79,8 +79,8 @@ module is still in the code because that check needs it; it gets deleted right a
   on tech_stack §5). `GestureHandlerRootView` now wraps the app.
 
 ### Owner's steps and manual checks
-1. **Push migration 0013** to `ourfold-dev`: tell Claude "OK to push 0013" and Claude runs
-   `npx supabase db push`. Until then, push registration just fails quietly, and everything else works.
+1. ✅ (2026-11-29, with your OK) **Migration 0013 pushed** to `ourfold-dev` (`npx supabase db push --remote`).
+   Remote history matches 0001–0013, and `db diff` (public + private) finds no differences.
 2. **New Android development build** (new native module: expo-notifications):
    `eas build --profile development --platform android`. Claude can start it with your OK. Install it on the
    emulator and the second phone.
