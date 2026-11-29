@@ -82,4 +82,5 @@ export const sizes = {
   dateFieldMinWidth: 160,
   statusDot: 10,
   icon: 22,
+  checkbox: 26,
 } as const;

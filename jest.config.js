@@ -14,6 +14,8 @@ module.exports = {
   ],
   setupFiles: [
     '<rootDir>/jest.setup.ts',
+    // The library's own mocks of its native module and detectors.
+    '<rootDir>/node_modules/react-native-gesture-handler/jestSetup.js',
     // The library's own mock of its native module.
     '<rootDir>/node_modules/@react-native-google-signin/google-signin/jest/build/jest/setup.js',
   ],

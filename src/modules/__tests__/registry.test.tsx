@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { SYNCED_MODULE_TABLES } from '@/core/db';
 import en from '@/core/i18n/en.json';
 
 import { moduleTables, registry } from '../registry';
@@ -21,7 +22,28 @@ describe('registry', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(registry[0]?.id).toBe('calendar');
     expect(registry[0]?.scope).toBe('always-on');
-    expect(moduleTables).toEqual({});
+  });
+
+  it('module tables match the synced list in core and the manifests (the drift test covers the server)', () => {
+    const sorted = (list: Iterable<string>) => [...new Set(list)].sort();
+    expect(sorted(Object.keys(moduleTables))).toEqual(sorted(SYNCED_MODULE_TABLES));
+    expect(sorted(registry.flatMap((m) => m.tables))).toEqual(sorted(Object.keys(moduleTables)));
+  });
+
+  it('every module table has the R18 columns and exactly one scope column', () => {
+    for (const [name, table] of Object.entries(moduleTables)) {
+      // The Jest stand-in for PowerSync's Table keeps its column map (jest.setup.ts).
+      const raw: unknown = Reflect.get(table, 'columns');
+      const columns = typeof raw === 'object' && raw !== null ? Object.keys(raw) : [];
+      expect(columns.length).toBeGreaterThan(0);
+      for (const column of ['created_at', 'updated_at', 'deleted_at', 'created_by']) {
+        expect({ name, has: columns.includes(column) }).toEqual({ name, has: true });
+      }
+      expect({ name, scopes: columns.filter((c) => c === 'family_id' || c === 'user_id').length }).toEqual({
+        name,
+        scopes: 1,
+      });
+    }
   });
 
   it('every guarded module has its route group folder with a _layout (R12, task 4)', () => {

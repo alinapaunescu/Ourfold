@@ -47,5 +47,23 @@ begin
 
   insert into public.children (id, family_id, name, due_date, birth_date, birth_tz, created_by)
   values (demo_child, demo_family, 'Robin', current_date - 42, current_date - 56, 'Europe/Bucharest', alex);
+
+  -- Household (Phase 5): the module on, two chores and a shopping list.
+  insert into public.module_settings (module_id, family_id, enabled, created_by)
+  values ('household', demo_family, true, alex);
+
+  insert into public.chores (id, family_id, title, assignee_user_id, effort, rrule, dtstart_local, tzid, sort_key,
+                             created_by) values
+    ('55555555-5555-4555-8555-555555555551', demo_family, 'Take out the bins', sam, 1, 'FREQ=WEEKLY;BYDAY=MO',
+     to_char(current_date - 14, 'YYYY-MM-DD') || 'T00:00', 'Europe/Bucharest', 'a0', alex),
+    ('55555555-5555-4555-8555-555555555552', demo_family, 'Wash the bottles', null, 2, 'FREQ=DAILY',
+     to_char(current_date - 7, 'YYYY-MM-DD') || 'T00:00', 'Europe/Bucharest', 'a1', alex);
+
+  insert into public.lists (id, family_id, name, kind, sort_key, created_by)
+  values ('66666666-6666-4666-8666-666666666661', demo_family, 'Groceries', 'shopping', 'a0', alex);
+
+  insert into public.list_items (family_id, list_id, text, sort_key, created_by) values
+    (demo_family, '66666666-6666-4666-8666-666666666661', 'Nappies', 'a0', alex),
+    (demo_family, '66666666-6666-4666-8666-666666666661', 'Milk', 'a1', alex);
 end
 $$;

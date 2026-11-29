@@ -23,6 +23,11 @@ streams:
       - SELECT * FROM children WHERE family_id IN my_families
       - SELECT * FROM module_settings WHERE family_id IN my_families
       - SELECT * FROM duty_shifts WHERE family_id IN my_families
+      # Household (Phase 5, migration 0014)
+      - SELECT * FROM chores WHERE family_id IN my_families
+      - SELECT * FROM chore_completions WHERE family_id IN my_families
+      - SELECT * FROM lists WHERE family_id IN my_families
+      - SELECT * FROM list_items WHERE family_id IN my_families
 
   # Display names and colours of everyone the user shares a family with (RLS: "profiles: co-members read").
   # A separate stream because its filter is on profiles.id, not family_id.

@@ -79,12 +79,20 @@ export interface ModuleNotificationRequest {
   url?: `/${string}`;
 }
 
-export interface TodayWidget {
+interface TodayWidgetBase {
   id: string;
   Component: ComponentType;
-  /** null hides the widget; higher numbers come first. */
-  priority: (ctx: ModuleContext) => number | null;
 }
+
+/**
+ * A widget ranks itself either from the shared context (`priority`) or, when it depends on its module's own
+ * data, with a React hook (`usePriority`, e.g. "3 chores overdue"). Either way: null hides it; higher comes first.
+ */
+export type TodayWidget = TodayWidgetBase &
+  (
+    | { priority: (ctx: ModuleContext) => number | null; usePriority?: never }
+    | { usePriority: (ctx: ModuleContext) => number | null; priority?: never }
+  );
 
 export interface CalendarSource {
   id: string;

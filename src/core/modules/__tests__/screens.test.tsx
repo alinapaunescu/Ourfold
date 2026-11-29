@@ -10,7 +10,6 @@ import { computeModuleStates, type ModuleSettingRow } from '../enablement';
 import { usePresetStore } from '../presetStore';
 import type { ModuleWrites } from '../repo';
 import CalendarScreen from '../screens/CalendarScreen';
-import HomeScreen from '../screens/HomeScreen';
 import LifeStageScreen from '../screens/LifeStageScreen';
 import ModuleDisabledScreen from '../screens/ModuleDisabledScreen';
 import ModulesSettingsScreen from '../screens/ModulesSettingsScreen';
@@ -131,6 +130,31 @@ describe('Today', () => {
     expect(screen.getByText('card 0')).toBeTruthy();
   });
 
+  it('ranks a widget with a priority hook live, from what the hook returns', async () => {
+    let mockPriority: number | null = 10;
+    const widgets = [
+      { id: 'plain', Component: label('plain card'), priority: () => 50 },
+      { id: 'hook', Component: label('hook card'), usePriority: () => mockPriority },
+    ];
+    const v = value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')]);
+    const view = await renderWith(v, <TodayScreen />);
+    expect(screen.getAllByText(/card/).map((n) => n.props.children)).toEqual(['plain card', 'hook card']);
+    mockPriority = 90;
+    await view.rerender(
+      <ModulesContext.Provider value={v}>
+        <TodayScreen />
+      </ModulesContext.Provider>,
+    );
+    expect(screen.getAllByText(/card/).map((n) => n.props.children)).toEqual(['hook card', 'plain card']);
+    mockPriority = null;
+    await view.rerender(
+      <ModulesContext.Provider value={v}>
+        <TodayScreen />
+      </ModulesContext.Provider>,
+    );
+    expect(screen.queryByText('hook card')).toBeNull();
+  });
+
   it('shows nothing from a module that is off', async () => {
     const widgets = [{ id: 'w', Component: label('pregnancy card'), priority: () => 1 }];
     await renderWith(
@@ -232,13 +256,6 @@ describe('Calendar', () => {
   it('shows the empty state when no source has items', async () => {
     await renderWith(value([manifest('pregnancy')], []), <CalendarScreen />);
     expect(screen.getByText('Nothing planned')).toBeTruthy();
-  });
-});
-
-describe('Home', () => {
-  it('renders the placeholder', async () => {
-    await render(<HomeScreen />);
-    expect(screen.getByText('Chores and lists')).toBeTruthy();
   });
 });
 

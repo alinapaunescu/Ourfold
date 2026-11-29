@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { JSON_TEXT_COLUMNS, SYNCED_CORE_TABLES } from '../tables';
+import { JSON_TEXT_COLUMNS, SYNCED_TABLES } from '../tables';
 
 const root = join(__dirname, '../../../..');
 const migrationsDir = join(root, 'supabase/migrations');
@@ -23,16 +23,16 @@ describe('synced tables', () => {
   it('match the powersync publication', () => {
     const created = /create publication powersync for table([\s\S]*?);/.exec(migrations)?.[1] ?? '';
     const added = [...migrations.matchAll(/alter publication powersync add table ([^;]+);/g)].map((m) => m[1]!);
-    expect(sorted([...tableList(created), ...added.flatMap(tableList)])).toEqual(sorted(SYNCED_CORE_TABLES));
+    expect(sorted([...tableList(created), ...added.flatMap(tableList)])).toEqual(sorted(SYNCED_TABLES));
   });
 
   it('match the select grants to powersync_role', () => {
     const grants = [...migrations.matchAll(/grant select on\s+(?:table\s+)?([^;]+?)\s+to powersync_role;/g)];
-    expect(sorted(grants.flatMap((m) => tableList(m[1]!)))).toEqual(sorted(SYNCED_CORE_TABLES));
+    expect(sorted(grants.flatMap((m) => tableList(m[1]!)))).toEqual(sorted(SYNCED_TABLES));
   });
 
   it('have every jsonb column listed in JSON_TEXT_COLUMNS, so uploads send JSON, not strings', () => {
-    const synced: readonly string[] = SYNCED_CORE_TABLES;
+    const synced = SYNCED_TABLES;
     const jsonb: string[] = [];
     for (const match of migrations.matchAll(/create table public\.([a-z_]+) \(([\s\S]*?)\n\);/g)) {
       const table = match[1]!;
@@ -47,6 +47,6 @@ describe('synced tables', () => {
   it('are all streamed by powersync/sync-config.yaml, and nothing else is', () => {
     const yaml = readFileSync(join(root, 'powersync/sync-config.yaml'), 'utf8');
     const streamed = [...yaml.matchAll(/SELECT \* FROM ([a-z_]+)/g)].map((m) => m[1]!);
-    expect(sorted(streamed)).toEqual(sorted(SYNCED_CORE_TABLES));
+    expect(sorted(streamed)).toEqual(sorted(SYNCED_TABLES));
   });
 });

@@ -47,6 +47,19 @@ const widget = (id: string, priority: number | null | (() => number | null)): To
 });
 
 describe('rankTodayWidgets', () => {
+  it('ranks hook-based widgets by their reported priority, hidden until reported', () => {
+    const hooked: TodayWidget = { id: 'hook', Component: () => null, usePriority: () => 0 };
+    const enabled = [manifest('household', { todayWidgets: [hooked, widget('plain', 50)] })];
+    expect(rankTodayWidgets(enabled, ctx).visible.map((w) => w.key)).toEqual(['household:plain']);
+    const reported = new Map([['household:hook', 90]]);
+    expect(rankTodayWidgets(enabled, ctx, undefined, reported).visible.map((w) => w.key)).toEqual([
+      'household:hook',
+      'household:plain',
+    ]);
+    const hidden = new Map<string, number | null>([['household:hook', null]]);
+    expect(rankTodayWidgets(enabled, ctx, undefined, hidden).visible).toHaveLength(1);
+  });
+
   it('drops null priorities and sorts descending', () => {
     const plan = rankTodayWidgets(
       [

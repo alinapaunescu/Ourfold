@@ -26,27 +26,37 @@ export interface TodayFeedPlan {
   more: RankedWidget[];
 }
 
-/** Collects widgets, drops priority null, sorts descending (ties: registry order, then widget order). */
+/**
+ * Collects widgets, drops priority null, sorts descending (ties: registry order, then widget order).
+ * Hook-ranked widgets (`usePriority`) take their value from `reported`, keyed `moduleId:widgetId`; until one is
+ * reported the widget stays hidden.
+ */
 export function rankTodayWidgets(
   enabled: readonly ModuleManifest[],
   ctx: ModuleContext,
   cap: number = TODAY_CAP,
+  reported: ReadonlyMap<string, number | null> = new Map(),
 ): TodayFeedPlan {
   const ranked: (RankedWidget & { order: number })[] = [];
   let order = 0;
   for (const manifest of enabled) {
     for (const widget of manifest.todayWidgets ?? []) {
       order += 1;
+      const key = `${manifest.id}:${widget.id}`;
       let priority: number | null;
-      try {
-        priority = widget.priority(ctx);
-      } catch {
-        console.warn('today widget priority failed', manifest.id, widget.id);
-        priority = null;
+      if (widget.priority === undefined) {
+        priority = reported.get(key) ?? null;
+      } else {
+        try {
+          priority = widget.priority(ctx);
+        } catch {
+          console.warn('today widget priority failed', manifest.id, widget.id);
+          priority = null;
+        }
       }
       if (priority === null || !Number.isFinite(priority)) continue;
       ranked.push({
-        key: `${manifest.id}:${widget.id}`,
+        key,
         moduleId: manifest.id,
         widget,
         priority,

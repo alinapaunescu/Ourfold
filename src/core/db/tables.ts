@@ -1,4 +1,4 @@
-// The synced core tables. Kept in one list that a test checks against the `powersync` publication (0010),
+// The synced tables. Kept in lists that a test checks against the `powersync` publication (0010),
 // the powersync_role grants (0012) and powersync/sync-config.yaml, so they can't drift apart (§6.8).
 export const SYNCED_CORE_TABLES = [
   'profiles',
@@ -11,13 +11,28 @@ export const SYNCED_CORE_TABLES = [
 ] as const;
 
 /**
+ * Synced tables that feature modules define (each module's schema.ts, collected in src/modules/registry.ts).
+ * Only the names live here, so core never imports a module (R11); the registry test checks they match.
+ */
+export const SYNCED_MODULE_TABLES = [
+  // household (migration 0014)
+  'chores',
+  'chore_completions',
+  'lists',
+  'list_items',
+] as const;
+
+/** Every synced table. A test checks it against the publication, the grants and the Sync Streams (§6.8). */
+export const SYNCED_TABLES: readonly string[] = [...SYNCED_CORE_TABLES, ...SYNCED_MODULE_TABLES];
+
+/**
  * jsonb columns of synced tables. On the device they are TEXT (R20), so an upload must send the parsed value:
  * PostgREST would otherwise store the text as a jsonb *string* (e.g. config "{}" fails the "object" check, 23514).
- * A test checks this list against every jsonb column in the migrations. Modules pass theirs to the connector.
+ * A test checks this list against every jsonb column of a synced table in the migrations (modules' tables too).
  */
 export const JSON_TEXT_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   module_settings: ['config'],
 };
 
 /** Tables whose local changes are uploaded. Anything else is refused by the connector. */
-export const UPLOADABLE_TABLES: ReadonlySet<string> = new Set(SYNCED_CORE_TABLES);
+export const UPLOADABLE_TABLES: ReadonlySet<string> = new Set(SYNCED_TABLES);

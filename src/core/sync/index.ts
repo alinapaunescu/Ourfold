@@ -1,3 +1,3 @@
 export { newId, OURFOLD_NAMESPACE, stableId } from './ids';
-export { compareBySortKey, sortKeyBetween } from './sortKey';
+export { compareBySortKey, sortKeyBetween, sortKeysBetween } from './sortKey';
 export { DUPLICATE_WINDOW_MINUTES, isProbableDuplicate, type LoggedEvent } from './duplicates';

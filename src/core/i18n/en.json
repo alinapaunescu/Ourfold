@@ -63,7 +63,9 @@
     "save": "Save",
     "cancel": "Cancel",
     "clear": "Clear",
-    "saveFailed": "That didn't save. Please try again."
+    "saveFailed": "That didn't save. Please try again.",
+    "undo": "Undo",
+    "delete": "Delete"
   },
   "configError": {
     "title": "Ourfold isn’t set up yet",
@@ -271,9 +273,149 @@
     "emptyTitle": "Nothing to track yet",
     "emptyBody": "Turn on a life-stage module in Family → Life stage & modules."
   },
-  "home": {
-    "emptyTitle": "Chores and lists",
-    "emptyBody": "Shared chores and lists are coming soon."
+  "household": {
+    "name": "Household",
+    "description": "Shared chores and lists for the whole family.",
+    "segments": {
+      "chores": "Chores",
+      "lists": "Lists"
+    },
+    "undo": "Undo",
+    "chores": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "upcoming": "Coming up",
+      "anytime": "Any time",
+      "emptyTitle": "No chores yet",
+      "emptyBody": "Add the jobs that keep the house running. Give them to someone, or leave them for whoever gets there first.",
+      "nothingToday": "Nothing due today.",
+      "add": "Add a chore",
+      "markDone": "Mark “{{title}}” done",
+      "markNotDone": "Mark “{{title}}” not done",
+      "edit": "Edit “{{title}}”",
+      "swipeDone": "Done",
+      "swipeNotDone": "Not done",
+      "doneToast": "“{{title}}” done",
+      "notDoneToast": "“{{title}}” marked not done",
+      "deletedToast": "“{{title}}” deleted",
+      "anyone": "Anyone",
+      "due": "Due {{date}}",
+      "next": "Next: {{date}}",
+      "repeat": {
+        "daily": "Every day",
+        "weekly": "Every week",
+        "monthly": "Every month",
+        "custom": "Repeats"
+      },
+      "notFound": "This chore was deleted."
+    },
+    "editor": {
+      "newTitle": "New chore",
+      "editTitle": "Edit chore",
+      "title": "What needs doing?",
+      "titleRequired": "Give the chore a name.",
+      "notes": "Notes",
+      "assignee": "Who",
+      "anyone": "Anyone",
+      "effort": "Effort",
+      "effortLevels": {
+        "1": "Quick",
+        "2": "Medium",
+        "3": "Big"
+      },
+      "repeat": "Repeat",
+      "repeatKinds": {
+        "none": "Once",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly"
+      },
+      "repeatCustom": "This chore repeats with a rule this screen can’t show. It stays as it is unless you pick another option.",
+      "monthlyHint": "Repeats on the same day each month. Months without that day are skipped.",
+      "weekdays": "On",
+      "startDate": "Starts",
+      "dueDate": "Due",
+      "noDueDate": "Any time",
+      "clearDueDate": "No date",
+      "save": "Save chore"
+    },
+    "weekdays": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
+    "weekdaysLong": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "lists": {
+      "emptyTitle": "No lists yet",
+      "emptyBody": "Shopping, packing, to-dos: everyone in the family sees the same list as it changes.",
+      "newList": "New list",
+      "name": "List name",
+      "nameRequired": "Give the list a name.",
+      "kind": "Type",
+      "kinds": {
+        "todo": "To-do",
+        "shopping": "Shopping",
+        "packing": "Packing"
+      },
+      "create": "Create list",
+      "open": "Open {{name}}",
+      "openCount_one": "{{count}} to go",
+      "openCount_other": "{{count}} to go",
+      "allDone": "All done",
+      "deletedToast": "List “{{name}}” deleted",
+      "swipeDelete": "Delete"
+    },
+    "list": {
+      "addItem": "Add an item",
+      "addPlaceholder": "e.g. Milk",
+      "add": "Add",
+      "empty": "Nothing on this list yet.",
+      "checkedHeader_one": "Done ({{count}})",
+      "checkedHeader_other": "Done ({{count}})",
+      "check": "Check “{{text}}”",
+      "uncheck": "Uncheck “{{text}}”",
+      "swipeCheck": "Check",
+      "swipeUncheck": "Uncheck",
+      "swipeDelete": "Delete",
+      "checkedToast": "“{{text}}” checked",
+      "uncheckedToast": "“{{text}}” unchecked",
+      "deletedToast": "“{{text}}” deleted",
+      "reorder": "Reorder “{{text}}”",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "rename": "Rename list",
+      "deleteList": "Delete list",
+      "notFound": "This list was deleted."
+    },
+    "addToList": {
+      "title": "Add to a list",
+      "quickAction": "Add to list",
+      "pick": "List",
+      "noLists": "There are no lists yet. Make one first.",
+      "makeList": "Make a list",
+      "added": "Added to {{name}}"
+    },
+    "today": {
+      "title": "Chores due today",
+      "overdue_one": "{{count}} overdue",
+      "overdue_other": "{{count}} overdue",
+      "open_one": "{{count}} to do today",
+      "open_other": "{{count}} to do today",
+      "allDone": "All done for today",
+      "openHome": "Open chores"
+    }
   },
   "calendar": {
     "name": "Calendar",

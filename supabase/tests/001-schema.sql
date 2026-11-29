@@ -36,8 +36,9 @@ select is_empty(
 
 select set_eq(
   $$ select tablename::text from pg_publication_tables where pubname = 'powersync' $$,
-  array['profiles', 'families', 'family_members', 'children', 'module_settings', 'consents', 'duty_shifts'],
-  'the powersync publication lists exactly the synced core tables'
+  array['profiles', 'families', 'family_members', 'children', 'module_settings', 'consents', 'duty_shifts',
+        'chores', 'chore_completions', 'lists', 'list_items'],
+  'the powersync publication lists exactly the synced tables'
 );
 
 select is_empty(

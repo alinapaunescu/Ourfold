@@ -1,12 +1,15 @@
 // The ONLY file that imports every module (R11). Order matters: it breaks ties on Today and orders the
-// "Life stage & modules" list. Each later phase adds its manifest here, and its tables to `moduleTables`.
+// "Life stage & modules" list. Each later phase adds its manifest here, and its tables to `moduleTables`
+// (their names also go into SYNCED_MODULE_TABLES in core/db/tables.ts; the registry test checks both match).
 import type { Table } from '@powersync/react-native';
 
 import type { ModuleRegistry } from '@/core/modules';
 
 import { calendarManifest } from './calendar/manifest';
+import { householdManifest } from './household/manifest';
+import { householdTables } from './household/schema';
 
-export const registry: ModuleRegistry = [calendarManifest];
+export const registry: ModuleRegistry = [calendarManifest, householdManifest];
 
 /** PowerSync client tables contributed by modules (each module's schema.ts). */
-export const moduleTables: Record<string, Table> = {};
+export const moduleTables: Record<string, Table> = { ...householdTables };
