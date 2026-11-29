@@ -34,3 +34,10 @@ because Android needs no native Google config.
 onboarding and the app, so a returning user on a new phone isn't shown "create a family". After that the
 decision is made offline from local data: the app opens when the user has an active family and a health-data
 consent. Membership changes (create, join, leave) remain online-only RPCs.
+
+**Connection method (added 2026-11-29).** The app connects with `SyncStreamConnectionMethod.WEB_SOCKET`,
+not the SDK's default HTTP streaming. In Android development builds, `expo-dev-launcher` instruments OkHttp for
+its network inspector, and that holds streamed responses: every `/sync/stream` request timed out after 30 s even
+though the service was healthy. WebSockets bypass OkHttp's response handling and are a fully supported method
+(the SDK's own fallback). Turning the inspector off (`EX_DEV_CLIENT_NETWORK_INSPECTOR=false`) would also work
+but needs a config plugin and a new build.

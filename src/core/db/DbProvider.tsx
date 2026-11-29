@@ -1,7 +1,7 @@
 // Opens the database once, connects it while someone is signed in, and wipes it on sign-out so the next
 // account on this phone never sees the previous one's data.
 import { PowerSyncContext } from '@powersync/react';
-import type { PowerSyncDatabase, Schema } from '@powersync/react-native';
+import { SyncStreamConnectionMethod, type PowerSyncDatabase, type Schema } from '@powersync/react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { getSupabase, useAuthStore } from '@/core/auth';
@@ -51,6 +51,9 @@ export function DbProvider({ schema, fallback, children }: DbProviderProps) {
           uploadable: UPLOADABLE_TABLES,
           clock: systemClock,
         }),
+        // WebSocket, not HTTP streaming: in Android dev builds expo-dev-launcher's network inspector
+        // wraps OkHttp and holds streamed responses, so the HTTP stream never starts (ADR 004).
+        { connectionMethod: SyncStreamConnectionMethod.WEB_SOCKET },
       );
     } else if (status === 'signedOut') {
       void db.disconnectAndClear().then(() => db.execute('DELETE FROM sync_errors'));

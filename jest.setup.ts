@@ -21,6 +21,7 @@ jest.mock('@powersync/react-native', () => {
     Table,
     Schema,
     PowerSyncDatabase: jest.fn(),
+    SyncStreamConnectionMethod: { HTTP: 'http', WEB_SOCKET: 'web-socket' },
   };
 });
 
