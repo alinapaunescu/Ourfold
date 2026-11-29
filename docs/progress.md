@@ -9,6 +9,116 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## Phase 5: Household module, chores & lists (2026-11-29)
+
+**Status:** code complete, waiting for the owner. `verify` green (533 tests, 1 skipped, also in all 6 time
+zones), `supabase test db` green (127 assertions). Committed locally, not pushed. Not yet on `ourfold-dev`: the
+migration push and the Sync Streams redeploy need your OK (steps 1–2 below), then the two-device check.
+
+### Built (tasks 1–6)
+1. **Migration 0014** (`supabase/migrations/0014_household.sql`): `chores`, `chore_completions`, `lists`,
+   `list_items` (family scope), each with RLS, audit triggers (`created_by` = caller, scope columns immutable,
+   delete wins) and no client hard delete. Also:
+   - a completion or item must point at a chore or list **of the same family** (composite foreign keys);
+   - one completion row per chore and date for ever; a second upload of the same occurrence merges and keeps the
+     first completion's who and when; `completed_by` / `checked_by` are always the caller (for Fair Share);
+   - checking an already-checked item keeps the first check; unchecking clears who checked it;
+   - an assignee must be a family member when set or changed;
+   - checks: title/name/text lengths, effort 1–3, list kind, no DTSTART/TZID in an RRULE, a repeating chore
+     needs a start and a zone.
+   Publication + `powersync_role` grants for the four tables, and `powersync/sync-config.yaml` streams them in the
+   `family` stream. The client list (`SYNCED_MODULE_TABLES` in `core/db/tables.ts`) and the drift test
+   (`src/core/db/__tests__/syncedTables.test.ts`) cover all of them. No jsonb columns, so `JSON_TEXT_COLUMNS` is
+   unchanged. The local seed now has Household on, two chores and a Groceries list.
+2. **`src/modules/household`:** `schema.ts`, `repo.ts` (hooks `useChores`, `useChore`, `useChoresForDate`,
+   `useLists`, `useList`, `useListItems`; writes create / edit (changed fields only) / assign / complete /
+   uncomplete / reorder / soft delete / restore for chores, lists and items).
+3. **Logic:** `logic/occurrences.ts` (expansion via `core/time` `expandDates`; overdue / today / coming up /
+   any time), `logic/completion.ts` (id = `stableId('chore', choreId, occurrenceDate)`, idempotent writes),
+   `logic/repeat.ts` (editor choices ↔ RRULE), `logic/order.ts` (fractional keys, tie repair).
+4. **Screens:** Home tab with **Chores · Lists**; chore editor (title, who: Anyone or a member, effort Quick /
+   Medium / Big, repeat Once / Daily / Weekly on days / Monthly, due date or "any time", start date, notes);
+   list screen (add, tap or swipe right to check, swipe left to delete, drag the ≡ handle to reorder, rename);
+   every check/complete/delete offers **Undo** for 5 s instead of a confirm. Screen readers get the swipe actions
+   and "Move up / Move down" as accessibility actions.
+5. **Contributions:** Today card "Chores due today" (overdue first, tick from the card; ranked by overdue count),
+   calendar source "chores due" (all-day, assignee colour, opens the chore), Quick-Log **Add to list**.
+6. `household.choreCompleted` is emitted when an occurrence is completed (not on uncomplete or a no-op).
+
+### Verified
+- `npm run verify` green: **533 tests** (108 new, 1 skipped as before), also under the 6 time zones. depcruise: no violations.
+- Acceptance unit tests: weekly occurrences across the 2027 DST changes of New York, Bucharest and Sydney stay
+  on their weekday; monthly (15th across a year end; 31st skips short months); leap day; completion idempotency
+  (same id on both phones, one row after both uploads, double tap is a no-op, property test); concurrent
+  reorders converge (both moves apply, equal keys tie-break by id, property test).
+- Line coverage of `src/modules/household/logic`: 100 %. The drag and swipe gestures themselves are checked on
+  device (Jest can't run them).
+- `npx supabase test db`: **127 assertions** (36 new in `050-household-rls.sql`: member read/write, non-member
+  read/insert/update refused, no hard delete, cross-family references refused, assignee must be a member, delete
+  wins, both parents' completion upserts merge with no error and keep the first, wrong-id duplicate refused,
+  checked_by stamping). `001-schema.sql` now expects the four tables in the publication.
+
+### Deviations (ADR 006)
+- **Today priority from module data:** `TodayWidget` may use a hook `usePriority(ctx)` instead of `priority(ctx)`
+  (the Phase 4 open question), because "priority by overdue count" needs the module's own data. Plan §5 annotated.
+- **Synced table names in core:** core can't import modules, so module table names live in
+  `SYNCED_MODULE_TABLES` (core/db/tables.ts); the registry test keeps them equal to the modules' schemas.
+- **Drag reorder** is built on gesture-handler's v3 `usePanGesture` (`src/ui/ReorderableList`) and swipe on its
+  `ReanimatedSwipeable` (`src/ui/SwipeableRow`). Both are already in the build: no new dependency, **no new dev
+  build needed**. In Jest, `ReanimatedSwipeable` is replaced by a stand-in (Reanimated can't start there), and
+  gesture handler's `jestSetup.js` is loaded.
+- An "any time" chore (no due date) keys its completion by the day it was created, so both parents still merge.
+- A repeating chore is overdue only for its latest missed occurrence in the last 7 days, and not when it is due
+  again today (no pile-up of missed dailies).
+- The core Home placeholder screen was removed; the Home tab route re-exports the module's screen.
+- No haptics yet (`expo-haptics` is approved but not installed; it would need a new dev build). Suggest adding
+  it together with the next native module.
+
+### Owner's steps and manual checks (Android; iPhone paused)
+1. **Your OK, then Claude runs:** `npx supabase db push` (migration 0014 to `ourfold-dev`).
+2. **Right after step 1, you (PowerSync dashboard):** dev instance → Sync Streams → paste
+   `powersync/sync-config.yaml` → Validate → Deploy. (The stream now lists chores, chore_completions, lists and
+   list_items. Deploy only after step 1, or validation fails on the missing tables.)
+3. No new build: use dev build c93fade1. `npx expo start --dev-client`, open the app on A = Pixel_10
+   (emulator-5554) and B = Pixel_7_Pro (emulator-5556), same family.
+4. **Switch it on:** A: Family → Life stage & modules → Household on. Both phones get a **Home** tab and a "+"
+   with "Add to list". Today shows "Chores due today" only once a chore is due.
+5. **Chores:** A: Home → Add a chore → "Bins", Who = B's member, Effort Big, Weekly, tick today's weekday → Save.
+   Another: "Fix shelf", Once, tap "No date" (any time). Both appear on B within a few seconds (Bins under
+   Today with B's name and colour; Fix shelf under Any time). Calendar tab shows Bins on each matching day.
+6. **Complete + undo:** A: tap Bins' box → ticked, toast "“Bins” done" → Undo → unticked. Swipe Bins right →
+   done; swipe Fix shelf left → deleted → Undo brings it back.
+7. **Acceptance, same chore offline:** put both emulators offline (airplane mode in the emulator's quick
+   settings). Both tick Bins. Both back online. Within a few seconds both show Bins done once, the Family tab
+   header says Synced (not "Needs attention"), and Family → Developer tools shows 0 pending, no rejected uploads.
+8. **Lists:** A: Home → Lists → name "Groceries", Shopping → Create list → add Milk, Eggs, Bread (Enter keeps the
+   keyboard open). B sees them. Tap Milk's box → it moves to "Done (1)"; swipe Eggs left → Undo.
+9. **Acceptance, same item offline:** both offline, both tick Bread, both online → Bread is checked once and both
+   headers say Synced.
+10. **Acceptance, concurrent reorder:** with 4+ items, both offline. A drags the last item (≡ handle) to the top;
+    B drags the first item to the bottom. Both online → after a few seconds both phones show the **same order**,
+    with both moves applied.
+11. **Quick-Log:** "+" → Add to list → it picks Groceries → type "Nappies" → Add → "Added to Groceries".
+12. **Today:** with an overdue chore (a Once chore due yesterday: edit Fix shelf, pick yesterday as Due), the
+    card says "1 overdue" and ranks first; tick it from the card.
+13. **Android:** the back button leaves the chore editor and list screen; edge-to-edge (nothing under the status
+    or gesture bar, the toast sits above the gesture bar). TalkBack (optional): on a list item, swipe up/down for
+    actions → "Delete"; on the ≡ handle → "Move up / Move down".
+14. Light and dark mode: Home (both segments), chore editor, list screen, Add to list, Today card, the toast.
+15. Switch Household off on A: the Home tab, Today card, calendar chores and "Add to list" disappear on both;
+    switching it on brings everything back (nothing was deleted).
+16. ⏸ iPhone: paused (Android-first).
+
+### Open questions
+- **Haptics:** add `expo-haptics` (approved) with the next dev build, for tick feedback?
+- **Old completions:** chore_completions grow by one row per done occurrence and all sync. Fine for years of a
+  family's chores, but we could later stream only the last N months. Keep for now?
+- **Fair Share effort weights:** chore effort is 1–3 (Quick / Medium / Big). Phase 13 can map it to weights.
+- Still open: icon library (`@expo/vector-icons`?), storing the chosen preset, email-code SMTP, consent wording,
+  `set_member_role`.
+
+---
+
 ## Phase 4: Module system & navigation shell (2026-11-29)
 
 **Status:** ✅ complete, approved by the owner on 2026-11-29. `verify` green (426 tests), `supabase test db`

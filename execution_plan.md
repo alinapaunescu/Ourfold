@@ -196,6 +196,8 @@ HomeBase/                        # project folder (app name is Ourfold; folder n
 > Specification only. Implement it in Phase 4 at `src/core/modules/types.ts`. Phase 4 as built (ADR 005): manifests also have
 > `descriptionKey`; `requirement` takes the context without `enabledModules` and may return `fixHref`/`fixLabelKey`;
 > notification providers return `ModuleNotificationRequest[]` (`{ id, fireAt, title, body, url? }`).
+> Phase 5 (ADR 006): a Today widget ranks itself with either `priority(ctx)` or a React hook `usePriority(ctx)`
+> (for priorities that depend on the module's own data, e.g. overdue chores).
 
 ```ts
 type ModuleId = 'calendar' | 'household' | 'infant' | 'development'
