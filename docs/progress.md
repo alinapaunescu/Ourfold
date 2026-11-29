@@ -12,9 +12,39 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 ## Phase 4: Module system & navigation shell (2026-11-29)
 
 **Status:** code complete, `verify` green, `supabase test db` green, committed locally (not pushed). Migration
-0013 is on `ourfold-dev` and the new Android dev build is ready. Waiting for the owner to install it and run
-the on-device check (steps below). The temporary demo
-module is still in the code because that check needs it; it gets deleted right after.
+0013 is on `ourfold-dev`, and build c93fade1 is installed on both emulators. Claude ran the on-device checks on
+2026-11-29 (results below): everything passed except step 12 (needs a fresh Google account, not run). The
+temporary demo module is still in the code; it gets deleted once the owner approves the phase.
+
+### On-device results (2026-11-29, Claude via adb; A = Pixel_10 emulator, B = Pixel_7_Pro emulator)
+- ✅ 5 Shell: opens on Today; tabs Today · Calendar · Family; no "+".
+- ✅ 6 Demo on/off (acceptance): on → Today card, "+" sheet with "Demo", a "Demo module" tab with the panel, and
+  "Demo calendar item" on today. Off → all of them disappear at once, no restart.
+- ✅ 7 Partner (acceptance): B showed the card, tab and "+" about 15 s after A switched it on. When A switched
+  it off, B, which was open on the Demo screen, went straight to "Demo module is off".
+- ✅ 8 Hide for me (done on A, checked on B): A lost the tab and "+"; B still showed the module as on.
+- ✅ 9 Deep link (acceptance): `ourfold://demo` with Demo off → "Demo module is off" → Turn on → "Open Demo
+  module" → the Demo screen.
+- ✅ 10 Reminder: the permission prompt appeared at the first "Remind me" (not at launch; it was ungranted
+  until then). Android scheduled it as an inexact alarm (a 44 s window). "Demo reminder" arrived on the `demo`
+  channel, and tapping it opened the Demo screen after leaving it. A reminder set and then cancelled by switching
+  Demo off before it was due never arrived, and its alarm was removed.
+- ✅ 11 Android back closes the Quick-Log sheet. Channels "Calendar" and "Demo module" exist.
+- ⏭ 12 Onboarding preset: not run. It needs signing in with a fresh Google account (owner only). Covered by
+  unit tests (life-stage screen, preset applied once the family syncs).
+- ✅ 13 Dark mode: Life stage & modules, Quick-Log sheet, Track panel. Light mode: every screen above.
+
+**Small things noticed on device (not blockers):**
+- `/module-disabled` keeps the header "Turned off" after the module is turned on (the body says "on now").
+- Demo screen: after its reminder fires, it still says "A demo reminder is set". Demo-only, deleted with it.
+- The Quick-Log sheet took 2–5 s to appear in the dev build. Many `[Reanimated] Dependencies should only be
+  used on the web` warnings come from `@gorhom/bottom-sheet` with Reanimated 4. Re-check the speed in a
+  release build.
+- After a while in the background, the dev build shows a red PowerSync toast ("No data received on WebSocket
+  in 30000ms"). PowerSync reconnects by itself; it's a dev-only console error.
+- Android stores a channel's PUBLIC lock-screen setting as "no override" (-1000). That's expected. PRIVATE for
+  sensitive channels can only be checked once the first sensitive module exists (Phases 9–10): add it there.
+- The dev client's floating "Tools" button sits on top of the header "+". Dev builds only.
 
 ### Built (tasks 1–8)
 1. **`src/core/modules`:** `types.ts` (the §5 contract), `enablement.ts` (`computeModuleStates` /
