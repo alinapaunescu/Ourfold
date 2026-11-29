@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { SYNCED_CORE_TABLES } from '../tables';
+import { JSON_TEXT_COLUMNS, SYNCED_CORE_TABLES } from '../tables';
 
 const root = join(__dirname, '../../../..');
 const migrationsDir = join(root, 'supabase/migrations');
@@ -29,6 +29,19 @@ describe('synced tables', () => {
   it('match the select grants to powersync_role', () => {
     const grants = [...migrations.matchAll(/grant select on\s+(?:table\s+)?([^;]+?)\s+to powersync_role;/g)];
     expect(sorted(grants.flatMap((m) => tableList(m[1]!)))).toEqual(sorted(SYNCED_CORE_TABLES));
+  });
+
+  it('have every jsonb column listed in JSON_TEXT_COLUMNS, so uploads send JSON, not strings', () => {
+    const synced: readonly string[] = SYNCED_CORE_TABLES;
+    const jsonb: string[] = [];
+    for (const match of migrations.matchAll(/create table public\.([a-z_]+) \(([\s\S]*?)\n\);/g)) {
+      const table = match[1]!;
+      if (!synced.includes(table)) continue;
+      for (const column of match[2]!.matchAll(/^\s+([a-z_]+) jsonb\b/gm)) jsonb.push(`${table}.${column[1]}`);
+    }
+    const listed = Object.entries(JSON_TEXT_COLUMNS).flatMap(([table, cols]) => cols.map((c) => `${table}.${c}`));
+    expect(jsonb.length).toBeGreaterThan(0);
+    expect(sorted(listed)).toEqual(sorted(jsonb));
   });
 
   it('are all streamed by powersync/sync-config.yaml, and nothing else is', () => {

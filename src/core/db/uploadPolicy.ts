@@ -1,5 +1,6 @@
 // Pure rules for uploading local changes (§7 connector rules). Kept free of PowerSync and Supabase imports so
 // they can be tested table-driven.
+import { JSON_TEXT_COLUMNS } from './tables';
 
 /** The fields of a PowerSync CrudEntry the upload needs. */
 export interface UploadOp {
@@ -15,13 +16,47 @@ export type PlannedWrite =
   | { kind: 'skip' }
   | { kind: 'reject'; code: 'delete_not_allowed' | 'table_not_uploadable' | 'unknown_op' };
 
-export function planWrite(op: UploadOp, uploadable: ReadonlySet<string>): PlannedWrite {
+export type JsonColumns = Readonly<Record<string, readonly string[]>>;
+
+/**
+ * JSON columns are TEXT on the device (R20). Send them as JSON values, not strings, so jsonb gets an object or
+ * array. Text that isn't valid JSON is sent unchanged and the server rejects it (recorded as a sync error).
+ */
+export function decodeJsonColumns(
+  table: string,
+  values: Record<string, unknown>,
+  jsonColumns: JsonColumns,
+): Record<string, unknown> {
+  const columns = jsonColumns[table];
+  if (!columns) return values;
+  const decoded = { ...values };
+  for (const column of columns) {
+    const value = decoded[column];
+    if (typeof value !== 'string') continue;
+    try {
+      decoded[column] = JSON.parse(value);
+    } catch {
+      // Leave it: the server's check rejects it permanently, and the op is recorded in sync_errors.
+    }
+  }
+  return decoded;
+}
+
+export function planWrite(
+  op: UploadOp,
+  uploadable: ReadonlySet<string>,
+  jsonColumns: JsonColumns = JSON_TEXT_COLUMNS,
+): PlannedWrite {
   if (!uploadable.has(op.table)) return { kind: 'reject', code: 'table_not_uploadable' };
   switch (op.op) {
     case 'PUT':
-      return { kind: 'upsert', table: op.table, values: { ...op.opData, id: op.id } };
+      return {
+        kind: 'upsert',
+        table: op.table,
+        values: decodeJsonColumns(op.table, { ...op.opData, id: op.id }, jsonColumns),
+      };
     case 'PATCH': {
-      const values = { ...op.opData };
+      const values = decodeJsonColumns(op.table, { ...op.opData }, jsonColumns);
       delete values.id;
       return Object.keys(values).length === 0
         ? { kind: 'skip' }

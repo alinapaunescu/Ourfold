@@ -7,9 +7,9 @@ import {
   type SupabaseLike,
   type UploadDatabase,
 } from '../connector';
-import { UPLOADABLE_TABLES } from '../tables';
+import { JSON_TEXT_COLUMNS, UPLOADABLE_TABLES } from '../tables';
 import { syncIndicator, type SyncFacts } from '../syncStatus';
-import { classifyUploadError, planWrite, type UploadOp } from '../uploadPolicy';
+import { classifyUploadError, decodeJsonColumns, planWrite, type UploadOp } from '../uploadPolicy';
 
 const uploadable = new Set(['children', 'profiles']);
 
@@ -43,6 +43,32 @@ describe('planWrite', () => {
     ],
   ])('%s', (_name, op, expected) => {
     expect(planWrite(op, uploadable)).toEqual(expected);
+  });
+
+  it('sends JSON-text columns as JSON (config "{}" must reach jsonb as an object, not a string)', () => {
+    const put = { op: 'PUT', table: 'module_settings', id: 'm1', opData: { module_id: 'demo', enabled: 1, config: '{}' } };
+    expect(planWrite(put, UPLOADABLE_TABLES)).toEqual({
+      kind: 'upsert',
+      table: 'module_settings',
+      values: { module_id: 'demo', enabled: 1, config: {}, id: 'm1' },
+    });
+    const patch = { op: 'PATCH', table: 'module_settings', id: 'm1', opData: { config: '{"luteal":12}' } };
+    expect(planWrite(patch, UPLOADABLE_TABLES)).toEqual({
+      kind: 'update',
+      table: 'module_settings',
+      id: 'm1',
+      values: { config: { luteal: 12 } },
+    });
+  });
+
+  it('leaves non-JSON text, nulls and other tables alone', () => {
+    expect(decodeJsonColumns('module_settings', { config: 'not json' }, JSON_TEXT_COLUMNS)).toEqual({ config: 'not json' });
+    expect(decodeJsonColumns('module_settings', { config: null, enabled: 0 }, JSON_TEXT_COLUMNS)).toEqual({
+      config: null,
+      enabled: 0,
+    });
+    expect(decodeJsonColumns('children', { name: '{}' }, JSON_TEXT_COLUMNS)).toEqual({ name: '{}' });
+    expect(decodeJsonColumns('care_events', { data: '[1]' }, { care_events: ['data'] })).toEqual({ data: [1] });
   });
 
   it('never lets a PATCH change the id', () => {
