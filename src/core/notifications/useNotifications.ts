@@ -1,0 +1,109 @@
+// Wires the central scheduler into the app (mounted once by the app shell): channels at startup, re-plans on
+// launch, on foreground, when enablement changes and when a module calls requestReplan(); taps open the
+// notification's link (through the module guards); sign-out cancels our reminders and removes the push token.
+import * as Notifications from 'expo-notifications';
+import { useRouter, type Href } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
+
+import { registerSignOutTask } from '@/core/auth';
+import { useTranslation } from '@/core/i18n';
+import { useModules } from '@/core/modules/context';
+import { systemClock } from '@/core/time';
+
+import {
+  configureForegroundPresentation,
+  ensureChannels,
+  expoNotificationBackend,
+  hasNotificationPermission,
+} from './expoBackend';
+import { registerPushToken, unregisterPushToken } from './push';
+import { onReplanRequested } from './replan';
+import { createNotificationScheduler } from './scheduler';
+
+const scheduler = createNotificationScheduler(expoNotificationBackend, systemClock);
+
+export function useNotificationScheduler(): void {
+  const { registry, ctx, isLoading } = useModules();
+  const { t } = useTranslation();
+
+  const replan = useRef(() => {});
+  useEffect(() => {
+    replan.current = () => {
+      if (isLoading || ctx.familyId === '') return;
+      scheduler
+        .replan({
+          registry,
+          ctx,
+          discreet: {
+            title: t('notifications.discreet.title'),
+            body: t('notifications.discreet.body'),
+          },
+        })
+        .catch(() => console.warn('notification replan failed'));
+    };
+    // Re-plans whenever enablement (part of ctx) or the registry changes.
+    replan.current();
+  }, [registry, ctx, isLoading, t]);
+
+  useEffect(() => {
+    configureForegroundPresentation();
+    ensureChannels(registry, (key) => t(key)).catch(() =>
+      console.warn('notification channels failed'),
+    );
+  }, [registry, t]);
+
+  useEffect(() => {
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') replan.current();
+    });
+    const unsubscribe = onReplanRequested(() => replan.current());
+    return () => {
+      appState.remove();
+      unsubscribe();
+    };
+  }, []);
+
+  // Push: only once the user has granted notifications (asked when they first turn on a reminder).
+  useEffect(() => {
+    hasNotificationPermission()
+      .then((granted) => registerPushToken(granted))
+      .catch(() => undefined);
+  }, [ctx.userId]);
+
+  useEffect(
+    () =>
+      registerSignOutTask(async () => {
+        await scheduler.cancelAll(registry);
+        await unregisterPushToken();
+      }),
+    [registry],
+  );
+}
+
+function urlOf(response: Notifications.NotificationResponse): Href | null {
+  const url = response.notification.request.content.data?.url;
+  return typeof url === 'string' && url.startsWith('/') ? (url as Href) : null;
+}
+
+/** Opens a tapped notification's link. Disabled modules land on /module-disabled thanks to the guards. */
+export function useNotificationRouting(): void {
+  const router = useRouter();
+  useEffect(() => {
+    const handled = new Set<string>();
+    const open = (response: Notifications.NotificationResponse) => {
+      const key = `${response.notification.request.identifier}@${response.notification.date}`;
+      if (handled.has(key)) return;
+      handled.add(key);
+      const url = urlOf(response);
+      if (url) router.push(url);
+    };
+    const launch = Notifications.getLastNotificationResponse();
+    if (launch) {
+      open(launch);
+      Notifications.clearLastNotificationResponse();
+    }
+    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    return () => subscription.remove();
+  }, [router]);
+}

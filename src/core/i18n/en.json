@@ -70,7 +70,11 @@
     "body": "These settings are missing from .env.local. Add them and restart the app:"
   },
   "tabs": {
-    "family": "Family"
+    "family": "Family",
+    "today": "Today",
+    "calendar": "Calendar",
+    "track": "Track",
+    "home": "Home"
   },
   "auth": {
     "signIn": {
@@ -251,5 +255,112 @@
     "errors_other": "{{count}} rejected uploads",
     "clearErrors": "Clear rejected uploads",
     "time": "Time zones and plurals"
+  },
+  "quickLog": {
+    "open": "Log something",
+    "title": "Log"
+  },
+  "today": {
+    "emptyTitle": "Nothing for today yet",
+    "emptyBody": "Cards from the parts of Ourfold you use will show up here. Choose them in Family → Life stage & modules.",
+    "showMore_one": "Show {{count}} more",
+    "showMore_other": "Show {{count}} more",
+    "showLess": "Show less"
+  },
+  "track": {
+    "emptyTitle": "Nothing to track yet",
+    "emptyBody": "Turn on a life-stage module in Family → Life stage & modules."
+  },
+  "home": {
+    "emptyTitle": "Chores and lists",
+    "emptyBody": "Shared chores and lists are coming soon."
+  },
+  "calendar": {
+    "name": "Calendar",
+    "description": "The family’s shared calendar.",
+    "emptyTitle": "Nothing planned",
+    "emptyBody": "Nothing in the next two weeks."
+  },
+  "notifications": {
+    "discreet": {
+      "title": "Ourfold",
+      "body": "You have an update in Ourfold."
+    }
+  },
+  "modules": {
+    "requirement": {
+      "unavailable": "{{name}} isn’t available right now.",
+      "needsChild": "{{name}} needs a child profile. Add a child first."
+    },
+    "disabled": {
+      "header": "Turned off",
+      "title": "{{name}} is off",
+      "nowOn": "{{name}} is on now.",
+      "open": "Open {{name}}",
+      "offFamily": "{{name}} is turned off for your family. Turning it on shows it on everyone’s phone.",
+      "offPersonal": "{{name}} is turned off. It’s just for you.",
+      "turnOn": "Turn on",
+      "hidden": "You’ve hidden {{name}} for yourself. Your family still uses it.",
+      "showAgain": "Show it again",
+      "fix": "Fix this"
+    },
+    "settings": {
+      "open": "Life stage & modules",
+      "title": "Life stage & modules",
+      "alwaysOn": "Always on.",
+      "familyScope": "For the whole family.",
+      "userScope": "Just for you.",
+      "hideForMe": "Hide {{name}} for me",
+      "presetTitle": "Life stage",
+      "presetIntro": "Pick a stage to switch on the right parts of Ourfold. You can change single modules below. Nothing is deleted when you turn something off.",
+      "presetApplied": "Done. Your family’s phones update in a moment.",
+      "modulesTitle": "Modules"
+    },
+    "preset": {
+      "ttc": {
+        "name": "Trying to conceive",
+        "description": "Cycle tracking (private to you) and household."
+      },
+      "expecting": {
+        "name": "Expecting",
+        "description": "Pregnancy, household and Fair Share."
+      },
+      "newBaby": {
+        "name": "New baby",
+        "description": "Baby tracking, development, night shifts, household and Fair Share."
+      },
+      "familyWithKids": {
+        "name": "Family with kids",
+        "description": "Household, development and Fair Share."
+      },
+      "custom": {
+        "name": "Custom",
+        "description": "Keep what’s on now and choose modules yourself."
+      }
+    },
+    "onboarding": {
+      "header": "Life stage",
+      "title": "Where is your family right now?",
+      "intro": "This picks which parts of Ourfold to show. You can change it any time."
+    }
+  },
+  "demo": {
+    "name": "Demo module",
+    "description": "A test module for checking the app shell. Removed before release.",
+    "todayTitle": "Demo card",
+    "todayBody": "This card comes from the demo module.",
+    "open": "Open demo",
+    "reminderPending": "A demo reminder is set for about a minute from now.",
+    "trackTitle": "Demo panel",
+    "trackBody": "This Track panel comes from the demo module.",
+    "calendarItem": "Demo calendar item",
+    "screenTitle": "Demo module",
+    "screenBody": "If you can read this, the demo module is on.",
+    "remind": "Remind me in a minute",
+    "cancelReminder": "Cancel the reminder",
+    "permissionDenied": "Notifications are off for Ourfold. You can turn them on in the system settings.",
+    "quickAction": "Demo",
+    "notificationTitle": "Demo reminder",
+    "notificationBody": "The demo module’s reminder works."
   }
 }

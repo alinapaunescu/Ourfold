@@ -1,5 +1,5 @@
 export { AuthProvider } from './AuthProvider';
-export { listSignInMethods, signOut, type SignInMethod } from './account';
+export { listSignInMethods, registerSignOutTask, signOut, type SignInMethod } from './account';
 export { linkEmail, normalizeCode, normalizeEmail, sendEmailCode, verifyEmailCode } from './email';
 export { classifyAuthError, type AuthErrorCode, type AuthResult } from './errors';
 export { linkGoogle, signInWithGoogle } from './google';

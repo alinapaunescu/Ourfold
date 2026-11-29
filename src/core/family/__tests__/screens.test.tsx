@@ -152,7 +152,7 @@ describe('onboarding screens', () => {
   it('start: offers create and join', async () => {
     await render(<StartScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Start a family' }));
-    expect(mockRouter.push).toHaveBeenCalledWith('/create-family');
+    expect(mockRouter.push).toHaveBeenCalledWith('/life-stage');
   });
 
   it('create family: calls the RPC with the name and zone', async () => {

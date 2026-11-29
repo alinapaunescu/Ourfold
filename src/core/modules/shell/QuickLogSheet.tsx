@@ -1,0 +1,140 @@
+// The "+" Quick-Log sheet (§5): the union of quick actions from enabled modules. Two taps to log anything:
+// "+" opens the sheet, an action opens the module's logging screen. Closes on the Android back button (R38).
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetView,
+  type BottomSheetBackdropProps,
+} from '@gorhom/bottom-sheet';
+import { useRouter, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+
+import { useTranslation } from '@/core/i18n';
+import { Icon, IconButton, Text, minTouchTarget, radii, spacing, useTheme } from '@/ui';
+
+import { useEnabledManifests } from '../context';
+import { collectQuickActions } from '../surfaces';
+import { useQuickLogStore } from './quickLogStore';
+
+export function useQuickActions() {
+  const enabled = useEnabledManifests();
+  return useMemo(() => collectQuickActions(enabled), [enabled]);
+}
+
+/** The header "+" button. Hidden when no enabled module offers a quick action. */
+export function QuickLogButton() {
+  const { t } = useTranslation();
+  const actions = useQuickActions();
+  const setOpen = useQuickLogStore((state) => state.setOpen);
+  if (actions.length === 0) return null;
+  return (
+    <IconButton
+      icon={<Icon name="plus" colorToken="primary" />}
+      accessibilityLabel={t('quickLog.open')}
+      onPress={() => setOpen(true)}
+      testID="quick-log-open"
+    />
+  );
+}
+
+function Backdrop(props: BottomSheetBackdropProps) {
+  return (
+    <BottomSheetBackdrop
+      {...props}
+      appearsOnIndex={0}
+      disappearsOnIndex={-1}
+      pressBehavior="close"
+    />
+  );
+}
+
+export function QuickLogSheet() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const actions = useQuickActions();
+  const open = useQuickLogStore((state) => state.open);
+  const setOpen = useQuickLogStore((state) => state.setOpen);
+  const sheet = useRef<BottomSheetModal>(null);
+
+  const visible = open && actions.length > 0;
+  useEffect(() => {
+    if (visible) sheet.current?.present();
+    else sheet.current?.dismiss();
+  }, [visible]);
+
+  // A module switched off while the sheet was open may leave it empty: close it.
+  useEffect(() => {
+    if (open && actions.length === 0) setOpen(false);
+  }, [open, actions.length, setOpen]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpen(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [visible, setOpen]);
+
+  const choose = useCallback(
+    (href: `/${string}`) => {
+      setOpen(false);
+      router.push(href as Href);
+    },
+    [router, setOpen],
+  );
+
+  return (
+    <BottomSheetModal
+      ref={sheet}
+      enableDynamicSizing
+      enablePanDownToClose
+      onDismiss={() => setOpen(false)}
+      backdropComponent={Backdrop}
+      backgroundStyle={{ backgroundColor: colors.surface }}
+      handleIndicatorStyle={{ backgroundColor: colors.border }}
+    >
+      <BottomSheetView style={styles.content}>
+        <Text variant="heading">{t('quickLog.title')}</Text>
+        <View style={styles.grid}>
+          {actions.map((action) => (
+            <Pressable
+              key={action.key}
+              accessibilityRole="button"
+              accessibilityLabel={t(action.labelKey)}
+              onPress={() => choose(action.href)}
+              testID={`quick-action-${action.key}`}
+              style={({ pressed }) => [
+                styles.action,
+                { backgroundColor: colors.surfaceMuted, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <Icon name={action.icon} colorToken="primary" />
+              <Text variant="label" style={styles.actionLabel}>
+                {t(action.labelKey)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheetView>
+    </BottomSheetModal>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  action: {
+    minWidth: minTouchTarget * 2,
+    minHeight: minTouchTarget * 2,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    flexGrow: 1,
+  },
+  actionLabel: { textAlign: 'center' },
+});

@@ -81,4 +81,5 @@ export const sizes = {
   swatchDot: 32,
   dateFieldMinWidth: 160,
   statusDot: 10,
+  icon: 22,
 } as const;

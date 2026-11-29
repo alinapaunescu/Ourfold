@@ -14,11 +14,26 @@ export async function listSignInMethods(): Promise<SignInMethod[]> {
   return [...new Set(methods)];
 }
 
+type SignOutTask = () => Promise<void>;
+const signOutTasks = new Set<SignOutTask>();
+
+/**
+ * Work to do while the session is still valid, right before signing out (e.g. removing this device's push
+ * token, cancelling local reminders). Failures never block the sign-out. Returns an unregister function.
+ */
+export function registerSignOutTask(task: SignOutTask): () => void {
+  signOutTasks.add(task);
+  return () => {
+    signOutTasks.delete(task);
+  };
+}
+
 /**
  * Signs out on this device. The local database is cleared by the DB provider when the status changes,
  * so callers warn first if changes are still waiting to upload.
  */
 export async function signOut(): Promise<void> {
+  await Promise.allSettled([...signOutTasks].map((task) => task()));
   await signOutOfGoogle();
   await getSupabase().auth.signOut({ scope: 'local' });
 }

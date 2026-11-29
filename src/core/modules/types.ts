@@ -1,0 +1,131 @@
+// The module contract (execution_plan.md §5). Every feature module exports one ModuleManifest; the core reads
+// manifests only through the registry that src/modules/registry.ts passes into <ModulesProvider>.
+import type { ComponentType } from 'react';
+
+import type { CalendarDate, Clock, Instant, TimeZoneId } from '@/core/time';
+import type { IconName } from '@/ui';
+
+export type ModuleId =
+  | 'calendar'
+  | 'household'
+  | 'infant'
+  | 'development'
+  | 'cycle'
+  | 'pregnancy'
+  | 'handoff'
+  | 'fairshare'
+  // TODO(phase-4): temporary module that exercises every contribution type. Deleted after the owner's check.
+  | 'demo';
+
+/**
+ * always-on: cannot be disabled (calendar).
+ * family:    enabled for the whole family; each member may still hide it for themselves.
+ * user:      personal to one user (cycle).
+ */
+export type ModuleScope = 'always-on' | 'family' | 'user';
+
+export type ModuleCategory = 'core' | 'life-stage' | 'household' | 'collaboration';
+
+export interface ChildSummary {
+  id: string;
+  name: string;
+  birthDate: CalendarDate | null;
+  dueDate: CalendarDate | null;
+}
+
+/** Everything a requirement check needs. `enabledModules` is added once enablement is known. */
+export interface ModuleContextBase {
+  userId: string;
+  familyId: string;
+  children: readonly ChildSummary[];
+  clock: Clock;
+  timeZone: TimeZoneId;
+}
+
+/** Passed to every manifest function. */
+export interface ModuleContext extends ModuleContextBase {
+  enabledModules: ReadonlySet<ModuleId>;
+}
+
+/** A failed requirement names its reason (i18n key) and, optionally, where the user can fix it. */
+export type RequirementResult =
+  { ok: true } | { ok: false; reasonKey: string; fixHref?: `/${string}`; fixLabelKey?: string };
+
+export interface CalendarRange {
+  from: CalendarDate;
+  to: CalendarDate;
+}
+
+/** One entry a module contributes to the shared calendar. Timed items carry instants; all-day items a date. */
+export interface CalendarItem {
+  id: string;
+  moduleId: ModuleId;
+  title: string;
+  date: CalendarDate;
+  allDay: boolean;
+  start?: Instant;
+  end?: Instant;
+  /** Member or module colour (hex). The calendar falls back to the theme's primary colour. */
+  color?: string;
+  href?: `/${string}`;
+}
+
+/** A local notification a module wants. The central scheduler decides which ones are actually scheduled. */
+export interface ModuleNotificationRequest {
+  /** Unique within the module; the scheduler prefixes it with `moduleId:`. */
+  id: string;
+  fireAt: Instant;
+  title: string;
+  body: string;
+  /** Opened when the notification is tapped. Goes through the module guards like any other link. */
+  url?: `/${string}`;
+}
+
+export interface TodayWidget {
+  id: string;
+  Component: ComponentType;
+  /** null hides the widget; higher numbers come first. */
+  priority: (ctx: ModuleContext) => number | null;
+}
+
+export interface CalendarSource {
+  id: string;
+  /** A React hook: called once per render of the calendar, for the visible range. */
+  useItems: (range: CalendarRange) => CalendarItem[];
+}
+
+export interface QuickAction {
+  id: string;
+  labelKey: string;
+  icon: IconName;
+  href: `/${string}`;
+}
+
+export interface ModuleManifest {
+  id: ModuleId;
+  /** i18n key of the module's name. */
+  nameKey: string;
+  /** i18n key of the one-line description on the "Life stage & modules" screen. */
+  descriptionKey: string;
+  icon: IconName;
+  category: ModuleCategory;
+  scope: ModuleScope;
+  /** Must match the folder src/app/(app)/<group> (which needs its own _layout.tsx unless always-on). */
+  routeGroup: `/${string}`;
+  requirement?: (ctx: ModuleContextBase) => RequirementResult;
+  trackHub?: { order: number; Panel: ComponentType };
+  todayWidgets?: readonly TodayWidget[];
+  calendarSources?: readonly CalendarSource[];
+  quickActions?: readonly QuickAction[];
+  settingsScreen?: `/${string}`;
+  notifications?: (ctx: ModuleContext) => Promise<ModuleNotificationRequest[]>;
+  onEnable?: (ctx: ModuleContext) => Promise<void>;
+  /** Must NOT delete data: turning a module off only hides it. */
+  onDisable?: (ctx: ModuleContext) => Promise<void>;
+  /** Tables holding this module's data, for export and account deletion. */
+  tables: readonly string[];
+  /** true → discreet notification text, private lock-screen channel, excluded from Fair Share. */
+  sensitive: boolean;
+}
+
+export type ModuleRegistry = readonly ModuleManifest[];

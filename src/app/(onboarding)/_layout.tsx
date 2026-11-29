@@ -9,6 +9,7 @@ export default function OnboardingLayout() {
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
       <Stack.Screen name="consent" options={{ title: t('onboarding.consent.header') }} />
       <Stack.Screen name="start" options={{ title: t('onboarding.start.header') }} />
+      <Stack.Screen name="life-stage" options={{ title: t('modules.onboarding.header') }} />
       <Stack.Screen name="create-family" options={{ title: t('onboarding.create.header') }} />
       <Stack.Screen name="join" options={{ title: t('onboarding.join.header') }} />
     </Stack>

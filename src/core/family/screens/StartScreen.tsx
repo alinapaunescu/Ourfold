@@ -20,7 +20,7 @@ export default function StartScreen() {
       <Card>
         <Text variant="heading">{t('onboarding.start.createTitle')}</Text>
         <Text color="textMuted">{t('onboarding.start.createBody')}</Text>
-        <Button label={t('onboarding.start.create')} onPress={() => router.push('/create-family')} />
+        <Button label={t('onboarding.start.create')} onPress={() => router.push('/life-stage')} />
       </Card>
       <Card>
         <Text variant="heading">{t('onboarding.start.joinTitle')}</Text>

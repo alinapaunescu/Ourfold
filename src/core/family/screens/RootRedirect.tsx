@@ -19,6 +19,6 @@ export default function RootRedirect() {
     case 'onboarding':
       return <Redirect href="/welcome" />;
     case 'app':
-      return <Redirect href="/family" />;
+      return <Redirect href="/today" />;
   }
 }

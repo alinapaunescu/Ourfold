@@ -149,6 +149,12 @@ export default function FamilyScreen() {
       </Card>
 
       <Card>
+        <Button
+          label={t('modules.settings.title')}
+          variant="ghost"
+          onPress={() => router.push('/settings/modules')}
+          testID="open-modules-settings"
+        />
         <Button label={t('account.title')} variant="ghost" onPress={() => router.push('/settings/account')} />
         <Button label={t('family.signOut')} variant="ghost" onPress={confirmSignOut} />
         {__DEV__ ? (

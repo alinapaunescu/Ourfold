@@ -1,5 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AuthProvider } from '@/core/auth';
 import { ConfigErrorScreen } from '@/core/config/ConfigErrorScreen';
@@ -8,10 +10,10 @@ import { buildAppSchema, DbProvider } from '@/core/db';
 import { useRootGate } from '@/core/family/gate';
 // Importing @/core/i18n also initialises i18next before any screen renders.
 import { useTranslation } from '@/core/i18n';
+import { moduleTables } from '@/modules/registry';
 import { LoadingView, useTheme } from '@/ui';
 
-// Phase 4 passes the module tables from '@/modules/registry' here.
-const schema = buildAppSchema();
+const schema = buildAppSchema(moduleTables);
 
 function RootStack() {
   const gate = useRootGate();
@@ -42,22 +44,31 @@ export default function RootLayout() {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...base,
-    colors: { ...base.colors, background: colors.background, card: colors.surface, text: colors.text },
+    colors: {
+      ...base.colors,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.text,
+    },
   };
   const config = getEnv();
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <StatusBar style="auto" />
-      {config.ok ? (
-        <AuthProvider>
-          <DbProvider schema={schema} fallback={<LoadingView label={t('common.loading')} />}>
-            <RootStack />
-          </DbProvider>
-        </AuthProvider>
-      ) : (
-        <ConfigErrorScreen missing={config.missing} />
-      )}
-    </ThemeProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style="auto" />
+        {config.ok ? (
+          <AuthProvider>
+            <DbProvider schema={schema} fallback={<LoadingView label={t('common.loading')} />}>
+              <RootStack />
+            </DbProvider>
+          </AuthProvider>
+        ) : (
+          <ConfigErrorScreen missing={config.missing} />
+        )}
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });
