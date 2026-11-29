@@ -31,7 +31,7 @@ Android development build, and run the two-device test below.
    encrypted database opened once, `useSyncStatus()` (synced / syncing / offline / errors), zod-checked
    watched queries.
 5. **`powersync/sync-config.yaml`:** Sync Streams (edition 3): `family`, `co_member_profiles`, `user_private`.
-   **Not deployed yet** (owner step 1 below).
+   Deployed to the dev instance on 2026-11-29 (Sync Config v3 active, no issues).
 6. **`src/core/sync`:** `newId()` (v4), `stableId(kind, ...parts)` (v5, fixed namespace pinned by a test),
    `sortKeyBetween`, `compareBySortKey`, `isProbableDuplicate` (same child + type, ≤ 3 min, different loggers).
 7. **Onboarding:** name + colour → health-data consent (recorded in `consents`, policy link from
@@ -68,12 +68,12 @@ Android development build, and run the two-device test below.
 - The Family tab is the only tab for now. Phase 4 builds the 5-tab shell.
 
 ### Owner's steps and manual checks
-1. **Deploy the Sync Streams:** PowerSync dashboard → your dev instance → **Sync Streams** → replace the
-   contents with `powersync/sync-config.yaml` → **Validate** → **Deploy**. (Claude can do this in Chrome.)
+1. ✅ (2026-11-29, Claude in Chrome) **Deploy the Sync Streams:** PowerSync dashboard → dev instance →
+   **Sync Streams** → contents of `powersync/sync-config.yaml` → **Validate** (passed) → **Deploy**.
 2. **Second Google test user:** add the second parent's Gmail under Google Cloud → OAuth consent screen → Test
    users (Claude can do this in Chrome once you send the address). The third account in check 6 needs to be a
    test user too.
-3. **New Android development build** (new native modules: SQLCipher, secure store, Google sign-in, date picker):
+3. ✅ (2026-11-29, build ff1efdd1) **New Android development build** (new native modules: SQLCipher, secure store, Google sign-in, date picker):
    `eas build --profile development --platform android`. It uses the same keystore, so the SHA-1 in H3 still
    matches. Install the APK on the emulator (drag it onto the window) and on the second Android phone.
    The emulator needs a system image **with Google Play** for Google sign-in.
