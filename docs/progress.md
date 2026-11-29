@@ -9,6 +9,126 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## Phase 4: Module system & navigation shell (2026-11-29)
+
+**Status:** code complete, `verify` green, `supabase test db` green, committed locally (not pushed). Waiting for
+the owner's steps below (migration push, new Android dev build) and the on-device check. The temporary demo
+module is still in the code because that check needs it; it gets deleted right after.
+
+### Built (tasks 1–8)
+1. **`src/core/modules`:** `types.ts` (the §5 contract), `enablement.ts` (`computeModuleStates` /
+   `computeEnabledModules`, pure), `repo.ts` (module_settings reads and writes), `ModulesProvider` with the
+   hooks `useEnabledModules()`, `useModuleEnabled(id)`, `useModuleContext()`, `useModules()` and
+   `useModuleState(id)`. Lifecycle: `onEnable`/`onDisable` and the `module.enabled`/`module.disabled` events
+   fire on changes, never on first load.
+2. **`src/modules/registry.ts`:** `calendar` (always on, stub) and a temporary `demo` module (dev builds
+   only). The demo module contributes a Today card, a second card that only shows while a reminder is set,
+   a Track panel, a calendar item, a Quick-Log action, a reminder notification and `onDisable`. It needs a
+   child, which exercises the requirement path.
+3. **Surfaces:** `TodayFeed` (ranked, 6 shown, "Show N more"), `TrackHub` (none / the module itself /
+   segmented), the 5-tab shell (Track and Home hidden with `href: null`; Track takes the module's name when
+   there's one), `QuickLogSheet` on `@gorhom/bottom-sheet` (header "+", hidden when empty, closes on Android
+   back), and `CalendarSourcesProvider` (merge + sort). The Calendar tab lists the next 14 days from it until
+   Phase 6.
+4. **Guards:** one `Stack.Protected` per module route group, with `redirectTo` →
+   `/module-disabled?module=<id>`. That screen explains why the module is off and offers the one action that
+   helps: Turn on, Show it again, or the requirement's fix ("Add a child").
+5. **`src/core/events`:** typed pub/sub (`events.emit/on`, `useEvent`). Events are a union in `types.ts`. A
+   failing handler is isolated, and only the event type is logged.
+6. **`src/core/notifications`:** pure planner (soonest 60, disabled modules and past times dropped, discreet
+   text for sensitive modules, ids `moduleId:…`) and a scheduler that diffs against what's pending. Re-plans
+   on launch, on foreground, on enablement change and on `requestReplan()`. Taps open the notification's link
+   through the guards. Android: one channel per module (private on the lock screen for sensitive modules),
+   inexact timing, and the permission is asked only when a reminder is first turned on. Push token →
+   `push_tokens` through the new RPCs `register_push_token` / `unregister_push_token` (migration **0013**).
+   On Android, push is skipped with a dev-only warning until Firebase (H6) is in the build. Sign-out cancels
+   our reminders and removes the token first (`registerSignOutTask` in core/auth).
+7. **Settings → Life stage & modules** (Family tab): presets (Trying to conceive · Expecting · New baby ·
+   Family with kids · Custom), a switch per module with a one-line description and a "whole family" / "just
+   for you" note, and "Hide for me" on family modules. **Onboarding:** "Start a family" → life-stage picker →
+   create family. The choice is applied once the family has synced down. People joining a partner skip it.
+8. **Tests:** enablement (24 table cases: 3 scopes × rows × hide × requirements), Today ranking (ties, cap,
+   throwing or NaN priority, property test), Track hub 0/1/many, Quick-Log union, calendar merge, presets,
+   scheduler (**75 → 60, soonest first, disabled module dropped**, diffing, merged re-plans, cancelAll,
+   failing providers, property test), event bus, module_settings writes, provider (enablement follows rows
+   live, lifecycle, preset), tab shell, registry contract, and smoke tests for every new screen.
+
+### Verified
+- `npm run verify` green: **429 tests** (109 new), also in all 6 time zones. depcruise: no violations.
+- Line coverage of the pure logic is 100 % for `enablement`, `presets`, `surfaces`, `plan`, `scheduler` and
+  `bus`. The thin native wrappers (`expoBackend`, `push`, `useNotifications`, `AppShell`) are checked on
+  device.
+- `npx supabase test db`: **91 assertions pass** (10 new in `040-push-token-rpcs.sql`: anon refused, bad
+  input refused, one row per token, the token moves to whoever signs in next, unregister touches only your
+  own token). I started Docker Desktop locally for this.
+- `npx expo export --platform android` bundles. `npx expo-doctor`: 20/20.
+- No sync config change: no new synced tables (module_settings already syncs, and "hide for me" rows are
+  user-scope).
+
+### Deviations (ADR 005)
+- **Icons:** no icon library is on the approved list, so `src/ui/Icon` draws placeholder Unicode glyphs behind
+  an `IconName` type. See open questions.
+- **Contract additions:** `descriptionKey`. `requirement(ctx)` gets the context without `enabledModules`, and
+  may return `fixHref`/`fixLabelKey`. Plan §5 is annotated.
+- `/module-disabled` lives in `src/app/(app)/` (same URL) so it can switch the module on. Plan §4 is updated.
+- Push registration goes through RPCs instead of a plain insert, because a device token must move between
+  accounts on a shared phone.
+- The demo module is **not deleted yet**: the acceptance check on the phone needs it. Afterwards it is
+  removed in one commit.
+- `@gorhom/bottom-sheet` 5.2.14 and `expo-notifications` 58.1.10 were installed with `npx expo install` (both
+  on tech_stack §5). `GestureHandlerRootView` now wraps the app.
+
+### Owner's steps and manual checks
+1. **Push migration 0013** to `ourfold-dev`: tell Claude "OK to push 0013" and Claude runs
+   `npx supabase db push`. Until then, push registration just fails quietly, and everything else works.
+2. **New Android development build** (new native module: expo-notifications):
+   `eas build --profile development --platform android`. Claude can start it with your OK. Install it on the
+   emulator and the second phone.
+3. (Can wait) **Firebase for Android push**, manual_tasks **H6**. Local reminders don't need it.
+4. `npx expo start --dev-client`, open the app on both devices (A = emulator, B = second phone, same family).
+5. **Shell:** the app opens on **Today**. The tabs are Today · Calendar · Family. Track and Home are hidden,
+   and there's no "+" in the header.
+6. **Demo on/off (acceptance):** A: Family → Life stage & modules → switch **Demo module** on.
+   - If the family has no child, it says it needs a child profile: add one (Family → Add a child).
+   - Without restarting: Today shows the **Demo card**, the header shows **+** (the sheet lists "Demo"),
+     a **Demo module** tab appears, and Calendar shows "Demo calendar item" today.
+   - Switch it off: all of these disappear at once.
+7. **Partner (acceptance):** with Demo on at A, B shows the same card, tab and "+" within a few seconds. Switch
+   it off at A, and it disappears on B.
+8. **Hide for me:** B: Life stage & modules → "Hide Demo module for me". It disappears on B only, and A still
+   has it.
+9. **Deep link to a disabled module (acceptance):** with Demo off, run this in PowerShell while the app is open
+   on the emulator:
+   ```powershell
+   adb shell am start -a android.intent.action.VIEW -d "ourfold://demo"
+   ```
+   You should see "Demo module is off" with **Turn on**. Tap it, then "Open Demo module".
+10. **Reminder:** Demo on → tap **+** → Demo → "Remind me in a minute". Android 13+ asks for notification
+    permission now (not at launch): allow it. Lock the phone. Within a minute or two (timing is inexact on
+    purpose) "Demo reminder" arrives. Tap it, and the Demo screen opens. Then: set another reminder, switch
+    Demo off before it fires, and no notification comes.
+11. **Android specifics:** the back button closes the Quick-Log sheet. In system Settings → Apps → Ourfold →
+    Notifications there are channels named "Calendar" and "Demo module".
+12. **Onboarding preset:** with a fresh account, Start a family → the life-stage screen appears → pick one →
+    create the family. (Only the demo module exists yet, so a preset just switches it off. Custom leaves it.)
+13. Light and dark mode: Today, Track, the Quick-Log sheet, Life stage & modules, Module disabled.
+14. ⏸ iPhone: paused (Android-first).
+15. Then tell Claude the check passed: Claude deletes the demo module (one commit) and Phase 4 is done.
+
+### Open questions
+- **Icon library:** may I add `@expo/vector-icons` (Expo's own, works on both platforms)? Until then the tabs
+  use simple symbols. Or name another set you prefer.
+- **Reactive Today priorities:** `priority(ctx)` only sees the shared context, so a widget can't rank itself by
+  its module's own data (e.g. "last feed 3 h ago" → urgent). I suggest Phase 7 adds a hook-based variant,
+  decided when the first real widget needs it.
+- **Presets and later modules:** a preset switches only modules that exist, and the choice isn't stored. A
+  family that picks "New baby" now won't automatically get Baby tracking when Phase 7 adds it. Store the
+  chosen preset (e.g. in the family's module_settings config) so new modules switch on by themselves, or
+  keep it manual?
+- Still open from earlier phases: email-code SMTP, consent wording and policy URL, `set_member_role`.
+
+---
+
 ## Phase 3: Auth, local database & sync foundation (2026-11-28)
 
 **Status:** code complete and `verify` green. Waiting for the owner to deploy the Sync Streams, make a new

@@ -152,7 +152,7 @@ HomeBase/                        # project folder (app name is Ourfold; folder n
 │  │  │  ├─ (tabs)/today.tsx · calendar.tsx · track.tsx · home.tsx · family.tsx
 │  │  │  ├─ household/ · calendar/ · infant/ · development/ · cycle/ · pregnancy/ · handoff/ · fairshare/
 │  │  │  └─ settings/            # account, modules, members, privacy, export, delete
-│  │  ├─ module-disabled.tsx
+│  │  ├─ (app)/module-disabled.tsx   # inside (app) since Phase 4 (same URL), so it can turn the module on
 │  │  └─ +not-found.tsx
 │  ├─ core/
 │  │  ├─ time/                   # CalendarDate, Instant, clock, age, pregnancy, cycle-date helpers, recurrence
@@ -193,7 +193,9 @@ HomeBase/                        # project folder (app name is Ourfold; folder n
 
 ## 5. Module contract (specification)
 
-> Specification only. Implement it in Phase 4 at `src/core/modules/types.ts`.
+> Specification only. Implement it in Phase 4 at `src/core/modules/types.ts`. Phase 4 as built (ADR 005): manifests also have
+> `descriptionKey`; `requirement` takes the context without `enabledModules` and may return `fixHref`/`fixLabelKey`;
+> notification providers return `ModuleNotificationRequest[]` (`{ id, fireAt, title, body, url? }`).
 
 ```ts
 type ModuleId = 'calendar' | 'household' | 'infant' | 'development'
