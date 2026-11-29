@@ -54,6 +54,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-localization',
     'expo-secure-store',
     '@react-native-community/datetimepicker',
+    // Local reminders everywhere; push once FCM (Android, manual_tasks H6) and APNs (iPhone) are set up.
+    ['expo-notifications', { color: '#3E6B5A' }],
     ...googleSignInPlugin,
     [
       'expo-splash-screen',

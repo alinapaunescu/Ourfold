@@ -42,3 +42,6 @@ jest.mock('@powersync/react', () => ({
     downloadError: undefined,
   })),
 }));
+
+// @gorhom/bottom-sheet needs Reanimated worklets at import time; use the library's own Jest mock.
+jest.mock('@gorhom/bottom-sheet', () => jest.requireActual<object>('@gorhom/bottom-sheet/mock'));
