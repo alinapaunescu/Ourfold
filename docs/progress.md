@@ -12,7 +12,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 ## Phase 4: Module system & navigation shell (2026-11-29)
 
 **Status:** code complete, `verify` green, `supabase test db` green, committed locally (not pushed). Migration
-0013 is on `ourfold-dev`. Waiting for the new Android dev build and the on-device check (steps below). The temporary demo
+0013 is on `ourfold-dev` and the new Android dev build is ready. Waiting for the owner to install it and run
+the on-device check (steps below). The temporary demo
 module is still in the code because that check needs it; it gets deleted right after.
 
 ### Built (tasks 1–8)
@@ -81,9 +82,10 @@ module is still in the code because that check needs it; it gets deleted right a
 ### Owner's steps and manual checks
 1. ✅ (2026-11-29, with your OK) **Migration 0013 pushed** to `ourfold-dev` (`npx supabase db push --remote`).
    Remote history matches 0001–0013, and `db diff` (public + private) finds no differences.
-2. **New Android development build** (new native module: expo-notifications):
-   `eas build --profile development --platform android`. Claude can start it with your OK. Install it on the
-   emulator and the second phone.
+2. ✅ (2026-11-29, build c93fade1, with your OK) **New Android development build** (new native module:
+   expo-notifications), same keystore as before. **Install it** on the emulator (drag the APK onto the window)
+   and on the second phone: open the build page on expo.dev → Install, or download the APK from the build's
+   artifact link.
 3. (Can wait) **Firebase for Android push**, manual_tasks **H6**. Local reminders don't need it.
 4. `npx expo start --dev-client`, open the app on both devices (A = emulator, B = second phone, same family).
 5. **Shell:** the app opens on **Today**. The tabs are Today · Calendar · Family. Track and Home are hidden,
