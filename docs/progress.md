@@ -76,6 +76,11 @@ module is still in the code because that check needs it; it gets deleted right a
   accounts on a shared phone.
 - The demo module is **not deleted yet**: the acceptance check on the phone needs it. Afterwards it is
   removed in one commit.
+- **Bug found on device and fixed (930ad68):** switching a module on was rolled back, because the upload sent
+  `module_settings.config` (TEXT on the device) as a JSON *string*, and the server's "config is an object" check
+  rejected it (23514). The connector now sends the listed JSON columns as real JSON (`JSON_TEXT_COLUMNS` in
+  `core/db/tables.ts`), and a test keeps that list in step with every jsonb column in the migrations. Later
+  modules with JSON columns (care event data, symptoms, attendees) must add theirs.
 - `@gorhom/bottom-sheet` 5.2.14 and `expo-notifications` 58.1.10 were installed with `npx expo install` (both
   on tech_stack §5). `GestureHandlerRootView` now wraps the app.
 
