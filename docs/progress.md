@@ -12,8 +12,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 ## Phase 5: Household module, chores & lists (2026-11-29)
 
 **Status:** code complete, waiting for the owner. `verify` green (533 tests, 1 skipped, also in all 6 time
-zones), `supabase test db` green (127 assertions). Committed locally, not pushed. Not yet on `ourfold-dev`: the
-migration push and the Sync Streams redeploy need your OK (steps 1–2 below), then the two-device check.
+zones), `supabase test db` green (127 assertions). Committed locally, not pushed. Migration 0014 is on
+`ourfold-dev` (step 1). Next: you redeploy the Sync Streams (step 2), then the two-device check.
 
 ### Built (tasks 1–6)
 1. **Migration 0014** (`supabase/migrations/0014_household.sql`): `chores`, `chore_completions`, `lists`,
@@ -75,7 +75,8 @@ migration push and the Sync Streams redeploy need your OK (steps 1–2 below), t
   it together with the next native module.
 
 ### Owner's steps and manual checks (Android; iPhone paused)
-1. **Your OK, then Claude runs:** `npx supabase db push` (migration 0014 to `ourfold-dev`).
+1. ✅ (2026-11-29, with your OK) **Migration 0014 pushed** to `ourfold-dev` (`npx supabase db push --remote`).
+   Remote history matches 0001–0014, and `db diff` (public + private) finds no differences.
 2. **Right after step 1, you (PowerSync dashboard):** dev instance → Sync Streams → paste
    `powersync/sync-config.yaml` → Validate → Deploy. (The stream now lists chores, chore_completions, lists and
    list_items. Deploy only after step 1, or validation fails on the missing tables.)
