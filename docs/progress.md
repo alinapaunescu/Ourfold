@@ -11,9 +11,56 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 5: Household module, chores & lists (2026-11-29)
 
-**Status:** code complete, waiting for the owner. `verify` green (533 tests, 1 skipped, also in all 6 time
-zones), `supabase test db` green (127 assertions). Committed locally, not pushed. Migration 0014 is on
-`ourfold-dev` (step 1). Next: you redeploy the Sync Streams (step 2), then the two-device check.
+**Status:** waiting for the owner's approval. `verify` green, `supabase test db` green (127 assertions).
+Committed locally, not pushed. Migration 0014 is on `ourfold-dev` and the Sync Streams are deployed (version 4).
+The two-device check ran on 2026-11-29 (results below): all acceptance checks pass. One small fix came out of it,
+and two issues are open.
+
+### On-device results (2026-11-29, Claude via adb; A = Pixel_10 emulator, B = Pixel_7_Pro emulator, Metro dev build c93fade1)
+- ✅ 2 Sync Streams **version 4** deployed from the PowerSync dashboard (Validate passed, then Deploy).
+- ✅ 4 Household on (A): both phones got the Home tab and the "+" within seconds.
+- ✅ 5 Chores: Bins (Alex, Big, weekly on Sunday) and Fix shelf (any time) appeared on B. Bins shows under Today
+  in Alex's colour. The calendar has Bins on Nov 29 and Dec 6.
+- ✅ 6 Tick with the box → toast "“Bins” done" → Undo unticks it. Swipe right → done. Swipe left → deleted → Undo
+  brings it back.
+- ✅ 7 **Acceptance, same chore offline:** both phones in airplane mode, both tick Bins, both back online → Bins
+  shows done once on both. Both phones: Synced, 0 pending, 0 rejected uploads.
+- ✅ 8 Lists: Groceries (Shopping) created, items added, and B sees them. A tap moves an item to "Done (1)".
+  Swipe left → deleted. Undo works, but see the open issue about the first tap after a swipe.
+- ✅ 9 **Acceptance, same item offline:** both phones tick Pears offline → after reconnecting, it's checked once on
+  both.
+- ✅ 10 **Acceptance, concurrent reorder:** offline, A drags Pears from last to first and B drags Milk from first
+  to last. Online → both phones show Pears, Bread, Apples, Milk: both moves applied, same order.
+- ✅ 11 Quick-Log on B: "+" → Add to list → it picks Groceries → "Wipes" + Enter → "Added to Groceries". On A
+  the sheet won't open (see open issues). The Add to list screen works on A through its own route.
+- ✅ 12 Fix shelf due yesterday → the Today card says "1 overdue" with Fix shelf first; ticking it from the card →
+  "All done for today".
+- ✅ 13 Android Back leaves the chore editor, the list screen and Add to list (the first Back closes the keyboard
+  when it's open). The toast sits above the gesture bar. TalkBack wasn't run.
+- ✅ 14 Dark mode: Today card, Home (both segments), the list screen with a toast, the chore editor and Add to
+  list all look right. Light mode: every screen above.
+- ✅ 15 Household off on A → the Home tab, "+", Today card and calendar chores disappear on both phones. On again →
+  everything is back.
+- Old rejected uploads: before the check, A had 5 and B had 1, all from 14:07–14:09 local time today
+  (`module_settings_config_check`). They predate the Phase 4 fix `930ad68` (14:13), so I cleared them so the
+  Synced check would mean something. No new ones appeared.
+
+**Fixed during the check:** adding list items quickly. The field used to clear only after the write finished, so
+letters typed straight after Enter could join the previous item ("EggsBre"), and a double Enter could add an item
+twice. `ListScreen` and `AddToListScreen` now clear the field first and put the text back only if the write fails.
+There's a regression test in `screens.test.tsx`. (adb types a whole word in a few milliseconds, which RN's
+controlled input can't keep up with: at 150 ms per letter, items come out right.)
+
+**Open issues found on device:**
+- **List screen: the first tap within about 1 s of a swipe is lost.** Swipe an item (to check, uncheck or delete)
+  and tap Undo within about a second: the tap does nothing and the toast stays. A second tap, or a tap after
+  about 2 s, works. On the Home → Chores screen the same sequence works on the first tap. Not root-caused yet:
+  it happens both inside and outside `ReorderableList`, and whether or not the keyboard is open.
+- **Quick-Log sheet doesn't open on A (Pixel_10)**, even after a fresh reload. "+" sets the store and `present()`
+  runs, but the sheet never animates (no onAnimate/onChange). On B it opens normally. Phase 5 didn't change the
+  shell. In Phase 4 it opened on A, but slowly (2–5 s). Worth checking in a release build and on a real phone.
+- Chore editor: "Weekly" starts with no weekday ticked (you have to pick one). Starting with today's weekday ticked
+  would save a tap.
 
 ### Built (tasks 1–6)
 1. **Migration 0014** (`supabase/migrations/0014_household.sql`): `chores`, `chore_completions`, `lists`,
@@ -77,9 +124,9 @@ zones), `supabase test db` green (127 assertions). Committed locally, not pushed
 ### Owner's steps and manual checks (Android; iPhone paused)
 1. ✅ (2026-11-29, with your OK) **Migration 0014 pushed** to `ourfold-dev` (`npx supabase db push --remote`).
    Remote history matches 0001–0014, and `db diff` (public + private) finds no differences.
-2. **Right after step 1, you (PowerSync dashboard):** dev instance → Sync Streams → paste
-   `powersync/sync-config.yaml` → Validate → Deploy. (The stream now lists chores, chore_completions, lists and
-   list_items. Deploy only after step 1, or validation fails on the missing tables.)
+2. ✅ (2026-11-29, Claude in your Chrome, at your request) **Sync Streams deployed:** dev instance → Sync Streams
+   → the four household queries added to the `family` stream (now identical to `powersync/sync-config.yaml`) →
+   Validate passed → Deploy → version 4.
 3. No new build: use dev build c93fade1. `npx expo start --dev-client`, open the app on A = Pixel_10
    (emulator-5554) and B = Pixel_7_Pro (emulator-5556), same family.
 4. **Switch it on:** A: Family → Life stage & modules → Household on. Both phones get a **Home** tab and a "+"

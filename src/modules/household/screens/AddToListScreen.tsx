@@ -34,10 +34,17 @@ export default function AddToListScreen() {
   const fallback = rows.find((list) => list.kind === 'shopping') ?? rows[0];
   const list = rows.find((l) => l.id === picked) ?? fallback;
 
+  // Clear the field before the write (see ListScreen): typing straight on starts the next item.
   const add = async () => {
-    if (!list || text.trim().length === 0) return;
-    await writes.addListItem(list.id, text);
+    const value = text;
+    if (!list || value.trim().length === 0) return;
     setText('');
+    try {
+      await writes.addListItem(list.id, value);
+    } catch (error) {
+      setText((current) => (current === '' ? value : current));
+      throw error;
+    }
     setAdded(t('household.addToList.added', { name: list.name }));
   };
 

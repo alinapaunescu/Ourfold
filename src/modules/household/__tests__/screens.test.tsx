@@ -23,8 +23,12 @@ type Rows = Record<'chores' | 'completions' | 'lists' | 'items' | 'members', unk
 let mockRows: Rows;
 const mockCalls: { sql: string; params: unknown[] }[] = [];
 
+// While set, INSERTs stay pending until it resolves (a slow local write).
+let mockInsertGate: Promise<void> | null = null;
+
 function mockRecord(sql: string, params: unknown[] = []) {
   mockCalls.push({ sql: sql.replace(/\s+/g, ' ').trim(), params });
+  if (mockInsertGate && sql.trim().startsWith('INSERT')) return mockInsertGate.then(() => ({}));
   return Promise.resolve({});
 }
 
@@ -263,6 +267,27 @@ describe('List screen', () => {
     await fireEvent(screen.getByTestId('item-text'), 'submitEditing');
     expect(writesTo('INSERT INTO list_items')[0]?.params.slice(1, 4)).toEqual(['fam', 'l1', 'Butter']);
     expect(screen.getByTestId('item-text').props.value).toBe('');
+  });
+
+  it('clears the field before the write, so typing on starts the next item (found on device)', async () => {
+    let release = () => {};
+    mockInsertGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    try {
+      await show(<ListScreen />);
+      const field = () => screen.getByTestId('item-text');
+      await fireEvent.changeText(field(), 'Eggs');
+      await fireEvent(field(), 'submitEditing');
+      await fireEvent(field(), 'submitEditing'); // a double Enter while the write is pending
+      expect(field().props.value).toBe('');
+      await fireEvent.changeText(field(), 'Bre');
+      await act(async () => release());
+      expect(field().props.value).toBe('Bre');
+      expect(writesTo('INSERT INTO list_items').map((c) => c.params[3])).toEqual(['Eggs']);
+    } finally {
+      mockInsertGate = null;
+    }
   });
 
   it('checks with a tap, unchecks with a swipe, deletes with undo', async () => {

@@ -74,10 +74,18 @@ export default function ListScreen() {
     );
   }
 
+  // Clear the field before the write: letters typed right after Enter start the next item instead of joining the
+  // last one, and a double Enter can't add it twice. The text comes back only if the write fails.
   const add = async () => {
-    if (text.trim().length === 0) return;
-    await writes.addListItem(list.id, text);
+    const value = text;
+    if (value.trim().length === 0) return;
     setText('');
+    try {
+      await writes.addListItem(list.id, value);
+    } catch (error) {
+      setText((current) => (current === '' ? value : current));
+      throw error;
+    }
   };
   const toggle = async (item: ListItem) => {
     const wasChecked = item.checked_at !== null;
