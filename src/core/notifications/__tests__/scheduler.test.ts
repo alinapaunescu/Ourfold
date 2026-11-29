@@ -56,7 +56,7 @@ function manifest(
     id,
     nameKey: `${id}.name`,
     descriptionKey: `${id}.description`,
-    icon: 'demo',
+    icon: 'pregnancy',
     category: 'life-stage',
     scope: 'family',
     routeGroup: `/${id}`,
@@ -126,7 +126,7 @@ describe('planNotifications', () => {
         { moduleId: 'infant', sensitive: false, requests: requests('i', 3, 10) },
         { moduleId: 'household', sensitive: false, requests: requests('h', 3, 10) },
         {
-          moduleId: 'demo',
+          moduleId: 'pregnancy',
           sensitive: false,
           requests: [
             { id: 'past', fireAt: addMinutes(NOW, -1), title: 't', body: 'b' },
@@ -136,12 +136,12 @@ describe('planNotifications', () => {
           ],
         },
       ],
-      new Set<ModuleId>(['infant', 'demo']),
+      new Set<ModuleId>(['infant', 'pregnancy']),
       NOW,
       discreet,
     );
     expect(planned.map((n) => n.identifier)).toEqual([
-      'demo:future',
+      'pregnancy:future',
       'infant:i0',
       'infant:i1',
       'infant:i2',
@@ -204,7 +204,7 @@ describe('planNotifications', () => {
   it('property: ≤ limit, all in the future, all from enabled modules, sorted', () => {
     const arb = fc.array(
       fc.record({
-        moduleId: fc.constantFrom<ModuleId>('infant', 'household', 'cycle', 'demo'),
+        moduleId: fc.constantFrom<ModuleId>('infant', 'household', 'cycle', 'pregnancy'),
         offset: fc.integer({ min: -600, max: 60 * 24 * 30 }),
       }),
       { maxLength: 120 },
@@ -212,7 +212,7 @@ describe('planNotifications', () => {
     fc.assert(
       fc.property(arb, fc.integer({ min: 0, max: 80 }), (items, limit) => {
         const enabled = new Set<ModuleId>(['infant', 'cycle']);
-        const batches = (['infant', 'household', 'cycle', 'demo'] as const).map((moduleId) => ({
+        const batches = (['infant', 'household', 'cycle', 'pregnancy'] as const).map((moduleId) => ({
           moduleId,
           sensitive: moduleId === 'cycle',
           requests: items
@@ -243,7 +243,7 @@ describe('planNotifications', () => {
 
 describe('moduleOfIdentifier', () => {
   it('recognises only our module prefixes', () => {
-    const known = new Set(['infant', 'demo']);
+    const known = new Set(['infant', 'pregnancy']);
     expect(moduleOfIdentifier('infant:feed-1', known)).toBe('infant');
     expect(moduleOfIdentifier('other:feed-1', known)).toBeNull();
     expect(moduleOfIdentifier('nocolon', known)).toBeNull();
@@ -258,7 +258,7 @@ describe('createNotificationScheduler', () => {
     const registry = [
       manifest('infant', requests('i', 40, 5, 2)),
       manifest('household', requests('h', 35, 6, 2)),
-      manifest('demo', requests('d', 10, 1)),
+      manifest('pregnancy', requests('d', 10, 1)),
     ];
     const result = await scheduler.replan({
       registry,
@@ -267,7 +267,7 @@ describe('createNotificationScheduler', () => {
     });
     expect(result).toEqual({ scheduled: 60, cancelled: 0, unchanged: 0 });
     expect(backend.pending.size).toBe(60);
-    expect([...backend.pending.keys()].some((id) => id.startsWith('demo:'))).toBe(false);
+    expect([...backend.pending.keys()].some((id) => id.startsWith('pregnancy:'))).toBe(false);
     expect(backend.pending.has('infant:i0')).toBe(true);
   });
 
@@ -277,9 +277,9 @@ describe('createNotificationScheduler', () => {
     const scheduler = createNotificationScheduler(backend, clock);
     const registry = [
       manifest('infant', requests('i', 3, 5)),
-      manifest('demo', requests('d', 2, 5)),
+      manifest('pregnancy', requests('d', 2, 5)),
     ];
-    await scheduler.replan({ registry, ctx: ctxWith(['infant', 'demo']), discreet });
+    await scheduler.replan({ registry, ctx: ctxWith(['infant', 'pregnancy']), discreet });
     expect(backend.pending.size).toBe(5);
 
     const result = await scheduler.replan({ registry, ctx: ctxWith(['infant']), discreet });

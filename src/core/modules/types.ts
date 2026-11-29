@@ -13,9 +13,7 @@ export type ModuleId =
   | 'cycle'
   | 'pregnancy'
   | 'handoff'
-  | 'fairshare'
-  // TODO(phase-4): temporary module that exercises every contribution type. Deleted after the owner's check.
-  | 'demo';
+  | 'fairshare';
 
 /**
  * always-on: cannot be disabled (calendar).

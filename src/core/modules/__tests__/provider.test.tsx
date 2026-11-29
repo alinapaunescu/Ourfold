@@ -35,35 +35,35 @@ jest.mock('@/core/family/repo', () => ({
 
 const onEnable = jest.fn(async () => undefined);
 const onDisable = jest.fn(async () => undefined);
-const demo: ModuleManifest = {
-  id: 'demo',
-  nameKey: 'demo.name',
-  descriptionKey: 'demo.description',
-  icon: 'demo',
+const pregnancy: ModuleManifest = {
+  id: 'pregnancy',
+  nameKey: 'test.name',
+  descriptionKey: 'test.description',
+  icon: 'pregnancy',
   category: 'collaboration',
   scope: 'family',
-  routeGroup: '/demo',
+  routeGroup: '/pregnancy',
   onEnable,
   onDisable,
   tables: [],
   sensitive: false,
 };
 const calendar: ModuleManifest = {
-  ...demo,
+  ...pregnancy,
   id: 'calendar',
   scope: 'always-on',
   routeGroup: '/calendar',
 };
-const registry = [calendar, demo];
+const registry = [calendar, pregnancy];
 
 function Probe() {
   const enabled = useEnabledModules();
-  const demoOn = useModuleEnabled('demo');
-  return <Text testID="probe">{`${[...enabled].join(',')}|${demoOn ? 'on' : 'off'}`}</Text>;
+  const pregnancyOn = useModuleEnabled('pregnancy');
+  return <Text testID="probe">{`${[...enabled].join(',')}|${pregnancyOn ? 'on' : 'off'}`}</Text>;
 }
 
-const demoRow = (enabled: boolean): ModuleSettingRow => ({
-  module_id: 'demo',
+const pregnancyRow = (enabled: boolean): ModuleSettingRow => ({
+  module_id: 'pregnancy',
   family_id: 'family-1',
   user_id: null,
   enabled,
@@ -92,20 +92,20 @@ it('follows module_settings live and runs lifecycle hooks only on changes', asyn
   expect(onEnable).not.toHaveBeenCalled();
 
   // The partner switches the module on: the row syncs in, the provider re-renders.
-  mockRows = [demoRow(true)];
+  mockRows = [pregnancyRow(true)];
   await act(async () => {
     await view.rerender(tree());
   });
-  expect(screen.getByTestId('probe').props.children).toBe('calendar,demo|on');
+  expect(screen.getByTestId('probe').props.children).toBe('calendar,pregnancy|on');
   expect(onEnable).toHaveBeenCalledTimes(1);
 
-  mockRows = [demoRow(false)];
+  mockRows = [pregnancyRow(false)];
   await act(async () => {
     await view.rerender(tree());
   });
   expect(screen.getByTestId('probe').props.children).toBe('calendar|off');
   expect(onDisable).toHaveBeenCalledTimes(1);
-  expect(seen).toEqual(['on:demo', 'off:demo']);
+  expect(seen).toEqual(['on:pregnancy', 'off:pregnancy']);
   offEnabled();
   offDisabled();
 });
@@ -118,7 +118,7 @@ it('applies the onboarding preset once the family is there', async () => {
     </ModulesProvider>,
   );
   expect(mockWrites.applyChanges).toHaveBeenCalledWith([
-    { moduleId: 'demo', scope: 'family', enabled: false },
+    { moduleId: 'pregnancy', scope: 'family', enabled: false },
   ]);
   expect(usePresetStore.getState().pendingPreset).toBeNull();
 });

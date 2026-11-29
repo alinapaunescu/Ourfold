@@ -32,7 +32,7 @@ function manifest(
     id,
     nameKey: `${id}.name`,
     descriptionKey: `${id}.description`,
-    icon: 'demo',
+    icon: 'pregnancy',
     category: 'life-stage',
     scope,
     routeGroup: `/${id}`,
@@ -219,21 +219,21 @@ const cases: Case[] = [
 
 describe('computeModuleStates', () => {
   it.each(cases)('$name', ({ scope, rows, requirement, ctx, status }) => {
-    const registry = [manifest('demo', scope, requirement)];
+    const registry = [manifest('pregnancy', scope, requirement)];
     const renamed = rows.map((row) =>
-      row.module_id === 'm' ? { ...row, module_id: 'demo' } : row,
+      row.module_id === 'm' ? { ...row, module_id: 'pregnancy' } : row,
     );
     const [state] = computeModuleStates(renamed, { ...baseCtx, ...ctx }, registry);
     expect(state?.status).toBe(status);
     expect(state?.enabled).toBe(status === 'on');
-    expect(computeEnabledModules(renamed, { ...baseCtx, ...ctx }, registry).has('demo')).toBe(
+    expect(computeEnabledModules(renamed, { ...baseCtx, ...ctx }, registry).has('pregnancy')).toBe(
       status === 'on',
     );
   });
 
   it('reports the requirement reason for a blocked module', () => {
-    const [state] = computeModuleStates([familyRow('demo', true)], baseCtx, [
-      manifest('demo', 'family', needsChild),
+    const [state] = computeModuleStates([familyRow('pregnancy', true)], baseCtx, [
+      manifest('pregnancy', 'family', needsChild),
     ]);
     expect(state?.requirement).toEqual({ ok: false, reasonKey: 'modules.requirement.needsChild' });
     expect(state?.switchedOn).toBe(true);

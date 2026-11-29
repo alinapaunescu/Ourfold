@@ -46,11 +46,11 @@ describe('planWrite', () => {
   });
 
   it('sends JSON-text columns as JSON (config "{}" must reach jsonb as an object, not a string)', () => {
-    const put = { op: 'PUT', table: 'module_settings', id: 'm1', opData: { module_id: 'demo', enabled: 1, config: '{}' } };
+    const put = { op: 'PUT', table: 'module_settings', id: 'm1', opData: { module_id: 'pregnancy', enabled: 1, config: '{}' } };
     expect(planWrite(put, UPLOADABLE_TABLES)).toEqual({
       kind: 'upsert',
       table: 'module_settings',
-      values: { module_id: 'demo', enabled: 1, config: {}, id: 'm1' },
+      values: { module_id: 'pregnancy', enabled: 1, config: {}, id: 'm1' },
     });
     const patch = { op: 'PATCH', table: 'module_settings', id: 'm1', opData: { config: '{"luteal":12}' } };
     expect(planWrite(patch, UPLOADABLE_TABLES)).toEqual({

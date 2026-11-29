@@ -5,13 +5,8 @@ import type { Table } from '@powersync/react-native';
 import type { ModuleRegistry } from '@/core/modules';
 
 import { calendarManifest } from './calendar/manifest';
-import { demoManifest } from './demo/manifest';
 
-export const registry: ModuleRegistry = [
-  calendarManifest,
-  // TODO(phase-4): the demo module is development-only and is deleted after the owner's on-device check.
-  ...(__DEV__ ? [demoManifest] : []),
-];
+export const registry: ModuleRegistry = [calendarManifest];
 
 /** PowerSync client tables contributed by modules (each module's schema.ts). */
 export const moduleTables: Record<string, Table> = {};

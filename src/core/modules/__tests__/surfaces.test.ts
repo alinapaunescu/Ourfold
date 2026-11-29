@@ -30,7 +30,7 @@ function manifest(id: ModuleId, extra: Partial<ModuleManifest> = {}): ModuleMani
     id,
     nameKey: `${id}.name`,
     descriptionKey: `${id}.description`,
-    icon: 'demo',
+    icon: 'pregnancy',
     category: 'life-stage',
     scope: 'family',
     routeGroup: `/${id}`,
@@ -204,9 +204,9 @@ describe('mergeCalendarItems', () => {
         item('a', 'calendar', '2027-03-15'),
       ],
       [
-        item('c', 'demo', '2027-03-14', '2027-03-14T12:00:00Z'),
-        item('d', 'demo', '2027-03-15', '2027-03-15T08:00:00Z'),
-        item('c', 'demo', '2027-03-14', '2027-03-14T12:00:00Z'),
+        item('c', 'pregnancy', '2027-03-14', '2027-03-14T12:00:00Z'),
+        item('d', 'pregnancy', '2027-03-15', '2027-03-15T08:00:00Z'),
+        item('c', 'pregnancy', '2027-03-14', '2027-03-14T12:00:00Z'),
       ],
       [item('e', 'infant', '2027-03-15', '2027-03-15T08:00:00Z')],
     ]);
@@ -216,7 +216,7 @@ describe('mergeCalendarItems', () => {
   it('keeps items with the same id from different modules', () => {
     expect(
       mergeCalendarItems([
-        [item('x', 'demo', '2027-01-01')],
+        [item('x', 'pregnancy', '2027-01-01')],
         [item('x', 'calendar', '2027-01-01')],
       ]),
     ).toHaveLength(2);
@@ -228,14 +228,14 @@ describe('presetChanges', () => {
     manifest('calendar', { scope: 'always-on' }),
     manifest('household'),
     manifest('cycle', { scope: 'user' }),
-    manifest('demo'),
+    manifest('pregnancy'),
   ];
 
   it('switches preset modules on and the others off, never always-on ones', () => {
     expect(presetChanges('ttc', registry)).toEqual([
       { moduleId: 'household', scope: 'family', enabled: true },
       { moduleId: 'cycle', scope: 'user', enabled: true },
-      { moduleId: 'demo', scope: 'family', enabled: false },
+      { moduleId: 'pregnancy', scope: 'family', enabled: false },
     ]);
   });
 

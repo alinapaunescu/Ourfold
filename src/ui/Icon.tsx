@@ -19,7 +19,6 @@ const glyphs = {
   handoff: '⇄',
   fairshare: '⚖',
   household: '☑',
-  demo: '★',
   settings: '⚙',
 } as const;
 

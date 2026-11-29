@@ -9,8 +9,8 @@ describe('event bus', () => {
     bus.on('module.enabled', (e) => seen.push(`a:${e.moduleId}`));
     bus.on('module.enabled', (e) => seen.push(`b:${e.moduleId}`));
     bus.on('module.disabled', (e) => seen.push(`off:${e.moduleId}`));
-    bus.emit({ type: 'module.enabled', moduleId: 'demo' });
-    expect(seen).toEqual(['a:demo', 'b:demo']);
+    bus.emit({ type: 'module.enabled', moduleId: 'pregnancy' });
+    expect(seen).toEqual(['a:pregnancy', 'b:pregnancy']);
   });
 
   it('unsubscribes', () => {
@@ -55,7 +55,7 @@ describe('event bus', () => {
     const second = jest.fn();
     const off = bus.on('module.disabled', () => off());
     bus.on('module.disabled', second);
-    bus.emit({ type: 'module.disabled', moduleId: 'demo' });
+    bus.emit({ type: 'module.disabled', moduleId: 'pregnancy' });
     expect(second).toHaveBeenCalledTimes(1);
   });
 
@@ -67,13 +67,13 @@ describe('event bus', () => {
     }
     const view = await render(<Listener />);
     await act(async () => {
-      events.emit({ type: 'module.enabled', moduleId: 'demo' });
+      events.emit({ type: 'module.enabled', moduleId: 'pregnancy' });
     });
     expect(handler).toHaveBeenCalledTimes(1);
     await act(async () => {
       await view.unmount();
     });
-    events.emit({ type: 'module.enabled', moduleId: 'demo' });
+    events.emit({ type: 'module.enabled', moduleId: 'pregnancy' });
     expect(handler).toHaveBeenCalledTimes(1);
     expect(events.listenerCount('module.enabled')).toBe(0);
   });

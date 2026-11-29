@@ -1,7 +1,7 @@
 // The adaptive tab shell: all five tabs are always declared; Track and Home are hidden with href: null.
 import { render } from '@testing-library/react-native';
 
-import '@/core/i18n';
+import { i18n } from '@/core/i18n';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { ModulesContext, type ModulesValue } from '../context';
@@ -10,6 +10,15 @@ import AppTabs from '../shell/AppTabs';
 import type { ModuleId, ModuleManifest } from '../types';
 
 type ScreenProps = { name: string; options: { title?: string; href?: null } };
+// Test-only strings for the example module these tests register (kept out of en.json).
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  { test: { name: 'Test module', description: 'A module for tests.', quickAction: 'Test action' } },
+  true,
+  true,
+);
+
 const mockScreens: ScreenProps[] = [];
 jest.mock('expo-router', () => {
   function Tabs({ children }: { children: unknown }) {
@@ -28,9 +37,9 @@ const Dummy = () => null;
 function manifest(id: ModuleId, extra: Partial<ModuleManifest> = {}): ModuleManifest {
   return {
     id,
-    nameKey: 'demo.name',
-    descriptionKey: 'demo.description',
-    icon: 'demo',
+    nameKey: 'test.name',
+    descriptionKey: 'test.description',
+    icon: 'pregnancy',
     category: 'life-stage',
     scope: 'family',
     routeGroup: `/${id}`,
@@ -77,7 +86,7 @@ async function renderTabs(registry: ModuleManifest[], rows: ModuleSettingRow[]) 
 }
 
 it('declares all five tabs and hides Track and Home when nothing needs them', async () => {
-  const tabs = await renderTabs([manifest('demo')], [on('demo')]);
+  const tabs = await renderTabs([manifest('pregnancy')], [on('pregnancy')]);
   expect(Object.keys(tabs)).toEqual(['today', 'calendar', 'track', 'home', 'family']);
   expect(tabs.track?.href).toBeNull();
   expect(tabs.home?.href).toBeNull();
@@ -86,20 +95,20 @@ it('declares all five tabs and hides Track and Home when nothing needs them', as
 
 it('one Track panel: the tab takes the module’s name', async () => {
   const tabs = await renderTabs(
-    [manifest('demo', { trackHub: { order: 1, Panel: Dummy } })],
-    [on('demo')],
+    [manifest('pregnancy', { trackHub: { order: 1, Panel: Dummy } })],
+    [on('pregnancy')],
   );
   expect('href' in (tabs.track ?? {})).toBe(false);
-  expect(tabs.track?.title).toBe('Demo module');
+  expect(tabs.track?.title).toBe('Test module');
 });
 
 it('several Track panels: the generic Track tab', async () => {
   const tabs = await renderTabs(
     [
-      manifest('demo', { trackHub: { order: 1, Panel: Dummy } }),
+      manifest('pregnancy', { trackHub: { order: 1, Panel: Dummy } }),
       manifest('infant', { trackHub: { order: 2, Panel: Dummy } }),
     ],
-    [on('demo'), on('infant')],
+    [on('pregnancy'), on('infant')],
   );
   expect(tabs.track?.title).toBe('Track');
 });

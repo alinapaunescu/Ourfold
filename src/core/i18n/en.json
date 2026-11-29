@@ -343,24 +343,5 @@
       "title": "Where is your family right now?",
       "intro": "This picks which parts of Ourfold to show. You can change it any time."
     }
-  },
-  "demo": {
-    "name": "Demo module",
-    "description": "A test module for checking the app shell. Removed before release.",
-    "todayTitle": "Demo card",
-    "todayBody": "This card comes from the demo module.",
-    "open": "Open demo",
-    "reminderPending": "A demo reminder is set for about a minute from now.",
-    "trackTitle": "Demo panel",
-    "trackBody": "This Track panel comes from the demo module.",
-    "calendarItem": "Demo calendar item",
-    "screenTitle": "Demo module",
-    "screenBody": "If you can read this, the demo module is on.",
-    "remind": "Remind me in a minute",
-    "cancelReminder": "Cancel the reminder",
-    "permissionDenied": "Notifications are off for Ourfold. You can turn them on in the system settings.",
-    "quickAction": "Demo",
-    "notificationTitle": "Demo reminder",
-    "notificationBody": "The demo module’s reminder works."
   }
 }

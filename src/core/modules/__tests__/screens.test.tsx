@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import '@/core/i18n';
+import { i18n } from '@/core/i18n';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { ModulesContext, type ModulesValue } from '../context';
@@ -19,6 +19,15 @@ import TrackScreen from '../screens/TrackScreen';
 import { QuickLogButton, QuickLogSheet } from '../shell/QuickLogSheet';
 import { useQuickLogStore } from '../shell/quickLogStore';
 import type { ModuleContextBase, ModuleId, ModuleManifest, ModuleRegistry } from '../types';
+
+// Test-only strings for the example module these tests register (kept out of en.json).
+i18n.addResourceBundle(
+  'en',
+  'translation',
+  { test: { name: 'Test module', description: 'A module for tests.', quickAction: 'Test action' } },
+  true,
+  true,
+);
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -54,9 +63,9 @@ function label(text: string) {
 function manifest(id: ModuleId, extra: Partial<ModuleManifest> = {}): ModuleManifest {
   return {
     id,
-    nameKey: 'demo.name',
-    descriptionKey: 'demo.description',
-    icon: 'demo',
+    nameKey: 'test.name',
+    descriptionKey: 'test.description',
+    icon: 'pregnancy',
     category: 'life-stage',
     scope: 'family',
     routeGroup: `/${id}`,
@@ -112,7 +121,7 @@ describe('Today', () => {
       priority: () => i,
     }));
     await renderWith(
-      value([manifest('demo', { todayWidgets: widgets })], [on('demo')]),
+      value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')]),
       <TodayScreen />,
     );
     expect(screen.getByText('card 7')).toBeTruthy();
@@ -123,48 +132,55 @@ describe('Today', () => {
   });
 
   it('shows nothing from a module that is off', async () => {
-    const widgets = [{ id: 'w', Component: label('demo card'), priority: () => 1 }];
-    await renderWith(value([manifest('demo', { todayWidgets: widgets })], []), <TodayScreen />);
-    expect(screen.queryByText('demo card')).toBeNull();
+    const widgets = [{ id: 'w', Component: label('pregnancy card'), priority: () => 1 }];
+    await renderWith(
+      value([manifest('pregnancy', { todayWidgets: widgets })], []),
+      <TodayScreen />,
+    );
+    expect(screen.queryByText('pregnancy card')).toBeNull();
     expect(screen.getByText('Nothing for today yet')).toBeTruthy();
   });
 });
 
 describe('Track', () => {
   it('0 panels: an empty state', async () => {
-    await renderWith(value([manifest('demo')], [on('demo')]), <TrackScreen />);
+    await renderWith(value([manifest('pregnancy')], [on('pregnancy')]), <TrackScreen />);
     expect(screen.getByText('Nothing to track yet')).toBeTruthy();
   });
 
   it('1 panel: the panel itself, no segments', async () => {
-    const registry = [manifest('demo', { trackHub: { order: 1, Panel: label('demo panel') } })];
-    await renderWith(value(registry, [on('demo')]), <TrackScreen />);
-    expect(screen.getByText('demo panel')).toBeTruthy();
+    const registry = [
+      manifest('pregnancy', { trackHub: { order: 1, Panel: label('pregnancy panel') } }),
+    ];
+    await renderWith(value(registry, [on('pregnancy')]), <TrackScreen />);
+    expect(screen.getByText('pregnancy panel')).toBeTruthy();
     expect(screen.queryByTestId('track-segments')).toBeNull();
   });
 
   it('several panels: a segmented control in order', async () => {
     const registry = [
-      manifest('demo', {
-        nameKey: 'demo.name',
-        trackHub: { order: 2, Panel: label('demo panel') },
+      manifest('pregnancy', {
+        nameKey: 'test.name',
+        trackHub: { order: 2, Panel: label('pregnancy panel') },
       }),
       manifest('infant', {
         nameKey: 'calendar.name',
         trackHub: { order: 1, Panel: label('infant panel') },
       }),
     ];
-    await renderWith(value(registry, [on('demo'), on('infant')]), <TrackScreen />);
+    await renderWith(value(registry, [on('pregnancy'), on('infant')]), <TrackScreen />);
     expect(screen.getByText('infant panel')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Demo module' }));
-    expect(screen.getByText('demo panel')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Test module' }));
+    expect(screen.getByText('pregnancy panel')).toBeTruthy();
   });
 });
 
 describe('Quick-Log', () => {
   const registry = [
-    manifest('demo', {
-      quickActions: [{ id: 'open', labelKey: 'demo.quickAction', icon: 'demo', href: '/demo' }],
+    manifest('pregnancy', {
+      quickActions: [
+        { id: 'open', labelKey: 'test.quickAction', icon: 'pregnancy', href: '/pregnancy' },
+      ],
     }),
   ];
 
@@ -175,7 +191,7 @@ describe('Quick-Log', () => {
 
   it('"+" opens the sheet, an action opens its screen and closes the sheet', async () => {
     await renderWith(
-      value(registry, [on('demo')]),
+      value(registry, [on('pregnancy')]),
       <>
         <QuickLogButton />
         <QuickLogSheet />
@@ -183,8 +199,8 @@ describe('Quick-Log', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Log something' }));
     expect(useQuickLogStore.getState().open).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'Demo' }));
-    expect(mockRouter.push).toHaveBeenCalledWith('/demo');
+    await fireEvent.press(screen.getByRole('button', { name: 'Test action' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/pregnancy');
     expect(useQuickLogStore.getState().open).toBe(false);
   });
 });
@@ -192,23 +208,29 @@ describe('Quick-Log', () => {
 describe('Calendar', () => {
   it('lists items merged from enabled modules’ sources', async () => {
     const registry = [
-      manifest('demo', {
+      manifest('pregnancy', {
         calendarSources: [
           {
             id: 's',
             useItems: (range) => [
-              { id: 'x', moduleId: 'demo', title: 'From demo', date: range.from, allDay: true },
+              {
+                id: 'x',
+                moduleId: 'pregnancy',
+                title: 'From pregnancy',
+                date: range.from,
+                allDay: true,
+              },
             ],
           },
         ],
       }),
     ];
-    await renderWith(value(registry, [on('demo')]), <CalendarScreen />);
-    expect(await screen.findByText('From demo')).toBeTruthy();
+    await renderWith(value(registry, [on('pregnancy')]), <CalendarScreen />);
+    expect(await screen.findByText('From pregnancy')).toBeTruthy();
   });
 
   it('shows the empty state when no source has items', async () => {
-    await renderWith(value([manifest('demo')], []), <CalendarScreen />);
+    await renderWith(value([manifest('pregnancy')], []), <CalendarScreen />);
     expect(screen.getByText('Nothing planned')).toBeTruthy();
   });
 });
@@ -221,7 +243,7 @@ describe('Home', () => {
 });
 
 describe('/module-disabled', () => {
-  const needsChild = manifest('demo', {
+  const needsChild = manifest('pregnancy', {
     requirement: (ctx) =>
       ctx.children.length > 0
         ? { ok: true }
@@ -234,42 +256,42 @@ describe('/module-disabled', () => {
   });
 
   it('off: "Turn on" switches the family module on', async () => {
-    mockParams = { module: 'demo' };
-    await renderWith(value([manifest('demo')], []), <ModuleDisabledScreen />);
-    expect(screen.getByText('Demo module is off')).toBeTruthy();
+    mockParams = { module: 'pregnancy' };
+    await renderWith(value([manifest('pregnancy')], []), <ModuleDisabledScreen />);
+    expect(screen.getByText('Test module is off')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Turn on' }));
-    expect(writes.setEnabled).toHaveBeenCalledWith('demo', 'family', true);
+    expect(writes.setEnabled).toHaveBeenCalledWith('pregnancy', 'family', true);
   });
 
   it('hidden: "Show it again" removes the personal override', async () => {
-    mockParams = { module: 'demo' };
+    mockParams = { module: 'pregnancy' };
     const rows = [
-      on('demo'),
-      { module_id: 'demo', family_id: null, user_id: 'user-1', enabled: false, hidden: true },
+      on('pregnancy'),
+      { module_id: 'pregnancy', family_id: null, user_id: 'user-1', enabled: false, hidden: true },
     ];
-    await renderWith(value([manifest('demo')], rows), <ModuleDisabledScreen />);
+    await renderWith(value([manifest('pregnancy')], rows), <ModuleDisabledScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Show it again' }));
-    expect(writes.setHiddenForMe).toHaveBeenCalledWith('demo', false);
+    expect(writes.setHiddenForMe).toHaveBeenCalledWith('pregnancy', false);
   });
 
   it('blocked: explains the requirement and links to the fix', async () => {
-    mockParams = { module: 'demo' };
-    await renderWith(value([needsChild], [on('demo')]), <ModuleDisabledScreen />);
-    expect(screen.getByText('Demo module needs a child profile. Add a child first.')).toBeTruthy();
+    mockParams = { module: 'pregnancy' };
+    await renderWith(value([needsChild], [on('pregnancy')]), <ModuleDisabledScreen />);
+    expect(screen.getByText('Test module needs a child profile. Add a child first.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a child' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/children/add');
   });
 
   it('on: offers to open it', async () => {
-    mockParams = { module: 'demo' };
-    await renderWith(value([manifest('demo')], [on('demo')]), <ModuleDisabledScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Open Demo module' }));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/demo');
+    mockParams = { module: 'pregnancy' };
+    await renderWith(value([manifest('pregnancy')], [on('pregnancy')]), <ModuleDisabledScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Test module' }));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/pregnancy');
   });
 
   it('unknown module: not found', async () => {
     mockParams = { module: 'nope' };
-    await renderWith(value([manifest('demo')], []), <ModuleDisabledScreen />);
+    await renderWith(value([manifest('pregnancy')], []), <ModuleDisabledScreen />);
     expect(screen.getByText('Page not found')).toBeTruthy();
   });
 });
@@ -281,16 +303,16 @@ describe('Settings → Life stage & modules', () => {
       nameKey: 'calendar.name',
       descriptionKey: 'calendar.description',
     }),
-    manifest('demo'),
+    manifest('pregnancy'),
   ];
 
   it('toggles a family module and hides it for me', async () => {
-    await renderWith(value(registry, [on('demo')]), <ModulesSettingsScreen />);
+    await renderWith(value(registry, [on('pregnancy')]), <ModulesSettingsScreen />);
     expect(screen.getByText(/Always on/)).toBeTruthy();
-    await fireEvent(screen.getByTestId('module-toggle-demo'), 'valueChange', false);
-    expect(writes.setEnabled).toHaveBeenCalledWith('demo', 'family', false);
-    await fireEvent(screen.getByTestId('module-hide-demo'), 'valueChange', true);
-    expect(writes.setHiddenForMe).toHaveBeenCalledWith('demo', true);
+    await fireEvent(screen.getByTestId('module-toggle-pregnancy'), 'valueChange', false);
+    expect(writes.setEnabled).toHaveBeenCalledWith('pregnancy', 'family', false);
+    await fireEvent(screen.getByTestId('module-hide-pregnancy'), 'valueChange', true);
+    expect(writes.setHiddenForMe).toHaveBeenCalledWith('pregnancy', true);
   });
 
   it('a preset applies its switches in one go', async () => {
@@ -299,7 +321,7 @@ describe('Settings → Life stage & modules', () => {
       fireEvent.press(screen.getByRole('radio', { name: 'New baby' }));
     });
     expect(writes.applyChanges).toHaveBeenCalledWith([
-      { moduleId: 'demo', scope: 'family', enabled: false },
+      { moduleId: 'pregnancy', scope: 'family', enabled: false },
     ]);
     expect(await screen.findByText('Done. Your family’s phones update in a moment.')).toBeTruthy();
   });
