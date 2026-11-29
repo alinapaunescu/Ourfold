@@ -11,10 +11,11 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 4: Module system & navigation shell (2026-11-29)
 
-**Status:** code complete, `verify` green, `supabase test db` green, committed locally (not pushed). Migration
-0013 is on `ourfold-dev`, and build c93fade1 is installed on both emulators. Claude ran the on-device checks on
-2026-11-29 (results below): everything passed except step 12 (needs a fresh Google account, not run). The
-temporary demo module is still in the code; it gets deleted once the owner approves the phase.
+**Status:** ✅ complete, approved by the owner on 2026-11-29. `verify` green (426 tests), `supabase test db`
+green, migration 0013 on `ourfold-dev`, build c93fade1 on both emulators. The on-device checks passed (results
+below; step 12 not run, it needs a fresh Google account). The demo module was then deleted (its tests went with
+it). Committed locally, not pushed. Its old `module_settings` row (`demo`) stays in the dev database: it's
+ignored now that no module has that id.
 
 ### On-device results (2026-11-29, Claude via adb; A = Pixel_10 emulator, B = Pixel_7_Pro emulator)
 - ✅ 5 Shell: opens on Today; tabs Today · Calendar · Family; no "+".

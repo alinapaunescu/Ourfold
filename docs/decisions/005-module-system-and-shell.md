@@ -43,6 +43,6 @@ Push tokens go through two security-definer RPCs, `register_push_token` and `unr
 do that. Sign-out runs registered tasks first (`registerSignOutTask`): cancel our local reminders, then remove
 the token. On Android without FCM, the token call fails and push is skipped, with a dev-only warning.
 
-**Demo module.** `src/modules/demo` exercises every contribution type and is registered only in `__DEV__`.
-It stays until the owner has run the on-device check, because that check needs it. Its removal is one
-commit: the folder, `src/app/(app)/demo`, the `demo.*` strings, the `'demo'` ModuleId and the registry entry.
+**Demo module.** `src/modules/demo` exercised every contribution type during the owner's on-device check and
+was then deleted (2026-11-29). The core tests use `'pregnancy'` as their example module, with test-only
+strings added to i18n inside the tests.
