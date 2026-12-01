@@ -63,7 +63,11 @@ jest.mock('expo-router', () => ({
 }));
 
 const mockReplan = jest.fn();
-jest.mock('@/core/notifications', () => ({ requestReplan: () => mockReplan() }));
+const mockAskPermission = jest.fn(async () => true);
+jest.mock('@/core/notifications', () => ({
+  requestReplan: () => mockReplan(),
+  ensureNotificationPermission: () => mockAskPermission(),
+}));
 
 jest.mock('@howljs/calendar-kit', () => {
   const { createElement, Fragment } = jest.requireActual<typeof import('react')>('react');
@@ -289,6 +293,7 @@ describe('Event editor', () => {
     expect(insert?.params).toEqual(
       expect.arrayContaining(['Swimming', '2027-03-20T09:00', '2027-03-20T10:00', 'America/New_York', '["sam"]', 'ada', 30, 'FREQ=WEEKLY;BYDAY=SA']),
     );
+    expect(mockAskPermission).toHaveBeenCalledTimes(1);
     expect(mockReplan).toHaveBeenCalled();
     expect(mockRouter.back).toHaveBeenCalled();
   });
@@ -298,6 +303,7 @@ describe('Event editor', () => {
     await fireEvent.press(screen.getByTestId('event-save'));
     expect(screen.getByText('Give the event a title.')).toBeTruthy();
     expect(writesTo('INSERT')).toEqual([]);
+    expect(mockAskPermission).not.toHaveBeenCalled();
   });
 
   it('a slot from the timeline prefills the start; all day hides the times', async () => {

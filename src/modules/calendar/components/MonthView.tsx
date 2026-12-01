@@ -29,11 +29,12 @@ export function MonthView({ items, range, selected, onSelect, onMonthChange }: M
 
   const marks = useMemo<MonthMarks & Record<string, object>>(() => {
     const base = monthMarks(items, range.from, range.to, timeZone, (id) => byId.get(id)?.color ?? null, colors.primary);
-    return {
-      ...base,
-      [selected]: { ...(base[selected] ?? { dots: [] }), selected: true, selectedColor: colors.primary },
-    };
-  }, [items, range.from, range.to, timeZone, byId, colors.primary, selected]);
+    // On the picked day the circle is the primary colour, so a primary dot (whole-family items) would vanish.
+    const dots = (base[selected]?.dots ?? []).map((dot) =>
+      dot.color === colors.primary ? { ...dot, selectedDotColor: colors.primaryText } : dot,
+    );
+    return { ...base, [selected]: { dots, selected: true, selectedColor: colors.primary } };
+  }, [items, range.from, range.to, timeZone, byId, colors.primary, colors.primaryText, selected]);
 
   const dayItems = useMemo(
     () => itemsByDay(items, selected, selected, timeZone).get(selected) ?? [],

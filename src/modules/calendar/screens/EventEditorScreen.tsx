@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { useModuleContext } from '@/core/modules';
+import { ensureNotificationPermission } from '@/core/notifications';
 import {
   formatCalendarDateLong,
   parseCalendarDate,
@@ -105,6 +106,10 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
     }
     setSaving(true);
     try {
+      // Asked the first time someone sets a reminder (never at launch). Refusing still saves the event.
+      if (form.reminderMinutes !== null && form.reminderMinutes !== initial.reminderMinutes) {
+        await ensureNotificationPermission().catch(() => false);
+      }
       if (event === null) await writes.createEvent(form);
       else if (single && occurrenceKey !== null) await writes.updateOccurrence(event, occurrenceKey, initial, form);
       else await writes.updateSeries(event, initial, form);
