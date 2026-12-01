@@ -26,6 +26,15 @@ function AppStack() {
       <Stack.Screen name="settings/modules" options={{ title: t('modules.settings.title') }} />
       <Stack.Screen name="module-disabled" options={{ title: t('modules.disabled.header') }} />
       {registry
+        .filter((manifest) => manifest.scope === 'always-on')
+        .map((manifest) => (
+          <Stack.Screen
+            key={manifest.id}
+            name={manifest.routeGroup.slice(1)}
+            options={{ title: t(manifest.nameKey) }}
+          />
+        ))}
+      {registry
         .filter((manifest) => manifest.scope !== 'always-on')
         .map((manifest) => (
           // While settings load, keep guards open so a launch deep link isn't bounced before we know.

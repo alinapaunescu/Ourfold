@@ -1,5 +1,5 @@
 export { usePowerSync, useStatus } from '@powersync/react';
-export { DbProvider, type DbProviderProps } from './DbProvider';
+export { DbProvider, getActiveDatabase, type DbProviderProps } from './DbProvider';
 export { parseRows, useParsedQuery, type ParsedQuery } from './query';
 export { useClearSyncErrors, useSyncErrors, type SyncErrorRow } from './repo';
 export { buildAppSchema, coreTables } from './schema';

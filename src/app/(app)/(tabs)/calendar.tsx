@@ -1,1 +1,1 @@
-export { default } from '@/core/modules/screens/CalendarScreen';
+export { default } from '@/modules/calendar/screens/CalendarScreen';

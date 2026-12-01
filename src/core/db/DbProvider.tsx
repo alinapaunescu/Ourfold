@@ -12,6 +12,13 @@ import { createConnector, type SupabaseLike } from './connector';
 import { openDatabase } from './database';
 import { UPLOADABLE_TABLES } from './tables';
 
+/** The open database, for code that runs outside React (a module's notification provider). */
+let activeDatabase: PowerSyncDatabase | null = null;
+
+export function getActiveDatabase(): PowerSyncDatabase | null {
+  return activeDatabase;
+}
+
 export interface DbProviderProps {
   schema: Schema;
   /** Shown until the database is open (a fraction of a second after the first launch). */
@@ -29,11 +36,16 @@ export function DbProvider({ schema, fallback, children }: DbProviderProps) {
     let active = true;
     void openDatabase(schema).then((database) => {
       opened = database;
-      if (active) setDb(database);
-      else void database.close();
+      if (active) {
+        activeDatabase = database;
+        setDb(database);
+      } else {
+        void database.close();
+      }
     });
     return () => {
       active = false;
+      if (activeDatabase === opened) activeDatabase = null;
       void opened?.close();
     };
   }, [schema]);

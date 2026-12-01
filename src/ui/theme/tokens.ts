@@ -80,6 +80,9 @@ export const memberColors = [
 export const sizes = {
   swatchDot: 32,
   dateFieldMinWidth: 160,
+  timeFieldMinWidth: 110,
+  /** Height of the week/day timeline's day bar. */
+  dayBarHeight: 60,
   statusDot: 10,
   icon: 22,
   checkbox: 26,

@@ -59,10 +59,15 @@ export interface CalendarItem {
   id: string;
   moduleId: ModuleId;
   title: string;
+  /** All-day: the first day. Timed: the day it starts, in the viewer's zone. */
   date: CalendarDate;
+  /** All-day items spanning several days: the last day (inclusive). */
+  endDate?: CalendarDate;
   allDay: boolean;
   start?: Instant;
   end?: Instant;
+  /** Family members the item is for (attendees, assignee): member filters and member-colour dots. */
+  memberIds?: readonly string[];
   /** Member or module colour (hex). The calendar falls back to the theme's primary colour. */
   color?: string;
   href?: `/${string}`;

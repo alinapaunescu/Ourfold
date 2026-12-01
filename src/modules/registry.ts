@@ -6,10 +6,11 @@ import type { Table } from '@powersync/react-native';
 import type { ModuleRegistry } from '@/core/modules';
 
 import { calendarManifest } from './calendar/manifest';
+import { calendarTables } from './calendar/schema';
 import { householdManifest } from './household/manifest';
 import { householdTables } from './household/schema';
 
 export const registry: ModuleRegistry = [calendarManifest, householdManifest];
 
 /** PowerSync client tables contributed by modules (each module's schema.ts). */
-export const moduleTables: Record<string, Table> = { ...householdTables };
+export const moduleTables: Record<string, Table> = { ...calendarTables, ...householdTables };

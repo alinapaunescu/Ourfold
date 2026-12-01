@@ -459,6 +459,7 @@ describe('contributions', () => {
         date: '2027-03-15',
         allDay: true,
         color: '#C9845B',
+        memberIds: ['sam'],
         href: '/household/chore/bins',
       },
       expect.objectContaining({ id: 'bins:2027-03-22', date: '2027-03-22' }),

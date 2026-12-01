@@ -1,8 +1,10 @@
 // Bridge between CalendarDate and the native date picker, which only speaks JS `Date`.
 // The picker is always run with timeZoneName 'UTC' (see src/ui/DateField), so a calendar day maps to UTC
 // midnight and back without the device zone ever shifting it (R24).
-import { MS_PER_DAY, fromEpochDay, toEpochDay } from './calendarDate';
-import type { CalendarDate } from './types';
+import { MS_PER_DAY, fromEpochDay, toEpochDay, wallTimeFromMinutes, wallTimeToMinutes } from './calendarDate';
+import type { CalendarDate, WallTime } from './types';
+
+const MS_PER_MINUTE = 60_000;
 
 /** The `Date` to hand to a picker running in UTC for this calendar day. */
 export function calendarDateToPickerValue(date: CalendarDate): Date {
@@ -25,4 +27,33 @@ export function formatCalendarDate(date: CalendarDate, locale?: string): string 
   }).format(
     calendarDateToPickerValue(date),
   );
+}
+
+/** The `Date` to hand to a time picker running in UTC for this wall-clock time (on 1970-01-01). */
+export function wallTimeToPickerValue(time: WallTime): Date {
+  return new Date(wallTimeToMinutes(time) * MS_PER_MINUTE);
+}
+
+/** The wall-clock time a UTC time picker selected (its date part is ignored). */
+export function pickerValueToWallTime(value: Date): WallTime {
+  const minutesOfDay = Math.floor((((value.getTime() % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY) / MS_PER_MINUTE);
+  return wallTimeFromMinutes(minutesOfDay);
+}
+
+/** A wall-clock time for display in the user's locale, e.g. "9:00 AM" (en-US) or "09:00" (en-GB). */
+export function formatWallTime(time: WallTime, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(
+    wallTimeToPickerValue(time),
+  );
+}
+
+/** A calendar day with its weekday, e.g. "Mon, Dec 7". The year is added when `withYear` is true. */
+export function formatCalendarDateLong(date: CalendarDate, withYear = false, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    ...(withYear ? { year: 'numeric' as const } : {}),
+    timeZone: 'UTC',
+  }).format(calendarDateToPickerValue(date));
 }

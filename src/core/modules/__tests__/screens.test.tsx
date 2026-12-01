@@ -9,7 +9,6 @@ import { ModulesContext, type ModulesValue } from '../context';
 import { computeModuleStates, type ModuleSettingRow } from '../enablement';
 import { usePresetStore } from '../presetStore';
 import type { ModuleWrites } from '../repo';
-import CalendarScreen from '../screens/CalendarScreen';
 import LifeStageScreen from '../screens/LifeStageScreen';
 import ModuleDisabledScreen from '../screens/ModuleDisabledScreen';
 import ModulesSettingsScreen from '../screens/ModulesSettingsScreen';
@@ -226,36 +225,6 @@ describe('Quick-Log', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Test action' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/pregnancy');
     expect(useQuickLogStore.getState().open).toBe(false);
-  });
-});
-
-describe('Calendar', () => {
-  it('lists items merged from enabled modules’ sources', async () => {
-    const registry = [
-      manifest('pregnancy', {
-        calendarSources: [
-          {
-            id: 's',
-            useItems: (range) => [
-              {
-                id: 'x',
-                moduleId: 'pregnancy',
-                title: 'From pregnancy',
-                date: range.from,
-                allDay: true,
-              },
-            ],
-          },
-        ],
-      }),
-    ];
-    await renderWith(value(registry, [on('pregnancy')]), <CalendarScreen />);
-    expect(await screen.findByText('From pregnancy')).toBeTruthy();
-  });
-
-  it('shows the empty state when no source has items', async () => {
-    await renderWith(value([manifest('pregnancy')], []), <CalendarScreen />);
-    expect(screen.getByText('Nothing planned')).toBeTruthy();
   });
 });
 

@@ -20,6 +20,9 @@ export const SYNCED_MODULE_TABLES = [
   'chore_completions',
   'lists',
   'list_items',
+  // calendar (migration 0015)
+  'calendar_events',
+  'calendar_event_overrides',
 ] as const;
 
 /** Every synced table. A test checks it against the publication, the grants and the Sync Streams (§6.8). */
@@ -32,6 +35,8 @@ export const SYNCED_TABLES: readonly string[] = [...SYNCED_CORE_TABLES, ...SYNCE
  */
 export const JSON_TEXT_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   module_settings: ['config'],
+  calendar_events: ['attendee_user_ids'],
+  calendar_event_overrides: ['attendee_user_ids'],
 };
 
 /** Tables whose local changes are uploaded. Anything else is refused by the connector. */

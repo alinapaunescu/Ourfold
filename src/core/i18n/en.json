@@ -420,8 +420,112 @@
   "calendar": {
     "name": "Calendar",
     "description": "The family’s shared calendar.",
+    "views": {
+      "month": "Month",
+      "week": "Week",
+      "day": "Day",
+      "agenda": "Agenda"
+    },
+    "today": "Today",
+    "todayWithDate": "Today, {{date}}",
+    "newEvent": "New event",
     "emptyTitle": "Nothing planned",
-    "emptyBody": "Nothing in the next two weeks."
+    "emptyBody": "Nothing in the next 30 days.",
+    "emptyDay": "Nothing planned this day.",
+    "allDay": "All day",
+    "untilDate": "All day, until {{date}}",
+    "timeRange": "{{start}} – {{end}}",
+    "openItem": "{{title}}, {{when}}",
+    "filters": {
+      "members": "Whose",
+      "sources": "Show"
+    },
+    "sources": {
+      "calendar": "Events",
+      "household": "Chores"
+    },
+    "nextUp": {
+      "title": "Next up",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "at": "{{day}} at {{time}}",
+      "allDay": "{{day}}, all day",
+      "openCalendar": "Open calendar"
+    },
+    "reminder": {
+      "timed": "Starts at {{time}}",
+      "allDay": "All day, {{date}}"
+    },
+    "weekdays": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
+    "weekdaysLong": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "editor": {
+      "newTitle": "New event",
+      "editTitle": "Edit event",
+      "title": "Title",
+      "titleRequired": "Give the event a title.",
+      "endBeforeStart": "The end is before the start.",
+      "scope": "Change",
+      "scopeThis": "This event",
+      "scopeAll": "All events",
+      "scopeHint": "Repeat, child and reminder are the same for every event in the series. Pick “All events” to change them.",
+      "resetWarning": "Changing the time of all events removes changes made to single events.",
+      "zoneNote": "Planned in {{zone}}. Times are shown in your time zone ({{mine}}).",
+      "allDay": "All day",
+      "startDate": "Starts",
+      "startTime": "Time",
+      "endDate": "Ends",
+      "endTime": "Time",
+      "repeat": "Repeat",
+      "repeatKinds": {
+        "none": "Never",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly",
+        "yearly": "Yearly"
+      },
+      "repeatCustom": "Repeats with a custom rule (kept as it is).",
+      "monthlyHint": "On the 29th–31st it skips months that don’t have that day.",
+      "weekdays": "On",
+      "attendees": "Who’s going",
+      "attendeesHint": "Nobody picked means the whole family.",
+      "child": "About",
+      "noChild": "No child",
+      "location": "Place",
+      "notes": "Notes",
+      "reminder": "Reminder",
+      "reminders": {
+        "0": "At the start",
+        "10": "10 min before",
+        "30": "30 min before",
+        "60": "1 hour before",
+        "360": "Day before at 18:00",
+        "1440": "1 day before",
+        "none": "None",
+        "-540": "On the day at 9:00"
+      },
+      "save": "Save event",
+      "delete": "Delete event",
+      "deleteThis": "Delete this event",
+      "deleted": "“{{title}}” deleted",
+      "skipped": "“{{title}}” on {{date}} removed",
+      "notFound": "This event was deleted."
+    }
   },
   "notifications": {
     "discreet": {

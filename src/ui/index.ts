@@ -25,6 +25,7 @@ export {
 } from './SwipeableRow';
 export { Text, type TextProps } from './Text';
 export { TextField, type TextFieldProps } from './TextField';
+export { TimeField, type TimeFieldProps } from './TimeField';
 export { ToggleRow, type ToggleRowProps } from './ToggleRow';
 export { UNDO_TOAST_MS, UndoToast, type UndoToastProps } from './UndoToast';
 export * from './theme';

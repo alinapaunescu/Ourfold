@@ -24,6 +24,7 @@ export function useChoreCalendarItems(range: CalendarRange): CalendarItem[] {
             date,
             allDay: true,
             ...(color ? { color } : {}),
+            ...(chore.assigneeUserId ? { memberIds: [chore.assigneeUserId] } : {}),
             href: `/household/chore/${chore.id}`,
           }),
         );
