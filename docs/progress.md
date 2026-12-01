@@ -11,9 +11,45 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 6: Shared calendar module (2026-12-01)
 
-**Status:** 🟡 built and committed locally (not pushed). `verify` green (647 tests, also under the 6 zones),
-`supabase test db` green (160 assertions). **Waiting on the owner** for the two server steps below (migration 0015
-on `ourfold-dev`, Sync Streams version 5); the two-device acceptance check runs after them. Then stop for approval.
+**Status:** ✅ built, committed locally (not pushed), and checked on both emulators: all three acceptance checks
+pass on device. `verify` green (647 tests, also under the 6 zones), `supabase test db` green (160 assertions).
+Migration 0015 is on `ourfold-dev` and the Sync Streams are deployed (version 5). Waiting for the owner's approval.
+
+### Two-device results (2026-12-01, Claude via adb; A = Pixel_10 = Alina, B = Pixel_7_Pro = Alex, dev build c93fade1)
+- ✅ 1 Migration 0015 pushed (with your OK): remote history 0001–0015, `db diff` (public + private) empty.
+- ✅ 2 Sync Streams **version 5 (a16b)** deployed in your Chrome: the two calendar lines added to `family`
+  (checked line by line against `powersync/sync-config.yaml`), Validate passed, Deploy → Active.
+- ✅ 4 New event (A, Bucharest): "Swimming", weekly on Tuesdays 18:00–19:00, Who's going = Alex, About = Lisa,
+  30 min reminder. A's Today shows "Next up: Swimming, Today at 6:00 PM"; B had it within seconds; every Tuesday
+  in the month has Alex's blue dot.
+- ✅ 5 Views: Month (dots, the picked day's list), Week (all-day bar with Bins, the now line), Agenda (30 days).
+- ✅ 7 **Acceptance, one occurrence:** B opened Dec 8 → This event → title "Swimming Grandma", 19:00–20:00 → Save.
+  On A's Agenda only Dec 8 changed; Dec 1, 15, 22 and 29 stay "Swimming" at 6:00 PM.
+- ✅ 8 All events (A, from Dec 15): place "Pool" → the Dec 8 occurrence (on B) shows Place "Pool" and keeps its
+  own title and time.
+- ✅ 9 **Acceptance, time zones:** B switched to America/New_York and reopened the app → "Next up: Swimming,
+  Today at 11:00 AM"; the editor shows 11:00 AM–12:00 PM and "Planned in Europe/Bucharest. Times are shown in your
+  time zone (America/New_York)." The moved Dec 8 occurrence shows 12:00–1:00 PM. Other way round: "Call", made on B
+  at 8:13 AM New York time, shows on A at 3:13 PM. B is back on Europe/Bucharest (automatic zone on again).
+- ✅ 10 Reminders: B (Alex, attendee) had alarms for Swimming at 10:30 (Dec 1), 11:30 (Dec 8, the moved one) and
+  10:30 (Dec 15), New York time; A (Alina, not going) had none. "Call" with "10 min before" fired at 08:03:41:
+  "Call · Starts at 8:13 AM"; tapping it opened the event. Android scheduled them as inexact alarms: the near one
+  with a 40 s window, the ones hours away with a **1 h window** (see open questions).
+- ✅ 12 **Offline, same occurrence:** both offline; A changed Dec 22's title ("Swimming Club"), B its notes
+  ("Towels"). Back online → both phones show both changes; both Family headers "Synced"; Developer tools on both:
+  0 pending, 0 rejected uploads.
+- ✅ 13 Dark mode: Month and Week look right; light mode everywhere above.
+- Not run: TalkBack; the Day view's swipe and filter chips on device (both covered by screen tests).
+
+**Fixed during the check:**
+- On the picked day the month grid hid whole-family dots (theme green on the green selection circle). They now
+  use the selection's text colour there.
+- The editor now asks for notification permission the first time someone sets a reminder (as Phase 4's demo
+  did), before saving; refusing still saves. Screen test added.
+
+**Seen during the check (not app bugs):** while offline, React Native's dev-only error toast ("Sync error:
+WebSocket…") covers the bottom of the screen and swallowed taps on Save until dismissed. It doesn't exist in
+release builds. The test events (Swimming, Call) stay in the dev family.
 
 ### Built (tasks 1–6)
 1. **Migration 0015** (`supabase/migrations/0015_calendar.sql`): `calendar_events` (incl. `source_module`, default
@@ -64,8 +100,7 @@ on `ourfold-dev`, Sync Streams version 5); the two-device acceptance check runs 
   refused, scope columns immutable, delete wins, both parents' override upserts merge into one row, wrong-id
   duplicate refused). `001-schema.sql` expects the two tables in the publication.
 
-### On-device check so far (2026-12-01, Claude via adb, Metro, dev build c93fade1)
-Read-only, because the hosted database doesn't have 0015 yet (a new event would sit in the upload queue).
+### First on-device look (before the server steps; read-only)
 - ✅ Both emulators run the new bundle. Calendar tab (B): Month grid with Bins dots in Alex's colour on Sundays,
   Whose (Alina, Alex) and Show (Events, Chores) chips, "Nothing planned this day." for Dec 1.
 - ✅ Week view (calendar-kit) renders on gesture-handler 3.3 / Reanimated 4.7: day bar, hours, now line, scrolled
@@ -96,10 +131,9 @@ Read-only, because the hosted database doesn't have 0015 yet (a new event would 
 - No haptics on the timeline (calendar-kit would need `expo-haptics` in a new build).
 
 ### Owner's steps and manual checks (Android; iPhone paused)
-1. ⏳ **Push migration 0015** to `ourfold-dev` (`npx supabase db push --remote`), with your OK. I can run it.
-2. ⏳ **Deploy Sync Streams version 5:** PowerSync dashboard → dev instance → Sync Streams → paste
-   `powersync/sync-config.yaml` (two new lines under `family`) → Validate → Deploy. I can do it in your Chrome if
-   you ask, as in Phase 5.
+1. ✅ (2026-12-01, with your OK) **Migration 0015 pushed** to `ourfold-dev` (`npx supabase db push --remote`).
+2. ✅ (2026-12-01, Claude in your Chrome, at your request) **Sync Streams version 5** deployed (two new lines under
+   `family`, identical to `powersync/sync-config.yaml`).
 3. No new build: dev build c93fade1. `npx expo start --dev-client`; A = Pixel_10 (emulator-5554), B = Pixel_7_Pro
    (emulator-5556), same family.
 4. **New event (A):** Calendar → New event → "Swimming", Weekly, tick a weekday, 09:00–10:00, Who's going = B's
@@ -129,7 +163,12 @@ Read-only, because the hosted database doesn't have 0015 yet (a new event would 
 14. ⏸ iPhone: paused (Android-first).
 
 ### Open questions
+- **Reminder timing on Android:** without exact alarms, Android gives a reminder scheduled hours ahead a window
+  of up to an hour (seen: 1 h for a 30-min reminder 2.5 h away; 40 s for one 2 min away). Fine for "1 day
+  before", late for "10 min before". Exact timing needs `SCHEDULE_EXACT_ALARM` (R37: your approval), or re-planning
+  shortly before each reminder. Which do you prefer?
 - **"This and following"**: wanted in a later phase?
+- The week timeline once opened at 01:00 instead of scrolling to now (dark-mode remount); minor.
 - **Reminders for a partner's edits** refresh at the next foreground. Good enough, or should a change sync
   trigger a re-plan straight away?
 - **Events of switched-off modules** (pregnancy appointments later): hide them while the module is off, or keep

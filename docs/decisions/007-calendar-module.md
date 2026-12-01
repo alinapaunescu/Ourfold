@@ -16,8 +16,9 @@ a series setting: minutes before the start, and for all-day events before 00:00 
 **"This event" vs "All events".** An occurrence is identified by its *original* local date-time (all-day: date),
 `original_occurrence`. A "This event" edit writes the occurrence's override row, whose id is
 `uuidv5(event_id, original_occurrence)` (`stableId`), so two parents changing the same occurrence offline write the
-same row (last upload wins per row when both create it, field-level after that; a random id is refused by a unique
-key). Override fields are null when they equal the series' value ("same as the series"), so a later series edit still
+same row (a random id is refused by a unique key). In the device check, both parents changing different fields of
+one occurrence offline ended with both changes kept; the design only relies on the same row being written, and
+field-level edits once the row exists. Override fields are null when they equal the series' value ("same as the series"), so a later series edit still
 reaches them; an empty string clears notes or place for one occurrence. A moved occurrence keeps its key and the
 series' zone. Repeat, child, reminder and all-day belong to the series. An "All events" edit started from a later
 occurrence shifts the series by the same number of days and takes the new time of day; changing the series' timing
