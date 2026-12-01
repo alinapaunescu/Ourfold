@@ -56,6 +56,9 @@ export function swipeAccessibility(actions: readonly (SwipeAction | undefined)[]
 export function SwipeableRow({ children, startAction, endAction, testID }: SwipeableRowProps) {
   const swipeable = useRef<SwipeableMethods>(null);
 
+  // Act as soon as the release crosses the threshold (`onSwipeableWillOpen`), not when the open spring settles
+  // (`onSwipeableOpen`): that spring is heavily damped, and waiting for it delayed the action and its undo toast
+  // by ~0.8 s on device. Closing right away cancels the open animation, so `onSwipeableOpen` never fires.
   const onOpen = (direction: SwipeDirection) => {
     const action = direction === SwipeDirection.RIGHT ? startAction : endAction;
     swipeable.current?.close();
@@ -68,7 +71,7 @@ export function SwipeableRow({ children, startAction, endAction, testID }: Swipe
       friction={2}
       leftThreshold={spacing.xxl * 2}
       rightThreshold={spacing.xxl * 2}
-      onSwipeableOpen={onOpen}
+      onSwipeableWillOpen={onOpen}
       {...(startAction ? { renderLeftActions: () => <Panel action={startAction} align="flex-start" /> } : {})}
       {...(endAction ? { renderRightActions: () => <Panel action={endAction} align="flex-end" /> } : {})}
       {...(testID ? { testID: `${testID}-swipe` } : {})}

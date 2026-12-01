@@ -13,8 +13,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 **Status:** waiting for the owner's approval. `verify` green, `supabase test db` green (127 assertions).
 Committed locally, not pushed. Migration 0014 is on `ourfold-dev` and the Sync Streams are deployed (version 4).
-The two-device check ran on 2026-11-29 (results below): all acceptance checks pass. One small fix came out of it,
-and two issues are open.
+The two-device check ran on 2026-11-29 (results below): all acceptance checks pass. Two fixes came out of it (the
+add-item field and late swipe actions), and one issue is open (the Quick-Log sheet on Pixel_10).
 
 ### On-device results (2026-11-29, Claude via adb; A = Pixel_10 emulator, B = Pixel_7_Pro emulator, Metro dev build c93fade1)
 - ✅ 2 Sync Streams **version 4** deployed from the PowerSync dashboard (Validate passed, then Deploy).
@@ -26,7 +26,7 @@ and two issues are open.
 - ✅ 7 **Acceptance, same chore offline:** both phones in airplane mode, both tick Bins, both back online → Bins
   shows done once on both. Both phones: Synced, 0 pending, 0 rejected uploads.
 - ✅ 8 Lists: Groceries (Shopping) created, items added, and B sees them. A tap moves an item to "Done (1)".
-  Swipe left → deleted. Undo works, but see the open issue about the first tap after a swipe.
+  Swipe left → deleted. Undo works (after the swipe-timing fix below, also right after a swipe).
 - ✅ 9 **Acceptance, same item offline:** both phones tick Pears offline → after reconnecting, it's checked once on
   both.
 - ✅ 10 **Acceptance, concurrent reorder:** offline, A drags Pears from last to first and B drags Milk from first
@@ -51,11 +51,15 @@ twice. `ListScreen` and `AddToListScreen` now clear the field first and put the 
 There's a regression test in `screens.test.tsx`. (adb types a whole word in a few milliseconds, which RN's
 controlled input can't keep up with: at 150 ms per letter, items come out right.)
 
+**Fixed after the check: swipes acted late.** It first looked like "the first tap after a swipe is lost". Timing it
+showed the tap wasn't lost: the toast didn't exist yet. `SwipeableRow` ran its action on `onSwipeableOpen`, which
+fires only once gesture handler's heavily damped open spring settles. That's about 0.8 s after release, and
+another ~0.5 s before the toast showed. It now acts on `onSwipeableWillOpen`, the moment the release crosses the
+threshold, and closes the row straight away. On device the toast is up within ~0.3 s, Undo 0.5 s after a swipe
+works (list check, list delete, chore done), and a short swipe still does nothing. The Jest stand-in now forwards
+only `onSwipeableWillOpen`, so going back to `onSwipeableOpen` fails the tests.
+
 **Open issues found on device:**
-- **List screen: the first tap within about 1 s of a swipe is lost.** Swipe an item (to check, uncheck or delete)
-  and tap Undo within about a second: the tap does nothing and the toast stays. A second tap, or a tap after
-  about 2 s, works. On the Home → Chores screen the same sequence works on the first tap. Not root-caused yet:
-  it happens both inside and outside `ReorderableList`, and whether or not the keyboard is open.
 - **Quick-Log sheet doesn't open on A (Pixel_10)**, even after a fresh reload. "+" sets the store and `present()`
   runs, but the sheet never animates (no onAnimate/onChange). On B it opens normally. Phase 5 didn't change the
   shell. In Phase 4 it opened on A, but slowly (2–5 s). Worth checking in a release build and on a real phone.

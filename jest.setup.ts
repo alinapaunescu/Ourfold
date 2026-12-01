@@ -44,12 +44,21 @@ jest.mock('@powersync/react', () => ({
 }));
 
 // Gesture handler's swipeable row runs on Reanimated worklets, which can't start in Jest. Stand-in: a host element
-// that keeps the swipe callback, so tests can fire `swipeableOpen` with 'right' (start action) or 'left' (end).
-// Gesture handler's own Jest setup (detectors, native module) is loaded in jest.config.js.
+// that keeps the swipe callback, so tests can fire `swipeableWillOpen` with 'right' (start action) or 'left' (end).
+// Only `onSwipeableWillOpen` is kept: SwipeableRow acts on it (see there), so a regression to `onSwipeableOpen`
+// fails the tests. Gesture handler's own Jest setup (detectors, native module) is loaded in jest.config.js.
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
-  function Swipeable(props: { children?: import('react').ReactNode; testID?: string; onSwipeableOpen?: unknown }) {
-    return createElement('RNSwipeable', { testID: props.testID, onSwipeableOpen: props.onSwipeableOpen }, props.children);
+  function Swipeable(props: {
+    children?: import('react').ReactNode;
+    testID?: string;
+    onSwipeableWillOpen?: unknown;
+  }) {
+    return createElement(
+      'RNSwipeable',
+      { testID: props.testID, onSwipeableWillOpen: props.onSwipeableWillOpen },
+      props.children,
+    );
   }
   return { __esModule: true, default: Swipeable, SwipeDirection: { LEFT: 'left', RIGHT: 'right' } };
 });

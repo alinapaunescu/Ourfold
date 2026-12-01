@@ -183,7 +183,7 @@ describe('Home → Chores', () => {
   it('swiping left deletes (soft) with undo', async () => {
     mockRows.chores = [choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' })];
     await show(<HomeScreen />);
-    await fireEvent(screen.getByTestId('chore-dishes-swipe'), 'swipeableOpen', 'left');
+    await fireEvent(screen.getByTestId('chore-dishes-swipe'), 'swipeableWillOpen', 'left');
     expect(writesTo('UPDATE chores SET deleted_at')[0]?.params).toEqual([clock.now(), 'dishes']);
     await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
     expect(writesTo('UPDATE chores SET deleted_at')[1]?.params).toEqual([null, 'dishes']);
@@ -193,7 +193,7 @@ describe('Home → Chores', () => {
     jest.useFakeTimers();
     mockRows.chores = [choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' })];
     await show(<HomeScreen />);
-    await fireEvent(screen.getByTestId('chore-dishes-swipe'), 'swipeableOpen', 'right');
+    await fireEvent(screen.getByTestId('chore-dishes-swipe'), 'swipeableWillOpen', 'right');
     expect(screen.getByTestId('undo-toast')).toBeTruthy();
     await act(async () => {
       jest.advanceTimersByTime(6000);
@@ -295,9 +295,9 @@ describe('List screen', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Check “Milk”' }));
     expect(writesTo('UPDATE list_items SET checked_at')[0]?.params).toEqual([clock.now(), 'alex', 'i1']);
     expect(screen.getByText('“Milk” checked')).toBeTruthy();
-    await fireEvent(screen.getByTestId('item-i3-swipe'), 'swipeableOpen', 'right');
+    await fireEvent(screen.getByTestId('item-i3-swipe'), 'swipeableWillOpen', 'right');
     expect(writesTo('UPDATE list_items SET checked_at')[1]?.params).toEqual([null, null, 'i3']);
-    await fireEvent(screen.getByTestId('item-i2-swipe'), 'swipeableOpen', 'left');
+    await fireEvent(screen.getByTestId('item-i2-swipe'), 'swipeableWillOpen', 'left');
     expect(screen.getByText('“Eggs” deleted')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
     expect(writesTo('UPDATE list_items SET deleted_at')[1]?.params).toEqual([null, 'i2']);

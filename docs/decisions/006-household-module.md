@@ -31,8 +31,8 @@ manifests' `tables` match that list, and that each has the R18 columns. The new 
 (`logic/order.ts`). Drag uses gesture-handler's v3 `usePanGesture` on a handle with JS-thread callbacks
 (`src/ui/ReorderableList`); screen readers get "Move up / Move down" actions instead. No new dependency.
 
-**Swipe and undo.** `src/ui/SwipeableRow` wraps gesture-handler's `ReanimatedSwipeable`: the action runs when the
-row is swiped open, and the screen shows `src/ui/UndoToast` (5 s) instead of a confirm. The same actions are
+**Swipe and undo.** `src/ui/SwipeableRow` wraps gesture-handler's `ReanimatedSwipeable`: the action runs as soon as a
+release crosses the threshold (`onSwipeableWillOpen`, not the late `onSwipeableOpen`), and the screen shows `src/ui/UndoToast` (5 s) instead of a confirm. The same actions are
 accessibility actions on the row's main touchable. In Jest, `ReanimatedSwipeable` is replaced by a host element
 that keeps the swipe callback (Reanimated's worklets can't start there); gesture handler's own `jestSetup.js` is
 loaded.
