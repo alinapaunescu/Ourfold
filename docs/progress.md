@@ -11,8 +11,9 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 5: Household module, chores & lists (2026-11-29)
 
-**Status:** waiting for the owner's approval. `verify` green, `supabase test db` green (127 assertions).
-Committed locally, not pushed. Migration 0014 is on `ourfold-dev` and the Sync Streams are deployed (version 4).
+**Status:** ✅ complete, approved by the owner on 2026-12-01 and pushed to GitHub (`origin/main`). `verify` green,
+`supabase test db` green (127 assertions). Migration 0014 is on `ourfold-dev` and the Sync Streams are deployed
+(version 4).
 The two-device check ran on 2026-11-29 (results below): all acceptance checks pass. Two fixes came out of it (the
 add-item field and late swipe actions), and one issue is open (the Quick-Log sheet on Pixel_10).
 
