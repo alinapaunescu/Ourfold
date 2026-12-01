@@ -1,10 +1,12 @@
 export { Banner, type BannerProps } from './Banner';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { BarChart, LineChart, type ChartDatum } from './charts';
 export { ChoiceChips, type Choice, type ChoiceChipsProps } from './ChoiceChips';
 export { ColorSwatches, type ColorSwatchesProps } from './ColorSwatches';
 export { DateField, type DateFieldProps } from './DateField';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { hapticSuccess, hapticTap } from './haptics';
 export { Icon, iconNames, type IconName, type IconProps } from './Icon';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { LoadingView, type LoadingViewProps } from './LoadingView';

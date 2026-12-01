@@ -531,6 +531,13 @@
     "discreet": {
       "title": "Ourfold",
       "body": "You have an update in Ourfold."
+    },
+    "timing": {
+      "title": "Reminders on time",
+      "on": "On. Android delivers your reminders at the exact minute.",
+      "off": "Off. Android may deliver reminders late, sometimes by an hour. Allow “Alarms & reminders” for Ourfold to get them on time.",
+      "allow": "Allow in system settings",
+      "change": "Open system settings"
     }
   },
   "modules": {
@@ -588,6 +595,211 @@
       "header": "Life stage",
       "title": "Where is your family right now?",
       "intro": "This picks which parts of Ourfold to show. You can change it any time."
+    }
+  },
+  "infant": {
+    "name": "Baby",
+    "description": "Feeds, sleep, diapers and more, shared live between you.",
+    "requirement": {
+      "noBirthDate": "Add your baby’s birth date to start tracking.",
+      "addBirthDate": "Add the birth date",
+      "addChild": "Add your baby"
+    },
+    "types": {
+      "breastfeed": "Breastfeed",
+      "bottle": "Bottle",
+      "solids": "Solids",
+      "pump": "Pumping",
+      "sleep": "Sleep",
+      "diaper": "Diaper",
+      "medication": "Medication",
+      "temperature": "Temperature",
+      "bath": "Bath",
+      "note": "Note"
+    },
+    "sides": {
+      "left": "Left",
+      "right": "Right",
+      "both": "Both sides"
+    },
+    "diaperKinds": {
+      "wet": "Wet",
+      "dirty": "Dirty",
+      "both": "Wet + dirty"
+    },
+    "bottleContents": {
+      "breastmilk": "Breast milk",
+      "formula": "Formula"
+    },
+    "undo": "Undo",
+    "toast": {
+      "logged": "{{what}} logged",
+      "loggedFor": "{{what}} logged for {{names}}",
+      "started": "{{what}} started",
+      "stopped": "{{what}} stopped",
+      "alreadyRunning": "{{what}} is already running",
+      "deleted": "Entry deleted",
+      "merged": "Kept the earlier timer",
+      "saved": "Saved",
+      "measurementDeleted": "Measurement deleted"
+    },
+    "quickActions": {
+      "log": "Feed, sleep, diaper",
+      "bottle": "Bottle",
+      "medication": "Medication",
+      "temperature": "Temperature"
+    },
+    "quick": {
+      "title": "Log",
+      "feedLeft": "Feed left",
+      "feedRight": "Feed right",
+      "feedLabel": "Start a breastfeed on the {{side}} side",
+      "suggested": "Next side",
+      "sleep": "Sleep",
+      "sleepLabel": "Start a sleep",
+      "wake": "Woke up",
+      "wakeLabel": "Stop the sleep",
+      "diaper": "Diaper",
+      "diaperLabel": "Log a diaper: choose wet, dirty or both",
+      "diaperKindLabel": "Log a {{kind}} diaper",
+      "bottle": "Bottle",
+      "medication": "Medication",
+      "temperature": "Temperature",
+      "more": "Something else"
+    },
+    "children": {
+      "label": "Baby",
+      "forAll_one": "Log for both",
+      "forAll_other": "Log for all {{count}}",
+      "forAllHint": "Each entry is logged once per child.",
+      "and": "{{first}} and {{second}}"
+    },
+    "timers": {
+      "title": "Running now",
+      "line": "{{what}} · {{name}}",
+      "elapsedLabel": "running for {{time}}",
+      "onSide": "On the {{side}}",
+      "switchTo": "Switch to {{side}}",
+      "switchLabel": "Switch the feed to the {{side}} side",
+      "stop": "Stop",
+      "stopLabel": "Stop {{what}} for {{name}}",
+      "mergeBody": "Two {{what}} timers are running for {{name}}: you probably both started one. Keep the one that started first?",
+      "merge": "Keep the earlier one"
+    },
+    "summary": {
+      "lastFeed": "Last feed {{ago}}",
+      "lastFeedRunning": "Feeding now",
+      "noFeed": "No feed logged yet",
+      "lastSide": "Last side: {{side}}",
+      "asleep": "Asleep for {{duration}}",
+      "awake": "Awake for {{duration}}",
+      "today": "Today: {{feeds}} feeds · {{sleep}} sleep · {{wet}} wet · {{dirty}} dirty",
+      "medicationNoInterval": "{{name}}: given {{ago}}",
+      "medicationWait": "{{name}}: given {{ago}}. Your {{hours}} h interval ends at {{time}}.",
+      "medicationPassed": "{{name}}: given {{ago}}. Your {{hours}} h interval has passed.",
+      "open": "Open"
+    },
+    "links": {
+      "history": "History",
+      "charts": "Charts",
+      "growth": "Growth",
+      "logPast": "Log something earlier"
+    },
+    "details": {
+      "sides": "Left {{left}} · Right {{right}}",
+      "side": "{{side}}",
+      "bottle": "{{ml}} ml {{content}}",
+      "pump": "{{ml}} ml",
+      "medication": "{{name}} {{dose}} {{unit}}",
+      "temperature": "{{value}} °C",
+      "duration": "{{duration}}",
+      "running": "Running",
+      "until": "{{start}}–{{end}}"
+    },
+    "history": {
+      "title": "History",
+      "empty": "Nothing logged yet",
+      "emptyBody": "Feeds, sleep and diapers you log show up here, newest first.",
+      "edit": "Edit {{what}} at {{time}}",
+      "duplicate": "{{first}} and {{second}} both logged a {{what}} at {{time}}. Was it the same one?",
+      "keepBoth": "Keep both",
+      "removeSecond": "Remove {{name}}’s",
+      "someone": "Someone",
+      "you": "You",
+      "older": "Show older entries"
+    },
+    "charts": {
+      "title": "Last 14 days",
+      "feeds": "Feeds per day",
+      "sleep": "Sleep per day (hours)",
+      "dayLabel": "{{date}}: {{value}}",
+      "empty": "Log a few days of feeds and sleep to see them here."
+    },
+    "growth": {
+      "title": "Growth",
+      "add": "Add a measurement",
+      "empty": "No measurements yet",
+      "emptyBody": "Add weight, length or head size after each check-up.",
+      "weight": "Weight (kg)",
+      "length": "Length (cm)",
+      "head": "Head (cm)",
+      "date": "Measured on",
+      "row": "{{date}}",
+      "weightValue": "{{value}} kg",
+      "lengthValue": "{{value}} cm",
+      "headValue": "Head {{value}} cm",
+      "edit": "Edit the measurement of {{date}}",
+      "chartWeight": "Weight over time",
+      "noPercentiles": "Percentile curves come later.",
+      "newTitle": "New measurement",
+      "editTitle": "Edit measurement",
+      "errors": {
+        "empty": "Enter at least one value.",
+        "weightG": "Check the weight: kilograms, e.g. 4.87.",
+        "lengthMm": "Check the length: centimetres, e.g. 56.",
+        "headMm": "Check the head size: centimetres, e.g. 38."
+      },
+      "save": "Save",
+      "delete": "Delete",
+      "notFound": "This measurement was deleted."
+    },
+    "editor": {
+      "newTitle": "Log",
+      "editTitle": "Edit entry",
+      "type": "What",
+      "child": "For",
+      "startDate": "Date",
+      "startTime": "Started",
+      "at": "Time",
+      "endTime": "Ended",
+      "running": "Still running",
+      "nextDayHint": "Ends the next day.",
+      "side": "Side",
+      "leftMinutes": "Left (minutes)",
+      "rightMinutes": "Right (minutes)",
+      "ml": "Amount (ml)",
+      "content": "Milk",
+      "food": "Food",
+      "location": "Where",
+      "kind": "Diaper",
+      "medName": "Medication",
+      "dose": "Dose",
+      "unit": "Unit",
+      "unitPlaceholder": "ml, drops, mg…",
+      "interval": "Minimum hours between doses (optional)",
+      "intervalHint": "Only what the label or your doctor says. Ourfold never suggests doses or intervals.",
+      "celsius": "Temperature (°C)",
+      "note": "Note",
+      "save": "Save",
+      "delete": "Delete",
+      "notFound": "This entry was deleted.",
+      "errors": {
+        "required": "Fill this in.",
+        "number": "Enter a number.",
+        "range": "This number looks off. Check it.",
+        "future": "This is in the future.",
+        "endBeforeStart": "The end is before the start."
+      }
     }
   }
 }

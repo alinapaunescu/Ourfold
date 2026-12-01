@@ -65,3 +65,20 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
 
 // @gorhom/bottom-sheet needs Reanimated worklets at import time; use the library's own Jest mock.
 jest.mock('@gorhom/bottom-sheet', () => jest.requireActual<object>('@gorhom/bottom-sheet/mock'));
+
+// victory-native draws on Skia, which has no Jest renderer here: the charts become plain host elements that keep
+// their data, and Skia's font lookup returns nothing (labels are drawn natively only).
+jest.mock('victory-native', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const host = (name: string) =>
+    function ChartPart(props: { children?: unknown; data?: unknown }) {
+      return createElement(name, { data: props.data });
+    };
+  return {
+    CartesianChart: host('CartesianChart'),
+    Bar: host('Bar'),
+    Line: host('Line'),
+    Scatter: host('Scatter'),
+  };
+});
+jest.mock('@shopify/react-native-skia', () => ({ matchFont: () => null }));

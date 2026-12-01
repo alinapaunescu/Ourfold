@@ -1,5 +1,8 @@
-// The only file that schedules through expo-notifications. Android timing is inexact by default ('bestEffort'):
-// no exact-alarm permission is declared or requested (R37).
+// The only file that schedules through expo-notifications. Android timing (ADR 008): the app declares
+// SCHEDULE_EXACT_ALARM (never USE_EXACT_ALARM, R37). expo-notifications' default 'bestEffort' delivery then uses
+// setExactAndAllowWhileIdle() when the user has allowed exact alarms, and falls back to an inexact
+// setAndAllowWhileIdle() when they haven't (Android 14+ denies it by default). The user turns it on from the
+// "Reminders on time" card, which opens the system setting.
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -32,7 +35,28 @@ export const expoNotificationBackend: NotificationBackend = {
   async cancel(identifier) {
     await Notifications.cancelScheduledNotificationAsync(identifier);
   },
+  async timingMode() {
+    const status = await getExactAlarmStatus();
+    return status === 'notApplicable' ? 'default' : status === 'granted' ? 'exact' : 'inexact';
+  },
 };
+
+/** 'notApplicable' off Android (iPhone times local notifications exactly). */
+export type ExactAlarmStatus = 'granted' | 'denied' | 'notApplicable';
+
+export async function getExactAlarmStatus(): Promise<ExactAlarmStatus> {
+  if (Platform.OS !== 'android') return 'notApplicable';
+  return (await Notifications.getExactAlarmPermissionsAsync()).granted ? 'granted' : 'denied';
+}
+
+/**
+ * Opens Android's "Alarms & reminders" setting for this app and resolves when the user comes back. If they turn
+ * it *off* there, Android restarts the app instead (the scheduler then plans everything again on launch).
+ */
+export async function openExactAlarmSettings(): Promise<ExactAlarmStatus> {
+  if (Platform.OS !== 'android') return 'notApplicable';
+  return (await Notifications.requestExactAlarmPermissionsAsync()).granted ? 'granted' : 'denied';
+}
 
 /** Show notifications that arrive while the app is open as a banner, quietly. */
 export function configureForegroundPresentation(): void {

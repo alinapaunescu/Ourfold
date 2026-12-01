@@ -302,6 +302,48 @@ describe('createNotificationScheduler', () => {
     expect(result).toEqual({ scheduled: 1, cancelled: 0, unchanged: 1 });
   });
 
+  it('schedules everything again when Android starts (or stops) allowing exact alarms (ADR 008)', async () => {
+    const backend = new FakeBackend();
+    let mode = 'inexact';
+    const timed: NotificationBackend = {
+      listScheduled: () => backend.listScheduled(),
+      schedule: (n) => backend.schedule(n),
+      cancel: (id) => backend.cancel(id),
+      timingMode: async () => mode,
+    };
+    const scheduler = createNotificationScheduler(timed, clock);
+    const registry = [manifest('infant', requests('i', 3, 5))];
+    await scheduler.replan({ registry, ctx: ctxWith(['infant']), discreet });
+    expect(await scheduler.replan({ registry, ctx: ctxWith(['infant']), discreet })).toEqual({
+      scheduled: 0,
+      cancelled: 0,
+      unchanged: 3,
+    });
+    mode = 'exact';
+    expect(await scheduler.replan({ registry, ctx: ctxWith(['infant']), discreet })).toEqual({
+      scheduled: 3,
+      cancelled: 0,
+      unchanged: 0,
+    });
+  });
+
+  it('a failing timing check counts as no timing information', async () => {
+    const backend = new FakeBackend();
+    const failing: NotificationBackend = {
+      listScheduled: () => backend.listScheduled(),
+      schedule: (n) => backend.schedule(n),
+      cancel: (id) => backend.cancel(id),
+      timingMode: () => Promise.reject(new Error('no module')),
+    };
+    const scheduler = createNotificationScheduler(failing, clock);
+    const result = await scheduler.replan({
+      registry: [manifest('infant', requests('i', 2, 5))],
+      ctx: ctxWith(['infant']),
+      discreet,
+    });
+    expect(result.scheduled).toBe(2);
+  });
+
   it('a failing provider does not stop the others', async () => {
     const backend = new FakeBackend();
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);

@@ -44,6 +44,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // On-time reminders (ADR 008, owner's approval 2026-12-01): the user allows it in system settings. Never
+    // USE_EXACT_ALARM (R37; Google Play only allows it for apps whose core feature is an alarm clock).
+    permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
+    blockedPermissions: ['android.permission.USE_EXACT_ALARM'],
     // google-services.json is added in manual_tasks H6 (Phase 4). Until then it is left out.
     ...(process.env.GOOGLE_SERVICES_JSON
       ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }

@@ -6,6 +6,7 @@ import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 import { signOut, useUserId } from '@/core/auth';
 import { usePendingUploads } from '@/core/db';
 import { useTranslation } from '@/core/i18n';
+import { ReminderTimingCard } from '@/core/notifications';
 import { formatCalendarDate, parseCalendarDate } from '@/core/time';
 import {
   Banner,
@@ -147,6 +148,8 @@ export default function FamilyScreen() {
         ))}
         <Button label={t('children.add')} variant="secondary" onPress={() => router.push('/children/add')} />
       </Card>
+
+      <ReminderTimingCard />
 
       <Card>
         <Button

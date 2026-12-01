@@ -36,7 +36,7 @@ content changes. This avoids calling hooks in a changing loop.
 the soonest 60. Sensitive modules use discreet text (R33). The scheduler diffs against what is pending,
 touching only identifiers with a known `moduleId:` prefix, and merges overlapping re-plans. Re-plans happen
 on launch, on foreground, on enablement change and on `requestReplan()`. Android: one channel per module,
-named from i18n, with private lock-screen visibility for sensitive modules. Timing is inexact (`bestEffort`),
+named from i18n, with private lock-screen visibility for sensitive modules. Timing is inexact (`bestEffort`; on-time since Phase 7, ADR 008),
 and no exact-alarm permission is declared. Permission is asked only when a reminder is first turned on.
 Push tokens go through two security-definer RPCs, `register_push_token` and `unregister_push_token`
 (migration 0013), because a token belongs to a device and must move to whoever signs in next. RLS alone can't

@@ -9,8 +9,10 @@ import { calendarManifest } from './calendar/manifest';
 import { calendarTables } from './calendar/schema';
 import { householdManifest } from './household/manifest';
 import { householdTables } from './household/schema';
+import { infantManifest } from './infant/manifest';
+import { infantTables } from './infant/schema';
 
-export const registry: ModuleRegistry = [calendarManifest, householdManifest];
+export const registry: ModuleRegistry = [calendarManifest, householdManifest, infantManifest];
 
 /** PowerSync client tables contributed by modules (each module's schema.ts). */
-export const moduleTables: Record<string, Table> = { ...calendarTables, ...householdTables };
+export const moduleTables: Record<string, Table> = { ...calendarTables, ...householdTables, ...infantTables };

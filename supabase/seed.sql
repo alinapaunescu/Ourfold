@@ -75,5 +75,25 @@ begin
   insert into public.calendar_events (id, family_id, title, all_day, start_date, end_date, created_by)
   values ('77777777-7777-4777-8777-777777777772', demo_family, 'Grandparents visit', true, current_date + 3,
           current_date + 4, alex);
+
+  -- Infant (Phase 7): the module on, a night's sleep, two feeds, a diaper and one measurement for Robin.
+  insert into public.module_settings (module_id, family_id, enabled, created_by)
+  values ('infant', demo_family, true, alex);
+
+  insert into public.care_events (id, family_id, child_id, type, started_at, ended_at, logged_tz, data, logged_by,
+                                  created_by) values
+    ('88888888-8888-4888-8888-888888888881', demo_family, demo_child, 'sleep', now() - interval '10 hours',
+     now() - interval '3 hours', 'Europe/Bucharest', '{}', sam, sam),
+    ('88888888-8888-4888-8888-888888888882', demo_family, demo_child, 'breastfeed', now() - interval '5 hours',
+     now() - interval '5 hours' + interval '18 minutes', 'Europe/Bucharest',
+     '{"side":"both","leftSeconds":600,"rightSeconds":480}', alex, alex),
+    ('88888888-8888-4888-8888-888888888883', demo_family, demo_child, 'bottle', now() - interval '2 hours',
+     now() - interval '2 hours', 'Europe/Bucharest', '{"ml":120,"content":"breastmilk"}', sam, sam),
+    ('88888888-8888-4888-8888-888888888884', demo_family, demo_child, 'diaper', now() - interval '90 minutes',
+     now() - interval '90 minutes', 'Europe/Bucharest', '{"kind":"wet"}', alex, alex);
+
+  insert into public.growth_measurements (id, family_id, child_id, measured_on, weight_g, length_mm, head_mm,
+                                          created_by)
+  values ('99999999-9999-4999-8999-999999999991', demo_family, demo_child, current_date - 3, 4870, 560, 380, alex);
 end
 $$;

@@ -1,0 +1,449 @@
+// Smoke tests (R29) for the Infant screens and contributions. Only the boundaries are doubles (R30): PowerSync
+// (query results by table, recorded writes) and the router. The repo, logic and components are the real ones.
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import type { ReactElement, ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { events } from '@/core/events';
+import { ModulesContext, type ModulesValue } from '@/core/modules/context';
+import type { ChildSummary, ModuleContext } from '@/core/modules';
+import { calendarDate, FixedClock, instant, timeZoneId } from '@/core/time';
+
+import { useChildStore } from '../components/childStore';
+import { InfantPanel } from '../components/InfantPanel';
+import {
+  BabyCard,
+  babyPriority,
+  RunningTimersCard,
+  useRunningPriority,
+} from '../components/TodayCards';
+import { infantManifest } from '../manifest';
+import ChartsScreen from '../screens/ChartsScreen';
+import EntryEditorScreen from '../screens/EntryEditorScreen';
+import GrowthScreen from '../screens/GrowthScreen';
+import HistoryScreen from '../screens/HistoryScreen';
+import MeasurementEditorScreen from '../screens/MeasurementEditorScreen';
+
+// --- boundaries -------------------------------------------------------------------------------------------
+
+type Rows = { care: Record<string, unknown>[]; growth: unknown[]; members: unknown[] };
+let mockRows: Rows;
+const mockCalls: { sql: string; params: unknown[] }[] = [];
+
+function mockRecord(sql: string, params: unknown[] = []) {
+  mockCalls.push({ sql: sql.replace(/\s+/g, ' ').trim(), params });
+  return Promise.resolve({});
+}
+
+function mockRowsFor(sql: string, params: unknown[]): unknown[] {
+  if (sql.includes('FROM care_events')) {
+    if (sql.includes('family_id = ? AND ended_at IS NULL')) return mockRows.care.filter((r) => r.ended_at === null);
+    if (sql.includes('WHERE id = ?')) return mockRows.care.filter((r) => r.id === params[0]);
+    return mockRows.care.filter((r) => params.includes(r.child_id));
+  }
+  if (sql.includes('FROM growth_measurements')) return mockRows.growth;
+  if (sql.includes('FROM family_members')) return mockRows.members;
+  return [];
+}
+
+jest.mock('@powersync/react', () => {
+  const tx = {
+    execute: (sql: string, params?: unknown[]) => mockRecord(sql, params),
+    getAll: async (sql: string, params?: unknown[]) => {
+      await mockRecord(sql, params);
+      return [];
+    },
+  };
+  const db = {
+    execute: (sql: string, params?: unknown[]) => mockRecord(sql, params),
+    writeTransaction: async (callback: (t: typeof tx) => Promise<unknown>) => callback(tx),
+  };
+  return {
+    useQuery: (sql: string, params: unknown[] = []) => ({
+      data: mockRowsFor(sql, params),
+      isLoading: false,
+      error: undefined,
+    }),
+    usePowerSync: () => db,
+  };
+});
+
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+  useIsFocused: () => true,
+}));
+
+// --- fixtures ---------------------------------------------------------------------------------------------
+
+const BUCHAREST = timeZoneId('Europe/Bucharest');
+const clock = new FixedClock(instant('2026-12-01T10:00:00Z')); // 12:00 in Bucharest
+const ADA: ChildSummary = { id: 'ada', name: 'Ada', birthDate: calendarDate('2026-10-01'), dueDate: null };
+const BEN: ChildSummary = { id: 'ben', name: 'Ben', birthDate: calendarDate('2026-10-01'), dueDate: null };
+
+function context(children: ChildSummary[]): ModulesValue {
+  return {
+    registry: [infantManifest],
+    states: [],
+    enabled: new Set(['infant']),
+    enabledManifests: [infantManifest],
+    ctx: {
+      userId: 'alina',
+      familyId: 'fam',
+      children,
+      clock,
+      timeZone: BUCHAREST,
+      enabledModules: new Set(['infant']),
+    },
+    isLoading: false,
+    writes: { setEnabled: jest.fn(), setHiddenForMe: jest.fn(), applyChanges: jest.fn() },
+  };
+}
+let ctxValue = context([ADA]);
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
+function Wrapper({ children }: { children: ReactNode }) {
+  return (
+    <GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ModulesContext.Provider value={ctxValue}>{children}</ModulesContext.Provider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+const show = (ui: ReactElement) => render(ui, { wrapper: Wrapper });
+
+function careRow(
+  id: string,
+  type: string,
+  startedAt: string,
+  endedAt: string | null,
+  data: object,
+  extra: Record<string, unknown> = {},
+) {
+  return {
+    id,
+    child_id: 'ada',
+    type,
+    started_at: startedAt,
+    ended_at: endedAt,
+    logged_tz: 'Europe/Bucharest',
+    data: JSON.stringify(data),
+    logged_by: 'alina',
+    edited_at: null,
+    ...extra,
+  };
+}
+
+const writes = (prefix: string) => mockCalls.filter((c) => c.sql.startsWith(prefix));
+
+beforeEach(() => {
+  mockRows = { care: [], growth: [], members: [] };
+  mockCalls.length = 0;
+  mockParams = {};
+  mockRouter.push.mockClear();
+  mockRouter.back.mockClear();
+  ctxValue = context([ADA]);
+  useChildStore.setState({ selectedChildId: null, logForAll: false });
+});
+
+// --- manifest ---------------------------------------------------------------------------------------------
+
+describe('manifest', () => {
+  const base: Omit<ModuleContext, 'enabledModules' | 'children'> = {
+    userId: 'u',
+    familyId: 'f',
+    clock,
+    timeZone: BUCHAREST,
+  };
+
+  it('needs a child with a birth date, and points to the fix', async () => {
+    const requirement = infantManifest.requirement;
+    expect(requirement?.({ ...base, children: [ADA] })).toEqual({ ok: true });
+    expect(
+      requirement?.({ ...base, children: [{ ...ADA, birthDate: null, dueDate: calendarDate('2027-01-01') }] }),
+    ).toEqual({
+      ok: false,
+      reasonKey: 'infant.requirement.noBirthDate',
+      fixHref: '/children/ada',
+      fixLabelKey: 'infant.requirement.addBirthDate',
+    });
+    expect(requirement?.({ ...base, children: [] })).toMatchObject({ fixHref: '/children/add' });
+  });
+
+  it('ranks the baby card when there is a baby, and the running card first only while a timer runs', async () => {
+    const ctx = { ...base, children: [ADA], enabledModules: new Set(['infant' as const]) };
+    expect(babyPriority(ctx)).toBe(60);
+    expect(babyPriority({ ...ctx, children: [] })).toBeNull();
+    const idle = await renderHook(() => useRunningPriority(ctx), { wrapper: Wrapper });
+    expect(idle.result.current).toBeNull();
+    mockRows.care = [careRow('s', 'sleep', '2026-12-01T09:00:00Z', null, {})];
+    const running = await renderHook(() => useRunningPriority(ctx), { wrapper: Wrapper });
+    expect(running.result.current).toBe(100);
+  });
+});
+
+// --- Today cards and the quick log ---------------------------------------------------------------------------
+
+describe('baby card (quick log)', () => {
+  it('logs a diaper in two taps, emits the event, and Undo deletes it', async () => {
+    const logged = jest.fn();
+    const off = events.on('infant.careEventLogged', logged);
+    await show(<BabyCard />);
+    expect(screen.getByText('Ada')).toBeTruthy();
+    expect(screen.getByText('No feed logged yet')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('quick-diaper'));
+    await fireEvent.press(screen.getByTestId('quick-diaper-wet'));
+    const [insert] = writes('INSERT INTO care_events');
+    expect(insert?.params.slice(2, 4)).toEqual(['ada', 'diaper']);
+    expect(insert?.params[7]).toBe('{"kind":"wet"}');
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'infant.careEventLogged', childId: 'ada', careType: 'diaper' }),
+    );
+    expect(screen.getByText('Diaper · Wet logged')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('infant-undo'));
+    expect(writes('UPDATE care_events SET deleted_at')).toHaveLength(1);
+    off();
+  });
+
+  it('starts a feed timer in one tap and suggests the other side after the last feed', async () => {
+    mockRows.care = [
+      careRow('f1', 'breastfeed', '2026-12-01T07:00:00Z', '2026-12-01T07:15:00Z', { side: 'right' }),
+    ];
+    await show(<BabyCard />);
+    expect(screen.getByText('Last feed 3 h ago')).toBeTruthy();
+    expect(screen.getByText('Last side: Right')).toBeTruthy();
+    expect(screen.getByText('Next side')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('quick-feed-left'));
+    const [insert] = writes('INSERT INTO care_events');
+    expect(insert?.params.slice(3, 6)).toEqual(['breastfeed', clock.now(), null]);
+    expect(JSON.parse(String(insert?.params[7]))).toEqual({
+      side: 'left',
+      switches: [{ side: 'left', at: clock.now() }],
+    });
+    expect(screen.getByText('Breastfeed started')).toBeTruthy();
+  });
+
+  it('turns Sleep into Woke up while a sleep runs, and stops it', async () => {
+    mockRows.care = [careRow('s1', 'sleep', '2026-12-01T09:00:00Z', null, {})];
+    await show(<BabyCard />);
+    expect(screen.getByText('Asleep for 1 h')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('quick-wake'));
+    expect(writes('UPDATE care_events SET ended_at')[0]?.params).toEqual([clock.now(), '{}', 's1']);
+  });
+
+  it('logs for both babies when "log for both" is on', async () => {
+    ctxValue = context([ADA, BEN]);
+    await show(<BabyCard />);
+    await fireEvent(screen.getByTestId('infant-log-for-all'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('quick-diaper'));
+    await fireEvent.press(screen.getByTestId('quick-diaper-dirty'));
+    expect(writes('INSERT INTO care_events').map((c) => c.params[2])).toEqual(['ada', 'ben']);
+    expect(screen.getByText('Diaper · Dirty logged for Ada and Ben')).toBeTruthy();
+  });
+
+  it('switches the baby shown', async () => {
+    ctxValue = context([ADA, BEN]);
+    await show(<BabyCard />);
+    await fireEvent.press(screen.getByText('Ben'));
+    expect(useChildStore.getState().selectedChildId).toBe('ben');
+  });
+});
+
+describe('running timers card', () => {
+  it('shows the elapsed time from started_at, switches side and stops', async () => {
+    mockRows.care = [
+      careRow('f1', 'breastfeed', '2026-12-01T09:40:00Z', null, {
+        side: 'left',
+        switches: [{ side: 'left', at: '2026-12-01T09:40:00Z' }],
+      }),
+    ];
+    await show(<RunningTimersCard />);
+    expect(screen.getByTestId('timer-elapsed-f1')).toHaveTextContent('20:00');
+    expect(screen.getByText('On the Left')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('timer-switch-f1'));
+    expect(writes('UPDATE care_events SET data')).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId('timer-stop-f1'));
+    const [stop] = writes('UPDATE care_events SET ended_at');
+    expect(JSON.parse(String(stop?.params[1]))).toMatchObject({ leftSeconds: 1200, rightSeconds: 0 });
+    expect(screen.getByText('Breastfeed stopped')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('infant-undo'));
+    expect(writes('UPDATE care_events SET ended_at')[1]?.params[0]).toBeNull();
+  });
+
+  it('offers to merge two timers both parents started, keeping the earlier', async () => {
+    mockRows.care = [
+      careRow('a', 'sleep', '2026-12-01T09:00:00Z', null, {}),
+      careRow('b', 'sleep', '2026-12-01T09:01:00Z', null, {}, { logged_by: 'alex' }),
+    ];
+    await show(<RunningTimersCard />);
+    expect(screen.getByText(/Two Sleep timers are running for Ada/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('merge-button-a'));
+    expect(writes('UPDATE care_events SET deleted_at')[0]?.params[1]).toBe('b');
+  });
+});
+
+describe('infant panel', () => {
+  it('links to History, Charts, Growth and the editor', async () => {
+    await show(<InfantPanel />);
+    await fireEvent.press(screen.getByTestId('infant-history'));
+    await fireEvent.press(screen.getByTestId('infant-charts'));
+    await fireEvent.press(screen.getByTestId('infant-growth'));
+    await fireEvent.press(screen.getByTestId('quick-bottle'));
+    expect(mockRouter.push.mock.calls.map((c) => c[0])).toEqual([
+      '/infant/history',
+      '/infant/charts',
+      '/infant/growth',
+      '/infant/entry/new?type=bottle',
+    ]);
+  });
+});
+
+// --- screens ---------------------------------------------------------------------------------------------
+
+describe('history', () => {
+  it('groups by day, edits on tap, deletes with undo and hints at duplicates', async () => {
+    mockRows.members = [
+      { id: 'm1', user_id: 'alina', display_name: 'Alina', color: null, role: 'owner' },
+      { id: 'm2', user_id: 'alex', display_name: 'Alex', color: null, role: 'adult' },
+    ];
+    mockRows.care = [
+      careRow('d1', 'diaper', '2026-12-01T08:00:00Z', '2026-12-01T08:00:00Z', { kind: 'wet' }),
+      careRow('d2', 'diaper', '2026-12-01T08:01:00Z', '2026-12-01T08:01:00Z', { kind: 'wet' }, { logged_by: 'alex' }),
+      careRow('b1', 'bottle', '2026-11-30T18:00:00Z', '2026-11-30T18:00:00Z', { ml: 120, content: 'formula' }),
+    ];
+    await show(<HistoryScreen />);
+    expect(screen.getByText('120 ml Formula')).toBeTruthy();
+    expect(screen.getByText(/You and Alex both logged a Diaper at 10:00/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('entry-open-b1'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/infant/entry/b1');
+
+    await fireEvent.press(screen.getByTestId('duplicate-remove-d1|d2'));
+    expect(writes('UPDATE care_events SET deleted_at')[0]?.params[1]).toBe('d2');
+    expect(screen.getByText('Entry deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('undo-toast-undo'));
+    expect(writes('UPDATE care_events SET deleted_at')[1]?.params).toEqual([null, 'd2']);
+
+    await fireEvent.press(screen.getByTestId('duplicate-keep-d1|d2'));
+    expect(screen.queryByTestId('duplicate-d1|d2')).toBeNull();
+  });
+
+  it('is calm when empty', async () => {
+    await show(<HistoryScreen />);
+    expect(screen.getByText('Nothing logged yet')).toBeTruthy();
+  });
+});
+
+describe('charts', () => {
+  it('shows 14 days of feeds and sleep, read out for screen readers', async () => {
+    mockRows.care = [
+      careRow('b1', 'bottle', '2026-12-01T06:00:00Z', '2026-12-01T06:00:00Z', { ml: 120, content: 'formula' }),
+      careRow('s1', 'sleep', '2026-11-30T19:00:00Z', '2026-12-01T04:00:00Z', {}),
+    ];
+    await show(<ChartsScreen />);
+    const feeds = screen.getByTestId('chart-feeds');
+    expect(feeds.props.accessibilityLabel).toMatch(/^Feeds per day: Nov 18, 2026: 0, .*Dec 1, 2026: 1$/);
+    expect(screen.getByTestId('chart-sleep').props.accessibilityLabel).toMatch(/Dec 1, 2026: 6 h$/);
+    expect(screen.queryByText(/Log a few days/)).toBeNull();
+  });
+});
+
+describe('entry editor', () => {
+  it('logs a bottle from the quick action, with validation first', async () => {
+    mockParams = { type: 'bottle' };
+    await show(<EntryEditorScreen />);
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(screen.getByText('Fill this in.')).toBeTruthy();
+    expect(writes('INSERT')).toHaveLength(0);
+    await fireEvent.changeText(screen.getByTestId('entry-ml'), '120');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    const [insert] = writes('INSERT INTO care_events');
+    expect(insert?.params.slice(3, 6)).toEqual(['bottle', '2026-12-01T10:00:00.000Z', '2026-12-01T10:00:00.000Z']);
+    expect(insert?.params[7]).toBe('{"ml":120,"content":"formula"}');
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('records a medication with the parent’s own interval and shows that Ourfold never suggests one', async () => {
+    mockParams = { type: 'medication' };
+    await show(<EntryEditorScreen />);
+    expect(screen.getByText(/never suggests doses or intervals/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('entry-med-name'), 'Drops');
+    await fireEvent.changeText(screen.getByTestId('entry-dose'), '2,5');
+    await fireEvent.changeText(screen.getByTestId('entry-unit'), 'ml');
+    await fireEvent.changeText(screen.getByTestId('entry-interval'), '6');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(JSON.parse(String(writes('INSERT INTO care_events')[0]?.params[7]))).toEqual({
+      name: 'Drops',
+      dose: 2.5,
+      unit: 'ml',
+      minIntervalHours: 6,
+    });
+  });
+
+  it('edits an entry (only what changed) and deletes it', async () => {
+    mockRows.care = [
+      careRow('b1', 'bottle', '2026-12-01T08:00:00Z', '2026-12-01T08:00:00Z', { ml: 90, content: 'formula' }),
+    ];
+    mockParams = { id: 'b1' };
+    await show(<EntryEditorScreen />);
+    await fireEvent.changeText(screen.getByTestId('entry-ml'), '100');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(mockCalls).toEqual([
+      { sql: 'UPDATE care_events SET data = ? WHERE id = ?', params: ['{"ml":100,"content":"formula"}', 'b1'] },
+    ]);
+    await fireEvent.press(screen.getByTestId('entry-delete'));
+    expect(writes('UPDATE care_events SET deleted_at')).toHaveLength(1);
+  });
+
+  it('says so when the entry was deleted', async () => {
+    mockParams = { id: 'gone' };
+    await show(<EntryEditorScreen />);
+    expect(screen.getByText('This entry was deleted.')).toBeTruthy();
+  });
+});
+
+describe('growth', () => {
+  it('lists measurements newest first with a weight chart, and deletes with undo', async () => {
+    mockRows.growth = [
+      { id: 'g1', child_id: 'ada', measured_on: '2026-10-01', weight_g: 3400, length_mm: 500, head_mm: null },
+      { id: 'g2', child_id: 'ada', measured_on: '2026-11-30', weight_g: 4870, length_mm: null, head_mm: 380 },
+    ];
+    await show(<GrowthScreen />);
+    expect(screen.getByText('4.87 kg · Head 38 cm')).toBeTruthy();
+    expect(screen.getByText('3.4 kg · 50 cm')).toBeTruthy();
+    expect(screen.getByTestId('growth-chart')).toBeTruthy();
+    expect(screen.getByText('Percentile curves come later.')).toBeTruthy();
+    await fireEvent(screen.getByTestId('growth-open-g2'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'Delete' },
+    });
+    await act(async () => undefined);
+    expect(writes('UPDATE growth_measurements SET deleted_at')[0]?.params[1]).toBe('g2');
+  });
+
+  it('adds a measurement in kg and cm', async () => {
+    await show(<MeasurementEditorScreen />);
+    await fireEvent.changeText(screen.getByTestId('growth-weight'), '487');
+    await fireEvent.press(screen.getByTestId('growth-save'));
+    expect(screen.getByText('Check the weight: kilograms, e.g. 4.87.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('growth-weight'), '4,87');
+    await fireEvent.changeText(screen.getByTestId('growth-head'), '38');
+    await fireEvent.press(screen.getByTestId('growth-save'));
+    expect(writes('INSERT INTO growth_measurements')[0]?.params.slice(2, 7)).toEqual([
+      'ada',
+      '2026-12-01',
+      4870,
+      null,
+      380,
+    ]);
+  });
+});

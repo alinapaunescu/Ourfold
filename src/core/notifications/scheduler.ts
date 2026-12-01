@@ -19,6 +19,12 @@ export interface NotificationBackend {
   /** Schedules, replacing any pending notification with the same identifier. */
   schedule(notification: PlannedNotification): Promise<void>;
   cancel(identifier: string): Promise<void>;
+  /**
+   * How the OS will time what we schedule now (Android: 'exact' once the user allows exact alarms, else
+   * 'inexact'). Alarms keep the timing they were scheduled with, so when this changes every notification is
+   * scheduled again.
+   */
+  timingMode?(): Promise<string>;
 }
 
 export interface ReplanInput {
@@ -40,8 +46,8 @@ export interface NotificationScheduler {
   cancelAll(registry: ModuleRegistry): Promise<void>;
 }
 
-function fingerprint(n: PlannedNotification): string {
-  return [n.fireAt, n.channelId, n.title, n.body, n.url ?? ''].join('\u001f');
+function fingerprint(n: PlannedNotification, timing: string): string {
+  return [n.fireAt, n.channelId, n.title, n.body, n.url ?? '', timing].join('\u001f');
 }
 
 async function collect(input: ReplanInput): Promise<ModuleNotificationBatch[]> {
@@ -77,6 +83,7 @@ export function createNotificationScheduler(
       input.discreet,
       limit,
     );
+    const timing = backend.timingMode ? await backend.timingMode().catch(() => '') : '';
     const wanted = new Map(planned.map((n) => [n.identifier, n]));
     const pending = (await backend.listScheduled()).filter(
       (id) => moduleOfIdentifier(id, known) !== null,
@@ -94,7 +101,7 @@ export function createNotificationScheduler(
     let scheduled = 0;
     let unchanged = 0;
     for (const notification of planned) {
-      const print = fingerprint(notification);
+      const print = fingerprint(notification, timing);
       if (
         pendingSet.has(notification.identifier) &&
         lastScheduled.get(notification.identifier) === print
