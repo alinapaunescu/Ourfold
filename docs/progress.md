@@ -9,6 +9,104 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## Phase 7: Infant tracking module (2026-12-01)
+
+**Status:** 🟡 built and verified in tests; committed locally on `main` (`1919589`, not pushed). Waiting for your
+OK on three steps (new Android dev build, migration 0016, Sync Streams version 6) before the two-emulator check.
+`verify` green (**734 tests**, also under the 6 zones); `supabase test db` green (**195 assertions**, 35 new);
+`supabase db reset` (local) applies 0001–0016 and the seed cleanly.
+
+### Built (tasks 1–11, plus exact alarms)
+1. **Migration 0016** (`supabase/migrations/0016_infant.sql`): `care_events` and `growth_measurements`, family
+   scope, RLS, audit triggers (`created_by` = caller, `family_id` immutable, delete wins), no client hard delete,
+   the baby must be in the same family (composite FK). `logged_by` is stamped by the server. Only `breastfeed`,
+   `sleep` and `pump` may run (`ended_at` null); other types end when they start; never end before the start.
+   **Earliest stop wins:** a later stop of an already-stopped timer keeps the first stop *and its data*, whatever
+   the upload order. Undo of a stop (`ended_at` → null) is allowed, and an edit from History sets `edited_at`, so
+   moving an end later on purpose still works. Publication + `powersync_role`, `powersync/sync-config.yaml`
+   (`family` stream), `SYNCED_MODULE_TABLES`, `JSON_TEXT_COLUMNS` (`care_events.data`), seed (Robin: a night's
+   sleep, two feeds, a diaper, a measurement).
+2. **`logic/dataSchemas.ts`:** a zod schema per type (breastfeed side + per-side seconds + side switches; bottle ml
+   + breast milk/formula; diaper wet/dirty/both; medication name, dose, unit, the parent's own minimum interval;
+   temperature °C; sleep location; solids, pump, bath, note).
+3. **`logic/summaries.ts` (pure):** last feed, minutes since it, last side and the suggested next side, totals per
+   local day of the **viewer** (feeds, breastfeed minutes, bottle ml, sleep minutes, wet/dirty diapers), wake
+   window, each medication's next allowed time from the interval the parent entered.
+4. **Quick log** (Today's baby card and the Track tab): Feed left / Feed right (1 tap, starts a timer; the next side
+   is highlighted), Sleep / Woke up (1 tap), Diaper → Wet / Dirty / Wet + dirty (2 taps). Each gives a haptic and an
+   inline "… logged · Undo" line. Bottle, Medication and Temperature open a short form (prefilled with now).
+5. **Running timers:** "Running now" on Today (first while any timer runs, on both phones), elapsed time from
+   `started_at` (1 s tick only while visible), Stop from either phone, Switch side for feeds, and a **merge** prompt
+   when two timers of the same kind run for one baby (keeps the earliest).
+6. **History** (`/infant/history`, FlashList): grouped by local day, newest first; tap to edit, swipe left to delete
+   with Undo; a duplicate hint ("You and Alex both logged a Diaper at 10:00. Was it the same one?") with
+   "Keep both" / "Remove Alex's"; "Show older entries" loads 30 more days.
+7. **Charts** (`/infant/charts`, victory-native): feeds per day and sleep hours per day for the last 14 days.
+8. **Child switcher** (Zustand) when there's more than one baby, and **"Log for both"** (twins): one row per baby.
+9. **Growth** (`/infant/growth`): list (kg, cm), a weight line chart, add/edit/delete (swipe, Undo). No
+   percentiles ("Percentile curves come later").
+10. `infant.careEventLogged` is emitted for every new entry (event bus).
+11. **Requirement:** a child with a birth date; otherwise the module page says "Add your baby's birth date to start
+    tracking" with a link to that child (or "Add your baby").
+- **Exact alarms (your decision, ADR 008):** `SCHEDULE_EXACT_ALARM` declared, `USE_EXACT_ALARM` blocked (checked in
+  the generated manifest: `tools:node="remove"`). expo-notifications schedules exactly when Android allows it and
+  inexactly when not. Family tab → **Reminders on time** card (Android only): says whether reminders are on time and
+  opens "Alarms & reminders". When the state changes, every pending reminder is rescheduled.
+
+### Verified
+- `npm run verify` green: 734 tests (44 new in the module, 4 in notifications), also under the 6 time zones.
+  depcruise: no violations. Line coverage of `src/modules/infant/logic`: 99 % (branches 88 %).
+- **Acceptance (unit):** summaries fully tested, including a sleep across midnight (20:00 → 06:00 split 240/360 min),
+  the 2027 spring-forward and fall-back nights in Bucharest (9 h and 11 h of real sleep), New York's DST night, a
+  running sleep up to now, the viewer's zone vs the logging zone, and a property test (the days covering any sleep
+  add up to its length in 5 zones). Timer side seconds: examples + a property test.
+- **pgTAP** `070-infant-rls.sql` (35): member read/write, non-member read/insert/update refused, no hard delete,
+  shape checks, cross-family child refused, `logged_by` = caller (kept when the partner stops it), earliest stop
+  wins in both upload orders (with its data), an edit may move the end later, Undo clears the end, delete wins.
+
+### Deviations (ADR 009)
+- **`edited_at` column** on `care_events` (not in §6.4): marks deliberate edits, so "earliest stop wins" doesn't
+  block a later end set on purpose. Clearing `ended_at` (Undo) is allowed too.
+- **Two taps** are counted from Today/Track (Today is the home). From the "+" sheet a diaper is three taps ("+" →
+  "Feed, sleep, diaper" → Wet), because quick actions are links in the module contract.
+- **Undo on cards** is an inline line under the buttons, not the floating toast (inside a scrolling card a toast
+  would scroll away); History and Growth use the floating toast.
+- **victory-native pinned to 42.0.1:** 43 moved to Skia's renamed `react-native-skia` package; SDK 58 (and
+  tech_stack) use `@shopify/react-native-skia` 2.14. Two Skia copies would be wrong.
+- Feeds = breastfeeds and bottles (solids and pumping are logged but not counted as feeds). "Last feed" counts from
+  the feed's start. "Keep both" on a duplicate hint lasts for the session.
+- Jest: only `*.test.ts(x)` files are suites now (shared fixtures in `__tests__`); FlashList's `jestSetup.js` is
+  loaded; victory-native and Skia have host stand-ins.
+
+### Owner's steps (Android; iPhone paused)
+1. ⏸ **New Android development build** (new native code: Skia for charts, expo-haptics, and the exact-alarm
+   permission): `npx eas-cli build --profile development --platform android`. Same keystore. Install on both
+   emulators.
+2. ⏸ **Migration 0016** to `ourfold-dev`: `npx supabase db push --remote`.
+3. ⏸ **Sync Streams version 6:** two lines under `family` (identical to `powersync/sync-config.yaml`):
+   `SELECT * FROM care_events WHERE family_id IN my_families` and the same for `growth_measurements`.
+
+### Two-emulator checks (A = Pixel_10 emulator-5554 = Alina, B = Pixel_7_Pro emulator-5556 = Alex)
+1. Settings → Life stage & modules → Baby on (A). If the dev family's child (Lisa) has no birth date yet, the module
+   page links to her to add one. Then the Track tab becomes "Baby" and Today shows her card on both phones.
+2. **Quick log (A):** Diaper → Wet: haptic, "Diaper · Wet logged · Undo"; Undo removes it. Feed left starts a timer.
+3. **Acceptance, live timer:** A starts a feed → within ~5 s B's Today shows "Running now · Breastfeed · Lisa" with
+   the time counting → B taps Stop → A's card disappears and History on A shows the feed with B's stop time.
+4. **Acceptance, both stop offline:** A starts a sleep; both phones offline; A stops it, then ~1 min later B stops
+   it; both online → both phones show the sleep ending at A's (earlier) time; 0 rejected uploads.
+5. Merge: both offline, both start a sleep; online → "Two Sleep timers are running…" → Keep the earlier one.
+6. History (edit a bottle, swipe-delete + Undo, duplicate hint from two diapers within 3 min), Charts, Growth.
+7. Reminders on time (Family tab): Off → Allow in system settings → On; a calendar reminder 10 min ahead fires on
+   the minute.
+8. Dark mode and Android Back on the new screens.
+
+### Open questions
+- Medication reminders ("your interval has passed") as notifications? Not built: the summary shows the time only.
+- Temperature in °C only; °F display wanted?
+- Should "Keep both" on a duplicate hint be remembered across launches (a local table)?
+
+---
+
 ## Phase 6: Shared calendar module (2026-12-01)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-01. Committed locally on `main` (not pushed yet). All
