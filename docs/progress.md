@@ -11,9 +11,9 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 6: Shared calendar module (2026-12-01)
 
-**Status:** ✅ built, committed locally (not pushed), and checked on both emulators: all three acceptance checks
-pass on device. `verify` green (647 tests, also under the 6 zones), `supabase test db` green (160 assertions).
-Migration 0015 is on `ourfold-dev` and the Sync Streams are deployed (version 5). Waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-01. Committed locally on `main` (not pushed yet). All
+three acceptance checks pass on both emulators. `verify` green (647 tests, also under the 6 zones), `supabase test
+db` green (160 assertions). Migration 0015 is on `ourfold-dev` and the Sync Streams are deployed (version 5).
 
 ### Two-device results (2026-12-01, Claude via adb; A = Pixel_10 = Alina, B = Pixel_7_Pro = Alex, dev build c93fade1)
 - ✅ 1 Migration 0015 pushed (with your OK): remote history 0001–0015, `db diff` (public + private) empty.

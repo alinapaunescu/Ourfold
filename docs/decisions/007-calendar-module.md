@@ -1,6 +1,6 @@
 # 007: Shared calendar module (Phase 6)
 
-**Date:** 2026-12-01 · **Status:** proposed (waiting for the owner's Phase 6 approval)
+**Date:** 2026-12-01 · **Status:** accepted (Phase 6 approved by the owner on 2026-12-01)
 
 **Tables and server rules (migration 0015).** `calendar_events` and `calendar_event_overrides`, family scope, with
 RLS, the usual audit triggers (`created_by` is the caller, scope columns immutable, delete wins) and no client hard
