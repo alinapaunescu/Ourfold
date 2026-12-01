@@ -65,5 +65,15 @@ begin
   insert into public.list_items (family_id, list_id, text, sort_key, created_by) values
     (demo_family, '66666666-6666-4666-8666-666666666661', 'Nappies', 'a0', alex),
     (demo_family, '66666666-6666-4666-8666-666666666661', 'Milk', 'a1', alex);
+
+  -- Calendar (Phase 6): a weekly swimming lesson for Robin with Sam, and a family day out.
+  insert into public.calendar_events (id, family_id, title, dtstart_local, dtend_local, tzid, rrule,
+                                      attendee_user_ids, child_id, reminder_minutes, created_by)
+  values ('77777777-7777-4777-8777-777777777771', demo_family, 'Baby swimming',
+          to_char(current_date - 7, 'YYYY-MM-DD') || 'T10:00', to_char(current_date - 7, 'YYYY-MM-DD') || 'T10:45',
+          'Europe/Bucharest', 'FREQ=WEEKLY', jsonb_build_array(sam), demo_child, 30, alex);
+  insert into public.calendar_events (id, family_id, title, all_day, start_date, end_date, created_by)
+  values ('77777777-7777-4777-8777-777777777772', demo_family, 'Grandparents visit', true, current_date + 3,
+          current_date + 4, alex);
 end
 $$;
