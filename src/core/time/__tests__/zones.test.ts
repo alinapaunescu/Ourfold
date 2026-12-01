@@ -153,6 +153,24 @@ describe('local → instant (2027 DST transitions)', () => {
     expect(localToInstant(localDateTime(local), tz)).toBe(expected);
   });
 
+  // Kiritimati moved from UTC−10 to UTC+14 at local 1994-12-31T00:00: that whole day never happened there.
+  it.each([
+    ['1994-12-30T23:59', '1994-12-31T09:59:00.000Z', '1994-12-30T23:59'],
+    ['1994-12-31T00:00', '1994-12-31T10:00:00.000Z', '1995-01-01T00:00'],
+    ['1994-12-31T12:00', '1994-12-31T10:00:00.000Z', '1995-01-01T00:00'],
+    ['1994-12-31T23:59', '1994-12-31T10:00:00.000Z', '1995-01-01T00:00'],
+    ['1995-01-01T00:00', '1994-12-31T10:00:00.000Z', '1995-01-01T00:00'],
+  ])('Kiritimati’s skipped day: %s happens at %s and reads %s', (local, expected, reads) => {
+    const at = localToInstant(localDateTime(local), KIRITIMATI);
+    expect(at).toBe(expected);
+    expect(instantToLocal(at, KIRITIMATI).localDateTime).toBe(reads);
+  });
+
+  it('a skipped local day has no length', () => {
+    const skipped = localDayRange(calendarDate('1994-12-31'), KIRITIMATI);
+    expect(durationMinutes(skipped.start, skipped.end)).toBe(0);
+  });
+
   it('measures real elapsed time across a DST change', () => {
     const start = localToInstant(localDateTime('2027-03-14T00:00'), NY);
     const end = localToInstant(localDateTime('2027-03-14T06:00'), NY);
@@ -224,12 +242,17 @@ describe('properties (all test zones)', () => {
     );
   });
 
-  it('a local time only ever moves forward, by at most the DST shift', () => {
+  // The bound is the clock jump at the resolved instant, not a fixed hour: zones have skipped more than a DST
+  // hour (Kiritimati skipped all of 1994-12-31, a 24 h jump, which once failed a fixed "≤ 60 min" bound).
+  it('a local time only ever moves forward, onto a jump, by at most that jump', () => {
     fc.assert(
       fc.property(anyLocal, anyZone, (local, tz) => {
-        const shifted = instantToLocal(localToInstant(local, tz), tz).localDateTime;
+        const at = localToInstant(local, tz);
+        const shifted = instantToLocal(at, tz).localDateTime;
         const moved = diffMinutesLocal(local, shifted);
-        return moved >= 0 && moved <= 60;
+        const atMs = instantToMillis(at);
+        const jump = offsetMinutesAt(atMs, tz) - offsetMinutesAt(atMs - 60_000, tz);
+        return moved === 0 || (jump > 0 && moved > 0 && moved <= jump);
       }),
       { numRuns: 300 },
     );

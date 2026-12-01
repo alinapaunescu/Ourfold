@@ -59,6 +59,13 @@ threshold, and closes the row straight away. On device the toast is up within ~0
 works (list check, list delete, chore done), and a short swipe still does nothing. The Jest stand-in now forwards
 only `onSwipeableWillOpen`, so going back to `onSwipeableOpen` fails the tests.
 
+**Fixed: a flaky time-zone property test** (`src/core/time/__tests__/zones.test.ts`). A verify run failed once:
+fast-check picked 1994-12-31 in Pacific/Kiritimati, the day Kiribati skipped when it moved from UTC−10 to UTC+14.
+The code was right (a missing local time moves forward to the first valid minute, here 1995-01-01T00:00, up to
+24 h later), but the property assumed shifts of at most 60 minutes. It now bounds the shift by the actual clock
+jump at that instant, and fixed examples cover the skipped day (including that its `localDayRange` is 0 minutes
+long). It passes on the failing seed and over 20,000 runs.
+
 **Open issues found on device:**
 - **Quick-Log sheet doesn't open on A (Pixel_10)**, even after a fresh reload. "+" sets the store and `present()`
   runs, but the sheet never animates (no onAnimate/onChange). On B it opens normally. Phase 5 didn't change the
