@@ -9,6 +9,137 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## Phase 6: Shared calendar module (2026-12-01)
+
+**Status:** 🟡 built and committed locally (not pushed). `verify` green (647 tests, also under the 6 zones),
+`supabase test db` green (160 assertions). **Waiting on the owner** for the two server steps below (migration 0015
+on `ourfold-dev`, Sync Streams version 5); the two-device acceptance check runs after them. Then stop for approval.
+
+### Built (tasks 1–6)
+1. **Migration 0015** (`supabase/migrations/0015_calendar.sql`): `calendar_events` (incl. `source_module`, default
+   `calendar`, immutable) and `calendar_event_overrides`, family scope, RLS, audit triggers (created_by = caller,
+   scope columns immutable, delete wins), no client hard delete. Also:
+   - a timed event has `dtstart_local`/`dtend_local` + `tzid`; an all-day event has `start_date`/`end_date` only
+     (check constraint); end ≥ start; no DTSTART/TZID in an RRULE; valid zones;
+   - attendees (`attendee_user_ids`, jsonb array) must be family members when added; the linked child must be in
+     the same family (composite FK; `children` got a `(family_id, id)` unique key);
+   - one override row per occurrence (`unique (event_id, original_occurrence)`), id = uuidv5 computed on the
+     device, so both parents' upserts merge; an override can't point at another family's event;
+   - publication + `powersync_role` grants; `powersync/sync-config.yaml` streams both tables in `family`;
+     `SYNCED_MODULE_TABLES` and `JSON_TEXT_COLUMNS` (`attendee_user_ids`) updated; the drift and registry tests
+     cover them. The local seed has a weekly "Baby swimming" and an all-day "Grandparents visit".
+2. **Libraries:** `react-native-calendars` (month grid, multi-dot) and `@howljs/calendar-kit` (week/day
+   timeline) via `npx expo install`. Both are pure JS on gesture-handler + Reanimated: **no new dev build**
+   (checked on device, below). Views: **Month** (one dot per member colour, the picked day's items below),
+   **Week** / **Day** timelines (all-day bar, now line, tap an item to open it, tap an empty slot for a new event
+   at that half hour), **Agenda** (next 30 days). Filter chips: **Whose** (members; whole-family items always
+   stay) and **Show** (Events / Chores, one chip per module with a calendar source).
+3. **Event editor** (`/calendar/event/new`, `/calendar/event/<id>`): title, all day, start/end date + time in the
+   user's current zone (stored as `dtstart_local` + `tzid`), repeat (Never / Daily / Weekly on days / Monthly /
+   Yearly), who's going (members; nobody = whole family), child ("About"), place, notes, reminder (timed: at the
+   start, 10/30/60 min, 1 day before; all-day: 09:00 on the day, 18:00 the day before). A note shows when the
+   event was planned in another zone. Delete offers **Undo** on the calendar.
+4. **Recurring edits:** opened from one occurrence, the editor asks **This event** (an override row: only fields
+   that differ from the series are stored) or **All events** (the series; a date/time change made on a later
+   occurrence shifts the whole series; changing the timing or repeat rule clears single-event changes, with a
+   warning). Deleting "this event" cancels that occurrence. Saving writes only the fields changed since the form
+   opened.
+5. **Merged sources:** the calendar's own events are a calendar source like Household's chores; the Calendar tab
+   (moved from core into the module) shows them all. `CalendarItem` gained `memberIds` and `endDate`.
+6. **Today "Next up":** the next 3 events today/tomorrow that haven't ended; ranks 70 when one starts within the
+   hour, else 50, hidden when nothing's coming. **Reminders** go through the central scheduler (14 days ahead) on
+   the attendees' phones (everyone's when the event is for the whole family).
+
+### Verified
+- `npm run verify` green: **647 tests** (114 new), also under the 6 time zones. depcruise: no violations.
+- **Acceptance (unit):** the §8.6 tests pass through the module's adapter (`__tests__/occurrences.test.ts`):
+  weekly 09:00 across spring-forward and fall-back in New York and both 2027 changes in Sydney; 02:30 on the
+  spring-forward day → 03:00; monthly on the 31st skips short months; a cancelled occurrence; UNTIL and COUNT.
+  Editing one occurrence doesn't alter others (examples + a property test over cancel/change of any of 30
+  weeks). Bucharest 18:00 shows at 11:00 in New York (and the weekly series moves 11:00 → 12:00 → 11:00 in New
+  York during the two weeks the US and Romania are on different DST).
+- Line coverage of `src/modules/calendar/logic`: 98 % (branches 90 %).
+- `npx supabase test db`: **160 assertions** (33 new in `060-calendar-rls.sql`: member read/write, non-member
+  read/insert/update refused, no hard delete, shape checks, attendee must be a member, cross-family child or event
+  refused, scope columns immutable, delete wins, both parents' override upserts merge into one row, wrong-id
+  duplicate refused). `001-schema.sql` expects the two tables in the publication.
+
+### On-device check so far (2026-12-01, Claude via adb, Metro, dev build c93fade1)
+Read-only, because the hosted database doesn't have 0015 yet (a new event would sit in the upload queue).
+- ✅ Both emulators run the new bundle. Calendar tab (B): Month grid with Bins dots in Alex's colour on Sundays,
+  Whose (Alina, Alex) and Show (Events, Chores) chips, "Nothing planned this day." for Dec 1.
+- ✅ Week view (calendar-kit) renders on gesture-handler 3.3 / Reanimated 4.7: day bar, hours, now line, scrolled
+  to now. Found and fixed: all-day items weren't drawn until `useAllDayEvent` was turned on; Bins now sits in
+  the all-day bar.
+- ✅ New event editor opens with the next full hour (3:00 PM, device in Bucharest); the new Android time picker
+  opens on 3:00 PM (UTC-run picker, no zone shift). Nothing was saved.
+- Reanimated logs a dev-only warning from calendar-kit ("Dependencies should only be used on the web"). Harmless.
+
+### Deviations (ADR 007)
+- **`reminder_minutes` column** on `calendar_events` (the §6.3 table has no reminder field). Series-level only.
+- **Overrides** store only fields that differ from the series (null = same as the series); repeat, child,
+  reminder and all-day can't differ per occurrence. A moved occurrence keeps the series' zone.
+- **"This and following" deferred** (task 4). Today the choice is "This event" or "All events". Doing it right
+  means splitting the series (UNTIL on the old one, a new event from that occurrence, moving overrides): a later
+  phase, on request.
+- An "All events" edit that changes the timing or repeat rule clears the single-event changes (Google Calendar
+  does the same); the editor warns first.
+- **Core changes:** `CalendarItem.memberIds` / `endDate`; always-on modules get their route group in the app
+  stack; `getActiveDatabase()` in core/db so an async notification provider can read the local DB; time-picker
+  and formatting helpers in core/time; `src/ui/TimeField`. The placeholder core Calendar screen was removed (its
+  merge tests moved to the module).
+- Repeat-choice logic is duplicated from Household (modules can't share code, R11) with Yearly added. Could move
+  to core/time later.
+- Reminders refresh after your own edits and on every launch/foreground; a partner's edit reaches your
+  reminders the next time the app comes to the foreground.
+- Events from other modules (`source_module` ≠ calendar) are shown whatever that module's state; none exist yet.
+- No haptics on the timeline (calendar-kit would need `expo-haptics` in a new build).
+
+### Owner's steps and manual checks (Android; iPhone paused)
+1. ⏳ **Push migration 0015** to `ourfold-dev` (`npx supabase db push --remote`), with your OK. I can run it.
+2. ⏳ **Deploy Sync Streams version 5:** PowerSync dashboard → dev instance → Sync Streams → paste
+   `powersync/sync-config.yaml` (two new lines under `family`) → Validate → Deploy. I can do it in your Chrome if
+   you ask, as in Phase 5.
+3. No new build: dev build c93fade1. `npx expo start --dev-client`; A = Pixel_10 (emulator-5554), B = Pixel_7_Pro
+   (emulator-5556), same family.
+4. **New event (A):** Calendar → New event → "Swimming", Weekly, tick a weekday, 09:00–10:00, Who's going = B's
+   member, About = a child, Reminder 30 min → Save. It shows on A's month (B's colour dot) and on B within seconds.
+5. **Views:** Month → tap a day with the event → it's listed with its time. Week → the event block in B's colour,
+   Bins in the all-day bar; tap the block → editor. Tap an empty slot → New event at that half hour. Day: swipe
+   between days. Agenda: the next 30 days.
+6. **Filters:** Whose → A's member: B's swimming disappears, whole-family events stay. Show → Chores: only chores.
+7. **Acceptance, one occurrence (B):** open next week's Swimming → This event → title "Swimming (Grandma)", time
+   +1 h → Save. Only that week changes, on both phones; the weeks before and after are unchanged. Then open
+   another week → This event → Delete this event → that week is gone; Undo brings it back.
+8. **All events (A):** open a later week → All events → change the place → Save → every week shows it (and the
+   changed week keeps its own title).
+9. **Acceptance, time zones:** A in Europe/Bucharest makes "Call" today 18:00–18:30. On B set the zone to
+   America/New_York (Settings → System → Date & time → turn off automatic time zone → pick New York), then
+   force-stop and reopen the app →
+   "Call" shows at 11:00 AM (10:00 AM while only one side is on summer time). Its editor notes "Planned in
+   Europe/Bucharest". Set B back to Bucharest afterwards.
+10. **Reminder:** an event starting in ~12 minutes with "10 min before" → the notification arrives on the
+    attendee's phone (or both, for a whole-family event) and opens the event.
+11. **Today:** with an event later today, "Next up" shows it (above "Chores due today" when it starts within the
+    hour); tapping it opens the editor.
+12. **Offline:** both phones offline; both edit the same occurrence (This event, different fields) → online → one
+    override, both fields applied, Family header Synced, 0 rejected uploads.
+13. Android Back leaves the editor (first Back closes the keyboard); edge-to-edge; light and dark mode on Month,
+    Week, Agenda and the editor (the calendar libraries remount with the new theme).
+14. ⏸ iPhone: paused (Android-first).
+
+### Open questions
+- **"This and following"**: wanted in a later phase?
+- **Reminders for a partner's edits** refresh at the next foreground. Good enough, or should a change sync
+  trigger a re-plan straight away?
+- **Events of switched-off modules** (pregnancy appointments later): hide them while the module is off, or keep
+  them visible as real appointments?
+- Still open from Phase 5: haptics with the next build (would also enable timeline haptics), completion
+  retention, icon library, preset storage, SMTP, consent wording, `set_member_role`. Also: the Quick-Log sheet on
+  Pixel_10.
+
+---
+
 ## Phase 5: Household module, chores & lists (2026-11-29)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-01 and pushed to GitHub (`origin/main`). `verify` green,

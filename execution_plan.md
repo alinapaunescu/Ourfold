@@ -198,6 +198,8 @@ HomeBase/                        # project folder (app name is Ourfold; folder n
 > notification providers return `ModuleNotificationRequest[]` (`{ id, fireAt, title, body, url? }`).
 > Phase 5 (ADR 006): a Today widget ranks itself with either `priority(ctx)` or a React hook `usePriority(ctx)`
 > (for priorities that depend on the module's own data, e.g. overdue chores).
+> Phase 6 (ADR 007): `CalendarItem` also has `memberIds` (member filters, member-colour dots) and `endDate`
+> (multi-day all-day items); `calendar_events` has a series-level `reminder_minutes`.
 
 ```ts
 type ModuleId = 'calendar' | 'household' | 'infant' | 'development'
