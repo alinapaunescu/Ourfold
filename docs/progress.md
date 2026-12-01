@@ -163,10 +163,10 @@ release builds. The test events (Swimming, Call) stay in the dev family.
 14. ⏸ iPhone: paused (Android-first).
 
 ### Open questions
-- **Reminder timing on Android:** without exact alarms, Android gives a reminder scheduled hours ahead a window
-  of up to an hour (seen: 1 h for a 30-min reminder 2.5 h away; 40 s for one 2 min away). Fine for "1 day
-  before", late for "10 min before". Exact timing needs `SCHEDULE_EXACT_ALARM` (R37: your approval), or re-planning
-  shortly before each reminder. Which do you prefer?
+- ✅ **Reminder timing on Android — decided 2026-12-01:** the owner approved **`SCHEDULE_EXACT_ALARM`** (R37) so
+  reminders fire on time (inexact alarms gave a 1 h window for a reminder 2.5 h away). `USE_EXACT_ALARM` stays
+  banned. To be built with Phase 7's new dev build: declare the permission, schedule exactly when the user has
+  granted it, fall back to inexact alarms when they haven't, and offer a way to the system setting.
 - **"This and following"**: wanted in a later phase?
 - The week timeline once opened at 01:00 instead of scrolling to now (dark-mode remount); minor.
 - **Reminders for a partner's edits** refresh at the next foreground. Good enough, or should a change sync
