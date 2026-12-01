@@ -91,6 +91,8 @@ export function TimelineView({ days, items, initialDate, onVisibleDate, onOpen, 
         timeZone={timeZone}
         events={events}
         scrollToNow
+        // All-day items (chores, holidays) go in the bar under the day names (off by default in the kit).
+        useAllDayEvent
         useHaptic={false}
         allowDragToEdit={false}
         allowDragToCreate={false}
