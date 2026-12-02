@@ -1,7 +1,7 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
-  roots: ['<rootDir>/src'],
+  roots: ['<rootDir>/src', '<rootDir>/plugins'],
   // Only *.test.ts(x) files are suites, so __tests__ folders can hold shared fixtures.
   testMatch: ['**/*.test.[jt]s?(x)'],
   moduleNameMapper: {

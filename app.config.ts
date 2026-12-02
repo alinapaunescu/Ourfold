@@ -69,6 +69,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         imageWidth: 76,
       },
     ],
+    // Caps C++ compile jobs per CMake build when OURFOLD_NINJA_JOBS is set (EAS dev builds; see the file).
+    './plugins/withNativeBuildLimits',
   ],
   experiments: {
     typedRoutes: true,
