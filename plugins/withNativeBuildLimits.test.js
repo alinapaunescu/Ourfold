@@ -19,16 +19,29 @@ describe('parseJobs', () => {
 });
 
 describe('addNativeBuildLimits', () => {
-  const root = "buildscript {\n  repositories { google() }\n}\n\napply plugin: 'expo-root-project'\n";
+  const head = 'buildscript {\n  repositories { google() }\n}\n\napply plugin: "expo-root-project"\n';
+  const rnRoot = 'apply plugin: "com.facebook.react.rootproject"\n';
+  const root = head + rnRoot;
 
   it('adds one CMake job pool for every Android module', () => {
     const out = addNativeBuildLimits(root, 1);
-    expect(out.startsWith(root)).toBe(true);
     expect(out).toContain("'-DCMAKE_JOB_POOLS=ourfold_native=1'");
     expect(out).toContain("'-DCMAKE_JOB_POOL_COMPILE=ourfold_native'");
     expect(out).toContain("'-DCMAKE_JOB_POOL_LINK=ourfold_native'");
     expect(out).toContain("['com.android.library', 'com.android.application']");
     expect(out).toContain('finalizeDsl');
+  });
+
+  // React Native's root plugin configures :app as soon as it is applied; finalizeDsl after that fails on AGP 9.
+  it('goes before the React Native root plugin and keeps everything else', () => {
+    const out = addNativeBuildLimits(root, 1);
+    expect(out.startsWith(head)).toBe(true);
+    expect(out.endsWith(rnRoot)).toBe(true);
+    expect(out.indexOf('ourfold_native')).toBeLessThan(out.indexOf('com.facebook.react.rootproject'));
+  });
+
+  it('throws when the React Native root plugin line is missing', () => {
+    expect(() => addNativeBuildLimits(head, 1)).toThrow('com.facebook.react.rootproject');
   });
 
   it('is idempotent', () => {
