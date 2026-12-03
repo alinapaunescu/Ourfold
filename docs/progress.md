@@ -14,7 +14,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 **Status:** 🟢 all 8 two-emulator checks pass on dev build `74b2525e` (2026-12-03); waiting for your approval (R1).
 Committed locally on `main` (not pushed). The checks found a frozen-timer bug (the React Compiler memoized "now"),
 fixed with a test that reproduces it; jest now compiles with the React Compiler like the app does. `verify` green
-(**744 tests**, also under the 6 zones); `supabase test db` green (**195 assertions**, 35 new).
+(**746 tests**, also under the 6 zones); `supabase test db` green (**195 assertions**, 35 new).
 
 ### Built (tasks 1–11, plus exact alarms)
 1. **Migration 0016** (`supabase/migrations/0016_infant.sql`): `care_events` and `growth_measurements`, family
@@ -127,8 +127,22 @@ fixed with a test that reproduces it; jest now compiles with the React Compiler 
   least 1.
 
 **Seen, not changed:** in dev builds LogBox shows PowerSync "WebSocket" errors while offline (expected, dev only).
-`calendar/NextUpCard` also reads `clock.now()` during render, so the compiler may keep a stale "now" there until the
-card re-renders (a follow-up for the calendar module, not changed in Phase 7).
+
+**Follow-up, fixed after the checks:** `calendar/NextUpCard` read `clock.now()` and `clock.today()` during render.
+The compiled code cached both on `clock` for as long as Today stayed mounted. So an event that had ended stayed
+listed, the card never moved above chores when something was less than an hour away, and the today–tomorrow window
+did not move on at midnight. `useNow` moved to `@/core/modules` (calendar can't import infant, R11). The card now
+ticks every minute and works out "today" from that ticking time. Two new tests fail on the old card: one covers
+events that have ended and midnight, the other the ranking.
+
+**Still open (same pattern, at midnight only):** these render-time `clock.today()` reads are cached the same way, so
+a screen left open past midnight keeps yesterday's date:
+- household `DueTodayCard`, on Today;
+- calendar `AgendaView`;
+- household `ChoresPanel` and `ChoreEditorScreen`;
+- infant `ChartsScreen` and `MeasurementEditorScreen`;
+- core `ChildForm`.
+Not changed here.
 
 ### Two-emulator checks (A = Pixel_10 emulator-5554 = Alina, B = Pixel_7_Pro emulator-5556 = Alex)
 1. Settings → Life stage & modules → Baby on (A). If the dev family's child (Lisa) has no birth date yet, the module

@@ -5,18 +5,28 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useModuleContext, type ModuleContext } from '@/core/modules';
-import { addDays, formatWallTime, instantToLocal, type Instant, type TimeZoneId } from '@/core/time';
+import { MINUTE_MS, useModuleContext, useNow, type ModuleContext } from '@/core/modules';
+import {
+  addDays,
+  formatWallTime,
+  instantToLocal,
+  localDateOf,
+  type Instant,
+  type TimeZoneId,
+} from '@/core/time';
 import { Button, Card, Text, minTouchTarget, spacing } from '@/ui';
 
 import { eventHref, nextUp, nextUpPriority } from '../logic/display';
 import type { Occurrence } from '../logic/occurrences';
 import { useOccurrences } from '../repo';
 
-function useNextUp(ctx: Pick<ModuleContext, 'clock' | 'timeZone'>) {
-  const today = ctx.clock.today(ctx.timeZone);
+// Today stays mounted for hours, so "now" ticks every minute: what has ended drops off, the card ranks itself higher
+// when something starts within the hour, and the window moves on at midnight. A `clock.now()` read in render would
+// not: the React Compiler memoizes it on `clock` alone.
+function useNextUp(ctx: Pick<ModuleContext, 'timeZone'>) {
+  const now = useNow(MINUTE_MS);
+  const today = localDateOf(now, ctx.timeZone);
   const { occurrences, isLoading } = useOccurrences({ from: today, to: addDays(today, 1), tz: ctx.timeZone });
-  const now = ctx.clock.now();
   const upcoming = useMemo(() => nextUp(occurrences, now, ctx.timeZone), [occurrences, now, ctx.timeZone]);
   return { upcoming, now, isLoading };
 }

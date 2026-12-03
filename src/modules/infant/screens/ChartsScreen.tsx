@@ -2,7 +2,7 @@
 // selected baby, in the viewer's zone. Kept simple: two bar charts, the numbers read out for screen readers.
 import { useMemo } from 'react';
 
-import { useModuleContext } from '@/core/modules';
+import { MINUTE_MS, useModuleContext, useNow } from '@/core/modules';
 import { addDays, datePartsOf, formatCalendarDate } from '@/core/time';
 import { BarChart, Card, Screen, Text } from '@/ui';
 
@@ -10,7 +10,6 @@ import { ChildSwitcher } from '../components/ChildSwitcher';
 import { useRecentSince } from '../components/useBabyData';
 import { useCareText } from '../components/useCareText';
 import { useInfantChildren } from '../components/useInfantChildren';
-import { MINUTE_MS, useNow } from '../components/useNow';
 import { dailyTotals } from '../logic/summaries';
 import { useCareEvents } from '../repo';
 

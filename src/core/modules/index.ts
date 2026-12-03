@@ -17,6 +17,7 @@ export {
   type ModuleState,
   type ModuleStatus,
 } from './enablement';
+export { MINUTE_MS, SECOND_MS, useNow } from './useNow';
 export {
   PRESET_IDS,
   PRESET_MODULES,

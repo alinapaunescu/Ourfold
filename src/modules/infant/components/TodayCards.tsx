@@ -4,7 +4,7 @@
 import { useRouter, type Href } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
-import { useModuleContext, type ModuleContext } from '@/core/modules';
+import { MINUTE_MS, SECOND_MS, useModuleContext, useNow, type ModuleContext } from '@/core/modules';
 import { Button, Card, Text } from '@/ui';
 
 import { ChildSwitcher } from './ChildSwitcher';
@@ -13,7 +13,6 @@ import { RunningTimers } from './RunningTimers';
 import { SummaryLines } from './SummaryLines';
 import { useBabyData } from './useBabyData';
 import { eligibleChildren, useInfantChildren } from './useInfantChildren';
-import { MINUTE_MS, SECOND_MS, useNow } from './useNow';
 import { useUndoBar } from './UndoBar';
 import { useRunningTimers } from '../repo';
 

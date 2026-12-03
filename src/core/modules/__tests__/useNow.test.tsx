@@ -1,4 +1,4 @@
-// useNow drives every live display (running timers, "last feed … ago"). Jest compiles with the React Compiler
+// useNow drives every live display (running timers, "last feed … ago", the calendar's "Next up"). Jest compiles with the React Compiler
 // like Metro does (jest.config.js), because the compiler once memoized `clock.now()` here so timers froze at 0:00
 // on the phones while plain-React tests still passed.
 import { act, renderHook } from '@testing-library/react-native';
@@ -8,8 +8,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { ModulesContext, type ModulesValue } from '@/core/modules/context';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
-import { SECOND_MS, useNow } from '../components/useNow';
-import { infantManifest } from '../manifest';
+import { SECOND_MS, useNow } from '../useNow';
 
 let mockFocused = true;
 jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
@@ -17,17 +16,17 @@ jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
 const clock = new FixedClock(instant('2026-12-01T10:00:00Z'));
 
 const value: ModulesValue = {
-  registry: [infantManifest],
+  registry: [],
   states: [],
-  enabled: new Set(['infant']),
-  enabledManifests: [infantManifest],
+  enabled: new Set(),
+  enabledManifests: [],
   ctx: {
     userId: 'alina',
     familyId: 'fam',
     children: [],
     clock,
     timeZone: timeZoneId('Europe/Bucharest'),
-    enabledModules: new Set(['infant']),
+    enabledModules: new Set(),
   },
   isLoading: false,
   writes: { setEnabled: jest.fn(), setHiddenForMe: jest.fn(), applyChanges: jest.fn() },

@@ -4,11 +4,12 @@
 // grid (react-native-calendars) and the other components are the real ones.
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ModulesContext, type ModulesValue } from '@/core/modules/context';
-import type { ModuleManifest } from '@/core/modules';
+import { MINUTE_MS, type ModuleManifest } from '@/core/modules';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { useCalendarStore } from '../components/calendarStore';
@@ -60,6 +61,7 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  useIsFocused: () => true,
 }));
 
 const mockReplan = jest.fn();
@@ -427,6 +429,58 @@ describe('Next up', () => {
   it('hides itself with nothing coming', async () => {
     const { result } = await renderHook(() => useNextUpPriority(ctxValue.ctx), { wrapper: Wrapper });
     expect(result.current).toBeNull();
+  });
+
+  // Today stays mounted for hours. The React Compiler memoizes a `clock.now()` read in render on `clock` alone, so
+  // "now" has to come from useNow's ticking state (jest compiles with the compiler, like Metro).
+  describe('as time passes', () => {
+    const appStateDescriptor = Object.getOwnPropertyDescriptor(AppState, 'currentState');
+    const tick = async () => {
+      await act(async () => {
+        jest.advanceTimersByTime(MINUTE_MS);
+      });
+    };
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      // In the app, JS runs while the app is in the foreground (React Native's jest mock has no state here).
+      Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true, writable: true });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      if (appStateDescriptor) Object.defineProperty(AppState, 'currentState', appStateDescriptor);
+      clock.set('2027-03-17T13:30:00Z');
+    });
+
+    it('drops what has ended and moves to the next day at midnight', async () => {
+      mockRows.events = [
+        eventRow('dentist', 'Dentist', { dtstart_local: '2027-03-17T10:00', dtend_local: '2027-03-17T11:00' }),
+        eventRow('swim', 'Swim', { dtstart_local: '2027-03-19T09:00', dtend_local: '2027-03-19T10:00' }),
+      ];
+      await show(<NextUpCard />);
+      expect(screen.getByText('Dentist')).toBeTruthy();
+      expect(screen.queryByText('Swim')).toBeNull(); // the day after tomorrow
+
+      clock.set('2027-03-17T15:05:00Z'); // 11:05 in New York: the dentist is over
+      await tick();
+      expect(screen.queryByText('Dentist')).toBeNull();
+
+      clock.set('2027-03-18T04:30:00Z'); // 00:30 on Thursday: Friday's swim is now tomorrow
+      await tick();
+      expect(screen.getByText('Swim')).toBeTruthy();
+      expect(screen.getByText(/^Tomorrow at 9:00/)).toBeTruthy();
+    });
+
+    it('ranks itself higher once something starts within the hour', async () => {
+      mockRows.events = [eventRow('swim', 'Swim')]; // 11:00 to 12:00 today
+      const { result } = await renderHook(() => useNextUpPriority(ctxValue.ctx), { wrapper: Wrapper });
+      expect(result.current).toBe(50); // 90 minutes away
+
+      clock.set('2027-03-17T14:15:00Z'); // 10:15
+      await tick();
+      expect(result.current).toBe(70);
+    });
   });
 });
 

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useMembers } from '@/core/family/repo';
-import { useModuleContext } from '@/core/modules';
+import { MINUTE_MS, useModuleContext, useNow } from '@/core/modules';
 import { formatCalendarDateLong, type CalendarDate } from '@/core/time';
 import {
   Banner,
@@ -25,7 +25,6 @@ import { ChildSwitcher } from '../components/ChildSwitcher';
 import { useRecentSince } from '../components/useBabyData';
 import { useCareText } from '../components/useCareText';
 import { useInfantChildren } from '../components/useInfantChildren';
-import { MINUTE_MS, useNow } from '../components/useNow';
 import { useUndoToast } from '../components/useUndoToast';
 import { findDuplicates, groupByDay, type DuplicatePair } from '../logic/history';
 import type { CareEvent } from '../logic/timers';
