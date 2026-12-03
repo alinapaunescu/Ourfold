@@ -12,6 +12,8 @@ const CHART_HEIGHT = 180;
 const LABEL_SIZE = 11;
 const BAR_RADIUS = 4;
 const POINT_RADIUS = 4;
+/** The lowest top of a bar chart's axis, so near-zero data still gets a 0-based axis. */
+const MIN_BAR_TOP = 1;
 
 function useChartFont() {
   return useMemo(
@@ -60,6 +62,8 @@ export function BarChart({
   const { colors } = useTheme();
   const font = useChartFont();
   const rows = useRows(data);
+  // Bars start at 0. With only a floor, near-zero data (2 min of sleep = 0.03 h) gets an axis from -0.5.
+  const top = Math.max(MIN_BAR_TOP, ...data.map((datum) => datum.value));
   return (
     <View
       accessible
@@ -72,7 +76,7 @@ export function BarChart({
         data={rows}
         xKey="x"
         yKeys={['y']}
-        domain={{ y: [0] }}
+        domain={{ y: [0, top] }}
         domainPadding={{ left: spacing.lg, right: spacing.lg, top: spacing.lg }}
         xAxis={{
           font,

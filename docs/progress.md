@@ -11,10 +11,10 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## Phase 7: Infant tracking module (2026-12-01)
 
-**Status:** 🟡 built and verified in tests; committed locally on `main` (`1919589`, not pushed). Waiting for your
-OK on three steps (new Android dev build, migration 0016, Sync Streams version 6) before the two-emulator check.
-`verify` green (**734 tests**, also under the 6 zones); `supabase test db` green (**195 assertions**, 35 new);
-`supabase db reset` (local) applies 0001–0016 and the seed cleanly.
+**Status:** 🟢 all 8 two-emulator checks pass on dev build `74b2525e` (2026-12-03); waiting for your approval (R1).
+Committed locally on `main` (not pushed). The checks found a frozen-timer bug (the React Compiler memoized "now"),
+fixed with a test that reproduces it; jest now compiles with the React Compiler like the app does. `verify` green
+(**744 tests**, also under the 6 zones); `supabase test db` green (**195 assertions**, 35 new).
 
 ### Built (tasks 1–11, plus exact alarms)
 1. **Migration 0016** (`supabase/migrations/0016_infant.sql`): `care_events` and `growth_measurements`, family
@@ -78,13 +78,57 @@ OK on three steps (new Android dev build, migration 0016, Sync Streams version 6
 - Jest: only `*.test.ts(x)` files are suites now (shared fixtures in `__tests__`); FlashList's `jestSetup.js` is
   loaded; victory-native and Skia have host stand-ins.
 
+- **EAS dev builds ran out of memory** (builds `13bbb56c`, `0aeaa981`, `72f217b9`: "Gradle build daemon
+  disappeared" in the C++ phase). A local copy of the builder (Ubuntu 26.04 in WSL, 4 CPUs, 15.62 GiB, no swap)
+  showed why: Gradle ~4.4 GB + three Kotlin compiler JVMs ~4.5 GB + ninja running nproc + 2 clang++ jobs per CMake
+  task at ~2 GB each, over 16.7 GB before Skia even compiled. Fix, dev profile only: `eas.json` builds
+  `arm64-v8a,x86_64`, runs `--max-workers=2` and sets `OURFOLD_NINJA_JOBS=1`, which `plugins/withNativeBuildLimits.js`
+  turns into a CMake job pool of 1 for every Android module (placed before React Native's root plugin, which
+  configures `:app` at once; AGP 9 refuses `finalizeDsl` after that). Locally: 20 min, ~8.9 GB, no memory
+  pressure. Preview and production builds are unchanged (they may need the same once they build native code).
+- **React Compiler in jest:** `jest.config.js` passes `supportsReactCompiler` to babel-preset-expo, so tests run
+  the compiled components the phones run (one Today test changed its fake priority hook into a real store-backed
+  hook; a mutable variable read in render is not a hook).
+
 ### Owner's steps (Android; iPhone paused)
-1. ⏸ **New Android development build** (new native code: Skia for charts, expo-haptics, and the exact-alarm
-   permission): `npx eas-cli build --profile development --platform android`. Same keystore. Install on both
-   emulators.
-2. ⏸ **Migration 0016** to `ourfold-dev`: `npx supabase db push --remote`.
-3. ⏸ **Sync Streams version 6:** two lines under `family` (identical to `powersync/sync-config.yaml`):
-   `SELECT * FROM care_events WHERE family_id IN my_families` and the same for `growth_measurements`.
+1. ✅ **New Android development build** `74b2525e` (commit `e9e8ed8`, after three out-of-memory failures; see
+   Deviations). Installed on both emulators on 2026-12-03.
+2. ✅ **Migration 0016** pushed to `ourfold-dev` (with your OK).
+3. ✅ **Sync Streams version 6 (74bb)** deployed: the `care_events` and `growth_measurements` lines under `family`.
+
+### Two-emulator results (2026-12-03, Claude via adb; A = Pixel_10 = Alina, B = Pixel_7_Pro = Alex, build 74b2525e)
+- ✅ 1 Baby on (A) → the Baby tab and Lisa's card appear on both phones (Lisa already has a birth date).
+- ✅ 2 Diaper → Wet: "Diaper · Wet logged · Undo", a 193 ms vibration from the app (`dumpsys vibrator_manager`);
+  Undo removed it on both phones (it must be tapped within the 5 s the line stays). Feed left starts a timer.
+- ✅ 3 **Acceptance, live timer:** A starts a feed → B shows "Running now · Breastfeed · Lisa" counting, **2.0 s**
+  later (timed screenshots) → B taps Stop → A's card is gone within **3.0 s**; History on A: Started 5:22 PM,
+  Ended 5:23 PM (B's stop).
+- ✅ 4 **Acceptance, both stop offline:** A starts a sleep (17:24:45); both in airplane mode; A stops (17:25:11),
+  B stops 64 s later (17:26:15); both online → both show it ending at **5:25 PM** (A's); Developer tools on both:
+  **0 rejected uploads**, 0 pending, no upload error.
+- ✅ 5 Merge: both offline, A then B start a sleep; online → "Two Sleep timers are running for Lisa…" → Keep the
+  earlier one → both phones show A's sleep only (B within 6–28 s, its first sync after reconnecting).
+- ✅ 6 History: bottle 90 → 120 ml (on both), swipe-delete + Undo (row gone, then back), duplicate hint ("You and
+  Alex both logged a Diaper at 5:35 PM…") → Remove Alex's → one diaper on both. Charts (Skia) draw. Growth: two
+  measurements, the weight line and "Percentile curves come later." (also on B).
+- ✅ 7 Reminders on time: Off → Allow in system settings → `SCHEDULE_EXACT_ALARM: allow` → "On". A calendar event at
+  18:00 with "10 min before": exact alarm (`window=0 exactAllowReason=permission`), notification posted at
+  **17:50:00.179**.
+- ✅ 8 Dark mode (B): Baby tab, History, Charts, Growth readable; Android Back returns from each to the Baby tab.
+
+**Fixed during the checks** (committed with these results; the phones ran the fixed JS for checks 3–8):
+- **Timers froze** (A at 0:00, B at 0:03) and "No feed logged yet" showed during a feed: the React Compiler memoized
+  `clock.now()` in `useNow` on `clock` alone, so the 1 s tick re-rendered nothing new. `useNow` now keeps "now" in
+  state, set from the interval and when the screen or app becomes visible. `useNow.test.tsx` failed on the old code
+  under the compiler and passes now.
+- Today's baby card ticked once a minute, so for up to a minute it ignored a feed the partner had just started
+  ("Last feed 11 min ago", the wrong next side). It now ticks every second while a timer runs, like the Track panel.
+- Bar charts with near-zero data (2 min of sleep) got an axis from −0.5; the axis now starts at 0 with a top of at
+  least 1.
+
+**Seen, not changed:** in dev builds LogBox shows PowerSync "WebSocket" errors while offline (expected, dev only).
+`calendar/NextUpCard` also reads `clock.now()` during render, so the compiler may keep a stale "now" there until the
+card re-renders (a follow-up for the calendar module, not changed in Phase 7).
 
 ### Two-emulator checks (A = Pixel_10 emulator-5554 = Alina, B = Pixel_7_Pro emulator-5556 = Alex)
 1. Settings → Life stage & modules → Baby on (A). If the dev family's child (Lisa) has no birth date yet, the module

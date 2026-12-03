@@ -1,8 +1,11 @@
 // "Now" for live displays (Phase 7 pitfall): timers derive elapsed time from started_at and this clock, never by
 // counting in state. It ticks only while the screen is focused and the app is in the foreground, and is read
 // afresh when either comes back.
+//
+// The clock's value lives in state, set from the timers. Reading `clock.now()` in render (or in a useMemo keyed on
+// a tick) doesn't work: the React Compiler memoizes the call on `clock` alone, which froze timers at 0:00.
 import { useIsFocused } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useModuleContext } from '@/core/modules';
@@ -15,7 +18,7 @@ export function useNow(intervalMs: number): Instant {
   const { clock } = useModuleContext();
   const focused = useIsFocused();
   const [active, setActive] = useState(AppState.currentState === 'active');
-  const [tick, setTick] = useState(0);
+  const [now, setNow] = useState(() => clock.now());
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) =>
@@ -26,15 +29,15 @@ export function useNow(intervalMs: number): Instant {
 
   useEffect(() => {
     if (!focused || !active) return;
-    const timer = setInterval(() => setTick((n) => n + 1), intervalMs);
-    return () => clearInterval(timer);
-  }, [focused, active, intervalMs]);
+    const read = () => setNow(clock.now());
+    // Right away when the screen or the app becomes visible, then on every tick.
+    const first = setTimeout(read, 0);
+    const timer = setInterval(read, intervalMs);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [clock, focused, active, intervalMs]);
 
-  // Read again on every tick and whenever the screen or the app becomes visible.
-  return useMemo(() => {
-    void tick;
-    void focused;
-    void active;
-    return clock.now();
-  }, [clock, tick, focused, active]);
+  return now;
 }

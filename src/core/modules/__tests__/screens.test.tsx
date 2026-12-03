@@ -1,6 +1,7 @@
 // Smoke tests (R29) for the Phase 4 shell: each screen renders and its primary action calls the (mocked) repo.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
+import { create } from 'zustand';
 
 import { i18n } from '@/core/i18n';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
@@ -130,27 +131,18 @@ describe('Today', () => {
   });
 
   it('ranks a widget with a priority hook live, from what the hook returns', async () => {
-    let mockPriority: number | null = 10;
+    // A real hook over a store, like a module's query-backed hook: a change re-renders Today.
+    const usePriorityStore = create<{ priority: number | null }>(() => ({ priority: 10 }));
     const widgets = [
       { id: 'plain', Component: label('plain card'), priority: () => 50 },
-      { id: 'hook', Component: label('hook card'), usePriority: () => mockPriority },
+      { id: 'hook', Component: label('hook card'), usePriority: () => usePriorityStore((s) => s.priority) },
     ];
     const v = value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')]);
-    const view = await renderWith(v, <TodayScreen />);
+    await renderWith(v, <TodayScreen />);
     expect(screen.getAllByText(/card/).map((n) => n.props.children)).toEqual(['plain card', 'hook card']);
-    mockPriority = 90;
-    await view.rerender(
-      <ModulesContext.Provider value={v}>
-        <TodayScreen />
-      </ModulesContext.Provider>,
-    );
+    await act(async () => usePriorityStore.setState({ priority: 90 }));
     expect(screen.getAllByText(/card/).map((n) => n.props.children)).toEqual(['hook card', 'plain card']);
-    mockPriority = null;
-    await view.rerender(
-      <ModulesContext.Provider value={v}>
-        <TodayScreen />
-      </ModulesContext.Provider>,
-    );
+    await act(async () => usePriorityStore.setState({ priority: null }));
     expect(screen.queryByText('hook card')).toBeNull();
   });
 

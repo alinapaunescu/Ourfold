@@ -51,7 +51,9 @@ export function BabyCard() {
   const { timeZone } = useModuleContext();
   const { selected } = useInfantChildren();
   const { events, running } = useBabyData(selected?.id ?? null);
-  const now = useNow(MINUTE_MS);
+  // Like the Track panel: every second while a timer runs, so a feed the partner just started counts at once
+  // ("Feeding now", the next side) instead of up to a minute later.
+  const now = useNow(running.length > 0 ? SECOND_MS : MINUTE_MS);
   const undo = useUndoBar();
   if (selected === null) return null;
   return (

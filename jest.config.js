@@ -1,6 +1,20 @@
+const { resolveBabelOptions } = require('jest-expo/src/resolveBabelOptions');
+
+// jest-expo's Babel options, plus the React Compiler that Metro runs in the app (app.config.ts →
+// experiments.reactCompiler). Without it tests run code the phones never see: the compiler once froze
+// infant timers at 0:00 while every test passed.
+const babelOptions = resolveBabelOptions(process.cwd());
+const babelJest = require.resolve('babel-jest', { paths: [require.resolve('jest-expo')] });
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  transform: {
+    '\\.[jt]sx?$': [
+      babelJest,
+      { ...babelOptions, caller: { ...babelOptions.caller, supportsReactCompiler: true } },
+    ],
+  },
   roots: ['<rootDir>/src', '<rootDir>/plugins'],
   // Only *.test.ts(x) files are suites, so __tests__ folders can hold shared fixtures.
   testMatch: ['**/*.test.[jt]s?(x)'],
