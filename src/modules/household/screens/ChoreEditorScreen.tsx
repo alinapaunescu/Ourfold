@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { useModuleContext } from '@/core/modules';
+import { useToday } from '@/core/modules';
 import type { CalendarDate } from '@/core/time';
 import {
   Button,
@@ -179,8 +179,7 @@ export default function ChoreEditorScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { clock, timeZone } = useModuleContext();
-  const today = clock.today(timeZone);
+  const today = useToday();
   const { chore, isLoading } = useChore(id ?? '');
 
   if (id !== undefined && chore === null) {

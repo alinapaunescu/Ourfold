@@ -4,7 +4,7 @@ import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useModuleContext, type ModuleContext } from '@/core/modules';
+import { useToday, type ModuleContext } from '@/core/modules';
 import { Button, Card, Text, spacing } from '@/ui';
 
 import { dueTodayPriority, summarize } from '../logic/occurrences';
@@ -15,15 +15,14 @@ const SHOWN = 4;
 
 /** The widget's `usePriority` (a hook: it reads the module's own data). */
 export function useDueTodayPriority(ctx: ModuleContext): number | null {
-  const plan = useChoresForDate(ctx.clock.today(ctx.timeZone));
+  const plan = useChoresForDate(useToday(ctx.timeZone));
   return plan.isLoading ? null : dueTodayPriority(summarize(plan));
 }
 
 export function DueTodayCard() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { clock, timeZone } = useModuleContext();
-  const plan = useChoresForDate(clock.today(timeZone));
+  const plan = useChoresForDate(useToday());
   const writes = useHouseholdWrites();
   const summary = summarize(plan);
   const entries = [...plan.overdue, ...plan.today].slice(0, SHOWN);

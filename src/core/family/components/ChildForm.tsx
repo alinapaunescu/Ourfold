@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { addDays, systemClock, type CalendarDate, type TimeZoneId } from '@/core/time';
+import { useTodayOn } from '@/core/modules';
+import { addDays, systemClock, type TimeZoneId } from '@/core/time';
 import { Banner, Button, DateField, TextField } from '@/ui';
 
 import type { ChildInput } from '../repo';
@@ -23,7 +24,8 @@ export function validateChild(input: ChildInput): 'name' | 'date' | null {
 
 export function ChildForm({ initial, zone, submitLabel, onSubmit }: ChildFormProps) {
   const { t } = useTranslation();
-  const today: CalendarDate = systemClock.today(zone);
+  // Ticks, so a form left open past midnight doesn't keep yesterday's limits.
+  const today = useTodayOn(systemClock, zone);
   const [name, setName] = useState(initial.name);
   const [dueDate, setDueDate] = useState(initial.dueDate);
   const [birthDate, setBirthDate] = useState(initial.birthDate);

@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { useModuleContext } from '@/core/modules';
+import { useToday } from '@/core/modules';
 import type { CalendarDate } from '@/core/time';
 import {
   Banner,
@@ -35,10 +35,9 @@ function MeasurementForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
-  const { clock, timeZone } = useModuleContext();
   const writes = useInfantWrites();
   const { selected } = useInfantChildren();
-  const today = clock.today(timeZone);
+  const today = useToday();
   const [date, setDate] = useState<CalendarDate>(measurement?.measuredOn ?? today);
   const [weight, setWeight] = useState(formatKg(measurement?.weightG ?? null));
   const [length, setLength] = useState(formatCm(measurement?.lengthMm ?? null));

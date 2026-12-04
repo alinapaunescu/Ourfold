@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { useModuleContext, type CalendarItem } from '@/core/modules';
+import { useModuleContext, useToday, type CalendarItem } from '@/core/modules';
 import { formatCalendarDateLong, type CalendarDate } from '@/core/time';
 import { Card, EmptyState, Text } from '@/ui';
 
@@ -16,8 +16,8 @@ export interface AgendaViewProps {
 
 export function AgendaView({ items, range }: AgendaViewProps) {
   const { t } = useTranslation();
-  const { timeZone, clock } = useModuleContext();
-  const today = clock.today(timeZone);
+  const { timeZone } = useModuleContext();
+  const today = useToday();
   const days = useMemo(
     () => [...itemsByDay(items, range.from, range.to, timeZone).entries()],
     [items, range.from, range.to, timeZone],

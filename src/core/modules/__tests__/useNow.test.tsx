@@ -8,7 +8,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { ModulesContext, type ModulesValue } from '@/core/modules/context';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
-import { SECOND_MS, useNow } from '../useNow';
+import { MINUTE_MS, SECOND_MS, useNow, useToday } from '../useNow';
 
 let mockFocused = true;
 jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
@@ -89,5 +89,43 @@ describe('useNow', () => {
     await act(async () => appStateListener?.('active'));
     await advance(0);
     expect(result.current).toBe(instant('2026-12-01T10:10:00Z'));
+  });
+});
+
+describe('useToday', () => {
+  it('moves on at midnight, and re-renders only when the date changes', async () => {
+    clock.set('2026-12-01T21:58:00Z'); // 23:58 in Bucharest
+    let renders = 0;
+    const { result } = await renderHook(
+      () => {
+        renders += 1;
+        return useToday();
+      },
+      { wrapper: Wrapper },
+    );
+    await advance(0);
+    expect(result.current).toBe('2026-12-01');
+    const before = renders;
+
+    clock.set('2026-12-01T21:59:00Z');
+    await advance(MINUTE_MS);
+    expect(result.current).toBe('2026-12-01');
+    expect(renders).toBe(before);
+
+    clock.set('2026-12-01T22:00:00Z'); // midnight
+    await advance(MINUTE_MS);
+    expect(result.current).toBe('2026-12-02');
+  });
+
+  it('follows the zone it is given', async () => {
+    clock.set('2026-12-01T23:00:00Z'); // 1:00 on 2 December in Bucharest, still 1 December in New York
+    const { result, rerender } = await renderHook(
+      ({ zone }: { zone: ReturnType<typeof timeZoneId> | undefined }) => useToday(zone),
+      { wrapper: Wrapper, initialProps: { zone: undefined } },
+    );
+    expect(result.current).toBe('2026-12-02');
+    await rerender({ zone: timeZoneId('America/New_York') });
+    await advance(0);
+    expect(result.current).toBe('2026-12-01');
   });
 });

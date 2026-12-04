@@ -2,10 +2,12 @@
 // (query results by table, recorded writes) and the router. The repo, logic and components are the real ones.
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { events } from '@/core/events';
+import { MINUTE_MS } from '@/core/modules';
 import { ModulesContext, type ModulesValue } from '@/core/modules/context';
 import { calendarDate, FixedClock, instant, timeZoneId } from '@/core/time';
 
@@ -68,6 +70,7 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  useIsFocused: () => true,
 }));
 
 // --- fixtures ---------------------------------------------------------------------------------------------
@@ -442,6 +445,31 @@ describe('contributions', () => {
   it('Today card hides when nothing is due', async () => {
     const { result } = await renderHook(() => useDueTodayPriority(ctxValue.ctx), { wrapper: Wrapper });
     expect(result.current).toBeNull();
+  });
+
+  // Today stays mounted overnight. The React Compiler memoizes a `clock.today()` read in render on `clock` alone, so
+  // the date has to come from useToday's ticking state (jest compiles with the compiler, like Metro).
+  it('Today card moves on to the new day at midnight', async () => {
+    const appStateDescriptor = Object.getOwnPropertyDescriptor(AppState, 'currentState');
+    jest.useFakeTimers();
+    // In the app, JS runs while the app is in the foreground (React Native's jest mock has no state here).
+    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true, writable: true });
+    try {
+      mockRows.chores = [choreRow('shelf', 'Fix shelf', { due_date: '2027-03-18' })]; // due tomorrow
+      await show(<DueTodayCard />);
+      expect(screen.queryByText('Fix shelf')).toBeNull();
+
+      clock.set('2027-03-17T22:30:00Z'); // 00:30 on Thursday 18 March in Bucharest
+      await act(async () => {
+        jest.advanceTimersByTime(MINUTE_MS);
+      });
+      expect(screen.getByText('Fix shelf')).toBeTruthy();
+      expect(screen.getByText('1 to do today')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+      if (appStateDescriptor) Object.defineProperty(AppState, 'currentState', appStateDescriptor);
+      clock.set('2027-03-17T10:00:00Z');
+    }
   });
 
   it('calendar source: dated occurrences in the assignee’s colour, linking to the chore', async () => {

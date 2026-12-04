@@ -14,7 +14,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 **Status:** 🟢 all 8 two-emulator checks pass on dev build `74b2525e` (2026-12-03); waiting for your approval (R1).
 Committed locally on `main` (not pushed). The checks found a frozen-timer bug (the React Compiler memoized "now"),
 fixed with a test that reproduces it; jest now compiles with the React Compiler like the app does. `verify` green
-(**746 tests**, also under the 6 zones); `supabase test db` green (**195 assertions**, 35 new).
+(**749 tests**, also under the 6 zones); `supabase test db` green (**195 assertions**, 35 new).
 
 ### Built (tasks 1–11, plus exact alarms)
 1. **Migration 0016** (`supabase/migrations/0016_infant.sql`): `care_events` and `growth_measurements`, family
@@ -135,14 +135,32 @@ did not move on at midnight. `useNow` moved to `@/core/modules` (calendar can't 
 ticks every minute and works out "today" from that ticking time. Two new tests fail on the old card: one covers
 events that have ended and midnight, the other the ranking.
 
-**Still open (same pattern, at midnight only):** these render-time `clock.today()` reads are cached the same way, so
-a screen left open past midnight keeps yesterday's date:
-- household `DueTodayCard`, on Today;
+**Also fixed (same pattern, at midnight):** seven screens read `clock.today()` during render, so they kept yesterday's
+date if left open past midnight:
+- household `DueTodayCard` (on Today), `ChoresPanel` and `ChoreEditorScreen`;
 - calendar `AgendaView`;
-- household `ChoresPanel` and `ChoreEditorScreen`;
 - infant `ChartsScreen` and `MeasurementEditorScreen`;
 - core `ChildForm`.
-Not changed here.
+
+They now use `useToday()` from `@/core/modules`. It checks every minute while the screen is visible and re-renders
+only when the date changes. ChildForm uses `useTodayOn(systemClock, zone)` because it has no module context in its
+tests. Charts works out today from the `useNow` it already had.
+
+New tests: `useToday` moves on at midnight, doesn't re-render within a day, and follows its zone. The Today chores
+card picks up a chore due tomorrow at 00:30; that test fails on the old card.
+
+The remaining `clock.today()` reads run once on purpose: the calendar's starting day, its Today button, and a new
+event's default date.
+
+Checked on emulator A (dev build 74b2525e with Metro, Dec 4), with screenshots of each screen. All seven show Dec 4:
+- Today: Next up on top for an event less than an hour away, and the chores due today.
+- The agenda's "Today, Fri, Dec 4".
+- Chores, and the chore editor (due today by default).
+- Charts ending on Dec 4, and the measurement editor (Dec 4 by default).
+- Add a child, whose birth-date picker opens on Dec 4 and can't go later.
+
+For the screenshots I switched Baby on, which someone had switched off since the checks, and added a test chore and
+event. Afterwards I deleted both and switched Baby off again.
 
 ### Two-emulator checks (A = Pixel_10 emulator-5554 = Alina, B = Pixel_7_Pro emulator-5556 = Alex)
 1. Settings → Life stage & modules → Baby on (A). If the dev family's child (Lisa) has no birth date yet, the module

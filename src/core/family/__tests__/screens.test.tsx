@@ -23,6 +23,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => ({ id: 'child-1' }),
   Redirect: () => null,
+  useIsFocused: () => true,
 }));
 
 const mockAuth = {

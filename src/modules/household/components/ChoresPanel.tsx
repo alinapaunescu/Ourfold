@@ -3,7 +3,7 @@ import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useModuleContext } from '@/core/modules';
+import { useToday } from '@/core/modules';
 import { Button, Card, EmptyState, Text, spacing } from '@/ui';
 
 import type { DueChore } from '../logic/occurrences';
@@ -18,8 +18,7 @@ export interface ChoresPanelProps {
 export function ChoresPanel({ showUndo }: ChoresPanelProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { clock, timeZone } = useModuleContext();
-  const today = clock.today(timeZone);
+  const today = useToday();
   const plan = useChoresForDate(today);
   const writes = useHouseholdWrites();
   const { byId } = useMemberDirectory();

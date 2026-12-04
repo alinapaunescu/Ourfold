@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 
 import { MINUTE_MS, useModuleContext, useNow } from '@/core/modules';
-import { addDays, datePartsOf, formatCalendarDate } from '@/core/time';
+import { addDays, datePartsOf, formatCalendarDate, localDateOf } from '@/core/time';
 import { BarChart, Card, Screen, Text } from '@/ui';
 
 import { ChildSwitcher } from '../components/ChildSwitcher';
@@ -19,14 +19,14 @@ const LABEL_EVERY = 2;
 export default function ChartsScreen() {
   const text = useCareText();
   const { t } = text;
-  const { clock, timeZone } = useModuleContext();
+  const { timeZone } = useModuleContext();
   const { selected } = useInfantChildren();
   const now = useNow(MINUTE_MS);
   // One more day back, so a sleep that started the evening before the first day still counts.
   const since = useRecentSince(CHART_DAYS);
   const { rows } = useCareEvents(selected ? [selected.id] : [], since);
 
-  const today = clock.today(timeZone);
+  const today = localDateOf(now, timeZone);
   const totals = useMemo(
     () => dailyTotals(rows, addDays(today, -(CHART_DAYS - 1)), today, timeZone, now),
     [rows, today, timeZone, now],
