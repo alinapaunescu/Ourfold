@@ -118,8 +118,12 @@ Documents only; no code changed. The master plan, the stack list and the ADRs no
   Family tabs.
 
 ### Owner's steps
-- Before D1: download Figtree Regular, Medium, SemiBold and Bold (`.ttf`) from Google Fonts into `assets/fonts/`,
-  with its `OFL.txt`. D1 then needs a new Android dev build.
+- ~~Before D1: download Figtree into `assets/fonts/`~~ Done by Claude at the owner's request (2026-12-05):
+  `Figtree-Regular/Medium/SemiBold/Bold.ttf` (OS/2 weights 400/500/600/700) and `OFL.txt` from
+  `erikdkennedy/figtree` (the upstream Google Fonts names in `ofl/figtree/upstream_info.md`), pinned to commit
+  `032dfa7fe219`, `fonts/ttf/`. Google Fonts' own repo ships only the variable font. Each file's PostScript name
+  equals its file name (`Figtree-Regular` …), so iOS and Android can use the same font-family names in D1.
+- D1 needs a new Android dev build once the `expo-font` plugin is wired.
 
 ### Open questions
 - `docs/redesign_plan.md` says the Undo time changes to 6 s in D3 (rule G4) but lists it as D1 task 7. Suggest D1
