@@ -82,7 +82,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D1: Design tokens and theme (2026-12-05)
 
-**Status:** code done, waiting for the owner's checks and approval. Gates: G-c ✅, G-d ✅ (Figtree).
+**Status:** done and checked on two Android emulators, waiting for the owner's approval. Gates: G-c ✅, G-d ✅
+(Figtree).
 
 ### Built (tasks 1–7)
 - **Tokens** (`src/ui/theme/tokens.ts`): the light and dark palettes are the approved olive/terracotta values,
@@ -119,8 +120,24 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
   contrast pairs per scheme, same keys in every set, no white at night, Figtree per weight and no `fontWeight`,
   slate/clay, `resolveScheme` table, `NightTheme` and the preference in a render), all 6 time zones.
 - The household calendar-source test now shows Sam's stored clay as slate through the real core member query.
-- `npx supabase test db`: **not run** (R28), see open questions. Migration 0017 and `080-member-colour.sql`
-  are untested against a database.
+- `npx supabase test db` green: **200 assertions** (5 new in `080-member-colour.sql`), after freeing the
+  reserved port (WinNAT restart, owner-approved UAC prompt) and `npx supabase db start`.
+- Migration 0017 pushed to `ourfold-dev` (`npx supabase db push --remote`, owner's OK 2026-12-05; dry run
+  showed only 0017).
+- New Android dev build **12d99824** (EAS, fingerprint changed by the font plugin); the APK contains the four
+  Figtree files under `assets/fonts/`. Installed over the old build on both emulators (accounts kept).
+
+### On-device results (2026-12-05, Claude via adb; A = Pixel_10 emulator-5554 = Alina, B = Pixel_7_Pro emulator-5556 = Alex, build 12d99824 + Metro)
+- Light (A and B): cream background, white cards, olive buttons, olive selected tab and "+"; body text in Figtree.
+- Dark (B, system dark mode): deep olive-black background, light olive accents, cream text.
+- The header titles and tab labels were still Roboto: they come from the navigation theme's `fonts`. Fixed in the
+  root layout (Figtree per weight, `fontWeight: 'normal'`); confirmed on B after the hot reload.
+- Member colours: Alina rose, Alex blue on both phones. No member had clay, so the slate fallback could not be
+  seen on a device; the trigger and the client map are covered by pgTAP and the household test.
+- Undo 6 s: not timed on a device (it would mean deleting real family data); covered by the boundary test.
+- Today was empty and there is no Baby tab because **Baby is switched off for the family** (Life stage &
+  modules). That's existing data, not D1; left as is.
+- The Android switch knob is the system teal (`ToggleRow` sets only the track colour). D3 restyles it.
 
 ### Deviations
 - `fontWeight` removed from `typography` (see above); the plan only said "map weights to families".
@@ -130,17 +147,16 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
   restyled (D8).
 
 ### Owner's steps (Android; iPhone paused)
-1. Push migration 0017 to `ourfold-dev` (`npx supabase db push`), or let Claude run it with your OK. No Sync
-   Streams change.
-2. New Android dev build (fonts): `eas build --profile development --platform android`, install on both emulators.
-3. Check on both emulators: light and dark both look olive and cream; text is Figtree (rounder "a" and "g" than
-   Roboto); a member who had clay shows slate on both phones; Undo stays about 6 s.
+- Done by Claude at the owner's request: pgTAP, migration push, dev build 12d99824, emulator checks (above).
+  No Sync Streams change.
+- Optional: turn Baby back on (Life stage & modules) if it was switched off by accident.
 
 ### Open questions
-- `supabase test db` could not run: since the last reboot Windows reserves TCP ports 54264–54363, which includes
-  the local database port 54322 (`netsh interface ipv4 show excludedportrange protocol=tcp`). The usual fix is
-  `net stop winnat; net start winnat` in an Administrator PowerShell (or a reboot), then `npx supabase db start`
-  and `npx supabase test db`. Run it before pushing migration 0017.
+- Metro logs `[PowerSync]: Error in watched query [AbortError: signal is aborted without reason]` (22 times on
+  first load, as a red dev toast). Data still loads and syncs. Not seen in earlier phase notes; not yet known
+  whether D1 or the new build causes it. Worth a look before D2.
+- If Windows reserves port 54322 again after a reboot, `net stop winnat; net start winnat` (Administrator)
+  frees it.
 
 ---
 

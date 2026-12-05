@@ -11,7 +11,7 @@ import { useRootGate } from '@/core/family/gate';
 // Importing @/core/i18n also initialises i18next before any screen renders.
 import { useTranslation } from '@/core/i18n';
 import { moduleTables } from '@/modules/registry';
-import { LoadingView, useTheme } from '@/ui';
+import { fonts, LoadingView, useTheme } from '@/ui';
 
 const schema = buildAppSchema(moduleTables);
 
@@ -51,6 +51,13 @@ export default function RootLayout() {
       card: colors.surface,
       text: colors.text,
       border: colors.border,
+    },
+    // Headers and tab labels use Figtree too. One family per weight, weight 'normal' (Android, ADR 011).
+    fonts: {
+      regular: { fontFamily: fonts.regular, fontWeight: 'normal' as const },
+      medium: { fontFamily: fonts.medium, fontWeight: 'normal' as const },
+      bold: { fontFamily: fonts.semiBold, fontWeight: 'normal' as const },
+      heavy: { fontFamily: fonts.bold, fontWeight: 'normal' as const },
     },
   };
   const config = getEnv();
