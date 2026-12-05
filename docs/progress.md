@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D2: Icons (2026-12-05)
 
-**Status:** ⏳ waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-05.
 
 ### Built (tasks 1–5)
 - **Packages:** `phosphor-react-native` 3.0.6 and `react-native-svg` 15.16.0 (`npx expo install`). Jest's
