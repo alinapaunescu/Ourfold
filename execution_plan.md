@@ -3,6 +3,7 @@
 > **Audience:** the coding LLM (Claude Code or another model) that builds this app, phase by phase.
 > **Read this whole section 0–9 before every phase.** Then read only the phase you were asked to execute.
 > Companion files: `tech_stack.md` (what and why), `manual_tasks.md` (what the human sets up).
+> Redesign (approved December 2026): `docs/redesign_plan.md` (D-phases, ADRs 010 and 011).
 
 ---
 
@@ -31,13 +32,13 @@ deviating from the plan.
 
 **The two architectural pillars (never compromise these):**
 
-1. **Modularity.** Each feature is a *module* the family switches on or off for their current life stage. Example: a mother turns **Pregnancy** off and **Infant** on, keeps **Household** and **Cycle**. The UI must adapt with no clutter. Modules plug into a few shared surfaces (Today, Calendar, Track, Quick-Log). They never add tabs.
+1. **Modularity.** Each feature is a *module* the family switches on or off for their current life stage. Example: a mother turns **Pregnancy** off and **Infant** on, keeps **Household** and **Cycle**. The UI must adapt with no clutter. Modules plug into a few shared surfaces (Today, Calendar, Home, Quick-Log). A person may pin one module as a tab (ADR 010).
 2. **Co-parent sync.** Two (or more) adults share one *family*. Calendar, chores, lists, children and baby-tracking data sync in near real time and work fully **offline**. Personal health data (cycle) stays **private** to its owner unless they explicitly share a summary.
 
 **Users:** two co-parents (any genders), optionally a caregiver (grandparent, nanny) later. Users are adults. The children are subjects of data, not users.
 
 **Product principles:**
-- **Two taps to log anything** (night-time, one-handed, half asleep). Big targets, haptics, undo instead of confirm dialogs.
+- **Two taps to log anything** (night-time, one-handed, half asleep; one approved exception: medicine takes 3, redesign gate G-e). Big targets, haptics, undo instead of confirm dialogs.
 - **Today is the home.** One prioritized feed of what matters now, composed from active modules.
 - **Calm, never alarming.** Neutral language, no red warnings for normal variation, no medical claims.
 - **Private by default.** Health data is minimized, encrypted on device, never used for ads, never sent to analytics.
@@ -148,9 +149,11 @@ HomeBase/                        # project folder (app name is Ourfold; folder n
 │  │  ├─ (onboarding)/           # create/join family, life-stage preset, consents
 │  │  ├─ (app)/
 │  │  │  ├─ _layout.tsx          # module guards (Stack.Protected per module group)
-│  │  │  ├─ (tabs)/_layout.tsx   # dynamic Tabs: today, calendar, track, home, family
-│  │  │  ├─ (tabs)/today.tsx · calendar.tsx · track.tsx · home.tsx · family.tsx
-│  │  │  ├─ household/ · calendar/ · infant/ · development/ · cycle/ · pregnancy/ · handoff/ · fairshare/
+│  │  │  ├─ (tabs)/_layout.tsx   # Tabs in this order: home, calendar, today, baby, chores, lists, settings (ADR 010)
+│  │  │  ├─ (tabs)/home.tsx · calendar.tsx · today.tsx · baby.tsx · chores.tsx · lists.tsx · settings.tsx
+│  │  │  │                       #   baby/chores/lists = pinned tabs, hidden (href: null) unless pinned and on
+│  │  │  ├─ chores/ · lists/ · calendar/ · infant/ · development/ · cycle/ · pregnancy/ · handoff/ · fairshare/
+│  │  │  │                       #   chores/ + lists/ replace household/ in D4
 │  │  │  └─ settings/            # account, modules, members, privacy, export, delete
 │  │  ├─ (app)/module-disabled.tsx   # inside (app) since Phase 4 (same URL), so it can turn the module on
 │  │  └─ +not-found.tsx
@@ -164,6 +167,7 @@ HomeBase/                        # project folder (app name is Ourfold; folder n
 │  │  ├─ modules/                # manifest types, enablement repo, hooks, surface composition
 │  │  ├─ events/                 # typed in-app event bus (cross-module communication)
 │  │  ├─ lifestage/              # Life-Stage Autopilot engine
+│  │  ├─ prefs/                  # per-person preferences: pinned tab, Home order (ADR 010)
 │  │  ├─ notifications/          # central scheduler (64-limit), push token registration
 │  │  └─ i18n/
 │  ├─ modules/
@@ -200,10 +204,13 @@ HomeBase/                        # project folder (app name is Ourfold; folder n
 > (for priorities that depend on the module's own data, e.g. overdue chores).
 > Phase 6 (ADR 007): `CalendarItem` also has `memberIds` (member filters, member-colour dots) and `endDate`
 > (multi-day all-day items); `calendar_events` has a series-level `reminder_minutes`.
+> Redesign (ADR 010): `trackHub` is replaced by `homeRow` and `tab` (built in D4); Today ranks by `tier` (built in
+> D5). Until those D-phases land, the code still has `trackHub` and numeric priorities.
 
 ```ts
-type ModuleId = 'calendar' | 'household' | 'infant' | 'development'
+type ModuleId = 'calendar' | 'chores' | 'lists' | 'infant' | 'development'
               | 'cycle' | 'pregnancy' | 'handoff' | 'fairshare';
+// 'household' (Phases 5–7) splits into 'chores' + 'lists' in D4; it stays only as a legacy id read by enablement.
 
 type ModuleScope = 'always-on' | 'family' | 'user';
 //  always-on: cannot be disabled (calendar)
@@ -225,11 +232,12 @@ interface ModuleManifest {
   scope: ModuleScope;
   routeGroup: `/${string}`;           // e.g. '/infant', must match src/app/(app)/<group>
   requirement?: (ctx: ModuleContext) => { ok: true } | { ok: false; reasonKey: string };
-  trackHub?: { order: number; Panel: React.ComponentType };    // shown in Track tab
+  homeRow?: { order: number; useLine: (ctx: ModuleContext) => string | null };  // row on Home (uses nameKey + icon)
+  tab?: { pinnable: true; route: `/(tabs)/${string}` };         // may be pinned as the person's one module tab
   todayWidgets?: Array<{
     id: string;
     Component: React.ComponentType;
-    priority: (ctx: ModuleContext) => number | null;           // null = hide; higher = earlier
+    priority: (ctx: ModuleContext) => TodayRank | null;        // null = hide (or the hook form usePriority)
   }>;
   calendarSources?: Array<{
     id: string;
@@ -243,15 +251,18 @@ interface ModuleManifest {
   tables: string[];                    // for export & account deletion
   sensitive: boolean;                  // true → discreet notifications, excluded from Fair Share
 }
+
+// Today tiers (D5): 1 live · 2 needs you · 3 coming up · 4 good to know · 5 gentle (suggestions)
+interface TodayRank { tier: 1 | 2 | 3 | 4 | 5; soonest?: Instant }
 ```
 
 **Effective enablement** = `scope === 'always-on'` OR (family row `enabled = 1` for family-scope / user row `enabled = 1` for user-scope) AND no user-level `hidden = 1` override AND `requirement(ctx).ok`. Implement it once (`useEnabledModules()`), test it exhaustively, and use it everywhere.
 
 **Surface composition rules:**
-- **Today:** collect all widgets from enabled modules, drop `priority === null`, sort descending (ties broken by module order in the registry), show the first 6 and a "Show more" link.
-- **Track tab:** hidden if no enabled module has `trackHub`. With one, render it directly and use the module's name/icon on the tab. With several, show a segmented control in `order`.
-- **Home tab:** visible only if `household` is enabled.
-- **Quick-Log "+":** union of `quickActions` from enabled modules, shown in a bottom sheet. Hidden if empty.
+- **Tabs (ADR 010):** `Home · Calendar · Today · [one pinned module] · Settings`; the app opens on Today. Every tab is always declared; a module tab is hidden with `href: null` unless this person pinned it (`src/core/prefs`) **and** the module is enabled. Pinning another module swaps it in, with Undo.
+- **Today:** collect all widgets from enabled modules, drop `null`, sort by `tier` ascending, then `soonest` ascending, then module order in the registry; show the first 6 and "Show N more". Ranked for the person looking.
+- **Home:** one row per enabled module with a `homeRow`, in the person's own order; the pinned one is marked. Home is never empty.
+- **Quick-Log "+":** union of `quickActions` from enabled modules, shown in a bottom sheet from Today's header. Hidden if empty.
 - **Calendar:** merges `calendarSources` from all enabled modules, each item colour-coded by module or member.
 
 **Cross-module communication:** only through `src/core/events` (typed events such as `pregnancy.birthRecorded`, `pregnancy.ended`, `cycle.periodLogged`, `household.choreCompleted`, `infant.careEventLogged`) and core entities (`children`, `families`). The Life-Stage engine and Fair Share subscribe to events. They never import other modules.
@@ -338,7 +349,7 @@ Private pregnancy rows: readable if `visibility = 'family' and is_family_member(
 - `uploadData` processes the CRUD transaction in order: `PUT` → `upsert`, `PATCH` → `update(changed cols).eq('id')`, `DELETE` → never emitted by us (soft deletes).
 - Error classification: Postgres codes starting `22`, `23`, or equal to `42501` = **permanent**. Write the op to the local `sync_errors` table, `complete()` the transaction so the queue moves on, and show a non-blocking banner. Anything else (network, 5xx, 401 after refresh) = **transient**: throw so PowerSync retries.
 - `fetchCredentials` returns the current Supabase session JWT and refreshes when expired.
-- A sync status indicator (synced / syncing / offline / errors) lives in the Family tab header.
+- A sync status indicator (synced / syncing / offline / errors) lives in the Settings tab header (the Family tab header until D4, ADR 010).
 
 ---
 
@@ -497,7 +508,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 5. `powersync/sync-config.yaml` with the `user_private` and `family` buckets (§6.8) for core tables. **Check the current PowerSync docs for syntax first.** Ask the owner to deploy it in the PowerSync dashboard (or via CLI if they've set it up).
 6. `src/core/sync`: `newId()` (v4), `stableId(namespace, ...parts)` (v5 with a fixed project namespace UUID), `sortKeyBetween(a, b)`, `isProbableDuplicate(a, b)`.
 7. Onboarding screens: create family (name + home time zone, defaulting to the device zone) **or** join with code / deep link `ourfold://join/CODE`; set display name and colour; **consent screen** (record in `consents`): plain-language explanation of health data handling, with links to the privacy policy (placeholder URL from config).
-8. Family tab (minimal): members list, invite button (shows code + share sheet), sync status indicator, sign out.
+8. Family tab (minimal; historical: it becomes the Settings tab in D4, ADR 010): members list, invite button (shows code + share sheet), sync status indicator, sign out.
 9. `children` repo + "Add child" screen (name, due date, optional birth date) since many modules need it.
 10. Hidden debug screen (dev builds only): sync status, pending upload count, `sync_errors`, time-zone sanity output.
 
@@ -513,6 +524,8 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 ### Phase 4: Module system & navigation shell
 **Goal:** the module registry, enablement, the 5-tab adaptive shell, and the shared surfaces, proven with a dummy module.
 **Prerequisites:** Phase 3.
+> Historical note: built as written (ADR 005). The redesign replaces its Track tab, `TrackHub` and Family tab with
+> Home rows, one pinned module tab and a Settings tab (ADR 010, D4).
 
 **Tasks**
 1. `src/core/modules/types.ts` (§5), `enablement.ts` (`computeEnabledModules(rows, ctx, registry)`, pure), `repo.ts` (read/write `module_settings`), hooks `useEnabledModules()`, `useModuleEnabled(id)`, `useModuleContext()`.
@@ -587,6 +600,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 ### Phase 8: Development module (original "leaps"/milestones)
 **Goal:** reassuring, age-appropriate development content computed from the due date, with **original** content.
 **Prerequisites:** Phase 7 (children), Phase 2 (age functions).
+> **Redesign addendum:** also apply `docs/redesign_plan.md` §F "Phase 8 Development" (module screen, Home row, tier 5 cards, Home only).
 
 **Tasks**
 1. Content model (`content/windows.json`, `content/milestones.json`): window `{ key, startWeek, endWeek, titleKey, bodyKey, playIdeasKeys[] }` (age-from-due-date weeks); milestone `{ key, ageMonths, domain }` (corrected age). **Fill with clearly marked placeholders** (`TODO(content-review)`). Do **not** reproduce The Wonder Weeks' names, schedule or text, and don't paraphrase them. The owner supplies reviewed content (manual_tasks Part F).
@@ -603,6 +617,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 ### Phase 9: Cycle module (private by design)
 **Goal:** honest cycle predictions that never leak to the partner.
 **Prerequisites:** Phases 2–4.
+> **Redesign addendum:** also apply `docs/redesign_plan.md` §F "Phase 9 Cycle and Phase 10 Pregnancy" (UI blocked on gate G-m; logic may go ahead; pinnable).
 
 **Tasks**
 1. Migrations + RLS + pgTAP for `cycle_days` (user scope), `cycle_shared_summaries` (family read, owner write). **pgTAP must prove the partner cannot read `cycle_days`.**
@@ -620,6 +635,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 ### Phase 10: Pregnancy module
 **Goal:** week-by-week pregnancy tracking with a respectful handling of both birth and loss.
 **Prerequisites:** Phases 2–4, 6 (appointments use calendar), 3 (children).
+> **Redesign addendum:** also apply `docs/redesign_plan.md` §F "Phase 9 Cycle and Phase 10 Pregnancy" (UI blocked on gate G-m; logic may go ahead; pinnable).
 
 **Tasks**
 1. Migrations + RLS + pgTAP for `pregnancies` (family/private visibility rules in §6.7).
@@ -627,7 +643,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 3. Home screen: `"24w 3d"`, trimester, days to go, progress ring, week content card (placeholder content files, `TODO(content-review)`), appointments list (calendar events with `source_module='pregnancy'`), simple kick counter and contraction timer (care-event-like local rows in a `pregnancy_logs` table, if approved; otherwise defer).
 4. **Birth flow:** "Baby is here!" → birth date/time (in the current zone), name, sex optional → updates the child's `birth_date`, sets pregnancy `status='born'`, emits `pregnancy.birthRecorded`.
 5. **Loss flow:** reachable from settings ("End this pregnancy"), gentle wording, no confirmation pressure → `status='ended'`, `ended_on`; soft-deletes the unborn child row only after explicit choice; emits `pregnancy.ended`; **immediately cancels every pregnancy, development and infant notification for that child**; offers support-resource links (owner supplies).
-6. Contributions: Today card (week of pregnancy), calendar sources (appointments + due date), Track panel.
+6. Contributions: Today card (week of pregnancy), calendar sources (appointments + due date), Home row and pinnable tab (ADR 010).
 
 **Acceptance:** due-date methods tested via core; the birth flow produces a child with correct `ageFromDueDate`; the loss flow leaves zero scheduled notifications related to that pregnancy (unit-test the scheduler path).
 
@@ -636,6 +652,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 ### Phase 11: Life-Stage Autopilot (core engine)
 **Goal:** novel feature #2, with modules flowing into each other.
 **Prerequisites:** Phases 7–10.
+> **Redesign addendum:** also apply `docs/redesign_plan.md` §F "Phase 11 Life-Stage Autopilot" (suggestions are Today tier 5 cards).
 
 **Tasks**
 1. `src/core/lifestage/engine.ts` (pure): input = current module settings + events + children + pregnancies; output = **suggestions** (never silent changes), e.g. `{ kind: 'enableModules', modules: ['infant','development'], disable: ['pregnancy'], reasonKey }`, `{ kind: 'pauseCyclePredictions' }`, `{ kind: 'askFirstPostpartumPeriod', after: CalendarDate }` (6 weeks after birth by default).
@@ -651,6 +668,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 ### Phase 12: Shift Handoff & On-Duty Mode
 **Goal:** novel feature #1.
 **Prerequisites:** Phases 7 and 4 (push tokens).
+> **Redesign addendum:** also apply `docs/redesign_plan.md` §F "Phase 12 Night shifts" (the designed screens, the night look's shift trigger, D16's `notify-family`).
 
 **Tasks**
 1. Migrations + RLS + pgTAP for `handoff_briefs` (`duty_shifts` already exists from Phase 1, migration 0009) (`handoff_briefs`: `id`, `family_id`, `from_user`, `to_user`, `created_at`, `payload` jsonb, `note`).
@@ -666,9 +684,10 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 ### Phase 13: Fair Share
 **Goal:** novel feature #3, opt-in, kind, private to the family.
 **Prerequisites:** Phases 5, 7, 12.
+> **Redesign addendum:** also apply `docs/redesign_plan.md` §F "Phase 13 Fair Share" (both adults opt in, editable weights, skipped chores get no credit).
 
 **Tasks**
-1. `logic/ledger.ts` (pure): weekly totals per member from events (`household.choreCompleted` × effort, care events × weight table, duty-shift hours, calendar events created). Weights in `content/weights.json` (owner can tune). Excludes `sensitive` modules.
+1. `logic/ledger.ts` (pure): weekly totals per member from events (`household.choreCompleted` × effort, care events × weight table, duty-shift hours, calendar events created). Default weights in `content/weights.json` (owner can tune), overridden per family in the app under Settings › Your day › Fair Share (family-scope `module_settings` config, multipliers 0.5 / 1 / 1.5; gate G-f). Excludes `sensitive` modules.
 2. Persist nothing new if possible: compute from existing tables via a core query interface (same provider pattern as Phase 12). If performance needs it, propose a cache table (ask first).
 3. Weekly card on Today (Sunday evening): balance bar + one gentle suggestion. Recovery Mode: within 6 weeks after `pregnancy.birthRecorded`, suggest reassigning the carrier's open chores (one tap applies reassignments, with undo).
 4. Settings: opt-in per family (both adults see a consent explanation; off by default).
@@ -680,6 +699,7 @@ Each phase lists **Goal · Prerequisites · Tasks · Acceptance criteria · Pitf
 ### Phase 14: Privacy, compliance & App Store readiness
 **Goal:** everything Apple review and the law require.
 **Prerequisites:** all feature phases you intend to ship.
+> **Redesign addendum:** also apply `docs/redesign_plan.md` §F "Phase 14 Privacy" (fill in the Settings rows D12 left hidden).
 
 **Tasks**
 1. **Account deletion** (Settings → Delete account): Edge Function `delete-account` (service role used **only inside the function**): deletes user-scope rows, storage objects, push tokens, memberships; if sole member of a family, deletes the family's rows; otherwise keeps shared family records but sets `created_by`/`logged_by` to null (anonymize). Finally deletes the auth user. Two-step confirmation in UI.

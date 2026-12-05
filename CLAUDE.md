@@ -7,7 +7,8 @@ ready. Two co-parents share one family with offline-first, real-time sync.
 1. `execution_plan.md` sections 0–9 (rules, folder layout, data model, date spec), then only the phase you were asked to do.
 2. `docs/progress.md` (what's done, open questions).
 3. `tech_stack.md` when choosing or using a library; `manual_tasks.md` for what the human owner sets up.
-4. `AGENTS.md` (Expo's guidance: SDK 58 APIs differ from your training data, so check the versioned docs).
+4. For redesign work, `docs/redesign_plan.md` sections A–F, then the named D-phase.
+5. `AGENTS.md` (Expo's guidance: SDK 58 APIs differ from your training data, so check the versioned docs).
 
 ## Non-negotiable rules (full list in execution_plan.md §3)
 - **R1** One phase per session. Stop when its acceptance criteria pass and wait for approval.

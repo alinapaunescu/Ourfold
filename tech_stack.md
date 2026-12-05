@@ -78,12 +78,12 @@ If you later get a Mac, nothing changes. The Expo stack still works and you also
 
 ```
 ┌───────────────────────────── app/ (Expo Router: thin route files only) ─────────────────────────────┐
-│  Today  │  Calendar  │  Track (life-stage hub)  │  Home (household)  │  Family (settings, modules)   │
+│  Home (module rows)  │  Calendar  │  Today  │  [one pinned module]  │  Settings (family, modules)    │
 └──────────────────────────────────────────────┬───────────────────────────────────────────────────────┘
                                                │ renders screens / widgets exported by modules
 ┌──────────────────────────────────────────────▼───────────────────────────────────────────────────────┐
 │ src/modules/*  — each module = manifest + schema + repo + logic + screens + widgets + tests           │
-│   household · calendar · infant · development · cycle · pregnancy · handoff · fairshare               │
+│   chores · lists · calendar · infant · development · cycle · pregnancy · handoff · fairshare          │
 │   ✖ modules may NOT import each other (lint-enforced). They talk through core only.                   │
 └──────────────────────────────────────────────┬───────────────────────────────────────────────────────┘
 ┌──────────────────────────────────────────────▼───────────────────────────────────────────────────────┐
@@ -109,17 +109,17 @@ Every feature module exports a **manifest** (typed object) that the core registr
 
 - `id`, `name`, `icon`, `category` (`core` | `life-stage` | `household` | `collaboration`), and **scope**: `user` (personal, e.g. cycle), `family` (shared, e.g. chores), or `always-on` (calendar)
 - `requirements` (e.g. "needs at least one child profile")
-- **contributions** to shared surfaces: Today-screen widgets (each with a priority function), Calendar event sources, Quick-Log actions, a Track-hub panel, a settings screen
+- **contributions** to shared surfaces: Today-screen widgets (each with a priority function), Calendar event sources, Quick-Log actions, a Home row, optionally a pinnable tab (ADR 010), a settings screen
 - notification providers, lifecycle hooks (`onEnable`, `onDisable`), and its table names (for export/deletion)
 
 All modules ship inside the app binary and are switched on and off at runtime. This keeps us compliant with App Store guideline 2.5.2 (no downloaded executable code).
 
 ### 3.4 Anti-clutter navigation shell
 
-- **Fixed tabs (max 5):** Today · Calendar · Track · Home · Family.
-  - **Track** appears only if ≥1 life-stage module is on. If exactly one is on, the tab takes that module's name and icon (e.g. "Baby"). If several are on, it shows a segmented hub.
-  - **Home** appears only if Household is on.
-- Modules do **not** get their own tabs. They **contribute** to shared surfaces (Today cards, calendar items, the "+" Quick-Log sheet). Turning a module on adds content, not navigation.
+- **Tabs (max 5, ADR 010):** Home · Calendar · Today · [one pinned module] · Settings. The app opens on Today.
+  - **Home** lists every module that's on as one row with a live line, so any module is at most two taps away.
+  - Each person may **pin one** pinnable module (Baby, Pregnancy, Cycle, Chores, Lists) as their own tab; pinning another swaps it in, with Undo.
+- Otherwise modules **contribute** to shared surfaces (Today cards, calendar items, Home rows, the "+" Quick-Log sheet). Turning a module on adds content, not navigation.
 - Every module route group has a guard. A deep link or notification into a disabled module goes to `/module-disabled?module=x` ("Baby tracking is off. Turn it on?") instead of crashing.
 - Disabling a module **hides** it, cancels its notifications and stops its widgets. It **never deletes data**. Deletion is a separate, explicit, confirmed action.
 
@@ -219,6 +219,7 @@ The best conflict strategy is a data model that rarely produces conflicts:
 | `expo-local-authentication` | Optional Face ID lock ("discreet mode") |
 | `expo-linking`, `expo-localization` | Deep links (invites), locale/time zone detection |
 | `i18next` + `react-i18next` | All user-facing strings externalized from day one (English first) |
+| `phosphor-react-native` + `react-native-svg` | Icons (Phosphor, MIT) and our own drawn glyphs, behind `src/ui/Icon` (approved 2026-12-04, ADR 011; native, needs a new dev build) |
 
 ### 5.5 Later / optional (separate approval needed when the phase arrives)
 

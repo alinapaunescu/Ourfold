@@ -80,6 +80,53 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D0: Decisions and plan updates (2026-12-05)
+
+Documents only; no code changed. The master plan, the stack list and the ADRs now match the approved designs.
+
+### Built
+- **Gate G-d answered:** the owner chose **Figtree** (2026-12-05), bundled as `.ttf` through the `expo-font` config
+  plugin (already installed). Recorded in ADR 011 and the gate table in `docs/redesign_plan.md` §C.
+- `docs/decisions/010-navigation-redesign.md`: four fixed tabs (Home · Calendar · Today · Settings) plus one pinned
+  module per person, app opens on Today, Track hub → `homeRow`, Family tab → Settings, `household` → `chores` +
+  `lists` (legacy id kept for enablement), pin and Home order in a user-scope `module_settings` row `prefs` read by
+  `src/core/prefs/`, tabs hidden with `href: null`.
+- `docs/decisions/011-design-system.md`: tokens (olive/terracotta/cream, `accentSoft`, `primarySoft`, the `night`
+  scheme, new radii, slate replaces clay), colour jobs (G3), Phosphor + drawn glyphs in three weights, Figtree,
+  Undo 6 s.
+- `execution_plan.md` (smallest edits): companion-file pointer to the redesign plan; §1 pillar 1 ("A person may pin
+  one module as a tab (ADR 010)", Home instead of Track in the surface list); §1 principles note the medicine 3-tap
+  exception (G-e); §4 tabs folder (`home · calendar · today · baby · chores · lists · settings`, `chores/` +
+  `lists/` route groups, `src/core/prefs/`); §5 as-built note, `ModuleId` with `chores`/`lists`, manifest
+  `trackHub` → `homeRow` + `tab`, Today `TodayRank` tiers, surface rules for Tabs, Today (tiers), Home (rows) and
+  Quick-Log (Today's header), Track rules deleted; §7 sync status moves to the Settings header; Phase 3 task 8 and
+  Phase 4 marked historical; Phase 10 "Track panel" → Home row and pinnable tab; Phase 13 task 1 weights editable
+  in the app (G-f); a one-line redesign addendum pointer in Phases 8–14. §1.3 unchanged (G-i pending).
+- `tech_stack.md`: §5.4 adds `phosphor-react-native` + `react-native-svg`. Also, to remove contradictions, the §3.1
+  diagram (tabs, `chores · lists`), §3.3 (Home row instead of Track panel) and §3.4 (tabs) now follow ADR 010.
+- `docs/redesign_plan.md` §C: G-b, G-d and G-f rows updated to say what D0 did.
+- `CLAUDE.md` "Read first": item 4 points to `docs/redesign_plan.md` sections A–F for redesign work (owner OK'd the
+  edit after the auto-mode check blocked it).
+
+### Verified
+- `grep -n -i track execution_plan.md`: "Track" appears only in the §5 as-built note and the historical Phase 4
+  text (plus unrelated words such as "baby tracking").
+- `npm run verify` green (typecheck, lint, depcheck, 48 suites / 749 tests, all 6 time zones); no code changed.
+
+### Deviations
+- `tech_stack.md` §3.1/§3.3/§3.4 were edited too (D0 named only §5.4), because they still described the Track and
+  Family tabs.
+
+### Owner's steps
+- Before D1: download Figtree Regular, Medium, SemiBold and Bold (`.ttf`) from Google Fonts into `assets/fonts/`,
+  with its `OFL.txt`. D1 then needs a new Android dev build.
+
+### Open questions
+- `docs/redesign_plan.md` says the Undo time changes to 6 s in D3 (rule G4) but lists it as D1 task 7. Suggest D1
+  (where the task is written); confirm when starting D1.
+
+---
+
 ## Phase 7: Infant tracking module (2026-12-01)
 
 **Status:** 🟢 all 8 two-emulator checks pass on dev build `74b2525e` (2026-12-03); waiting for your approval (R1).
