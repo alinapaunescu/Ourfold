@@ -48,11 +48,26 @@ describe('approved palette contrast (D1)', () => {
     expect(contrastRatio(palette[scheme].primaryText, palette[scheme].primary)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(schemes)('the undo toast reads at 4.5:1 (%s)', (scheme) => {
+    const c = palette[scheme];
+    expect(contrastRatio(c.inverseText, c.inverseSurface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.inversePrimary, c.inverseSurface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(schemes)('the danger button and the terracotta Fab read at 3:1 (%s)', (scheme) => {
+    const c = palette[scheme];
+    expect(contrastRatio(c.primaryText, c.danger)).toBeGreaterThanOrEqual(4.5);
+    // The Fab holds only a bold icon: 3:1 is the non-text contrast minimum.
+    expect(contrastRatio(c.primaryText, c.accent)).toBeGreaterThanOrEqual(3);
+  });
+
   it('every scheme has the same tokens', () => {
     const keys = Object.keys(palette.light).sort();
     expect(Object.keys(palette.dark).sort()).toEqual(keys);
     expect(Object.keys(palette.night).sort()).toEqual(keys);
-    expect(keys).toEqual(expect.arrayContaining(['accentSoft', 'primarySoft']));
+    expect(keys).toEqual(
+      expect.arrayContaining(['accentSoft', 'primarySoft', 'switchThumb', 'inverseSurface', 'inverseText']),
+    );
   });
 
   it('the night set has no white anywhere', () => {

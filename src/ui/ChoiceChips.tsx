@@ -1,6 +1,6 @@
-// A wrapping row of chips: pick one (radio) or several (checkbox). Used where a segmented control would be too
-// narrow, e.g. choosing a family member or weekdays.
-import { Pressable, StyleSheet, View } from 'react-native';
+// A row of chips: pick one (radio) or several (checkbox). Used where a segmented control would be too narrow,
+// e.g. choosing a family member or weekdays. One row that scrolls sideways and never wraps (D3, `.chips`).
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from './Text';
 import { minTouchTarget, radii, sizes, spacing, useTheme } from './theme';
@@ -35,7 +35,13 @@ export function ChoiceChips<T extends string>({
   return (
     <View style={styles.wrap}>
       <Text variant="label">{label}</Text>
-      <View style={styles.row} accessibilityRole={multiple ? undefined : 'radiogroup'} testID={testID}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+        accessibilityRole={multiple ? undefined : 'radiogroup'}
+        testID={testID}
+      >
         {choices.map((choice) => {
           const isOn = selected.includes(choice.value);
           return (
@@ -49,8 +55,8 @@ export function ChoiceChips<T extends string>({
               style={[
                 styles.chip,
                 {
-                  borderColor: isOn ? colors.primary : colors.border,
-                  backgroundColor: isOn ? colors.surfaceMuted : colors.surface,
+                  borderColor: isOn ? colors.primarySoft : colors.border,
+                  backgroundColor: isOn ? colors.primarySoft : colors.surface,
                 },
               ]}
             >
@@ -61,14 +67,14 @@ export function ChoiceChips<T extends string>({
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.sm },
   chip: {
     minHeight: minTouchTarget,
     minWidth: minTouchTarget,

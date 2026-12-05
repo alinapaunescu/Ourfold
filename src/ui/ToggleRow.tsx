@@ -1,7 +1,8 @@
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Switch } from './Switch';
 import { Text } from './Text';
-import { minTouchTarget, spacing, useTheme } from './theme';
+import { minTouchTarget, spacing } from './theme';
 
 export interface ToggleRowProps {
   label: string;
@@ -21,7 +22,6 @@ export function ToggleRow({
   disabled = false,
   testID,
 }: ToggleRowProps) {
-  const { colors } = useTheme();
   return (
     <View style={styles.row}>
       <View style={styles.text}>
@@ -33,13 +33,10 @@ export function ToggleRow({
         ) : null}
       </View>
       <Switch
-        accessibilityRole="switch"
         accessibilityLabel={label}
-        accessibilityState={{ checked: value, disabled }}
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
-        trackColor={{ true: colors.primary, false: colors.border }}
         {...(testID ? { testID } : {})}
       />
     </View>

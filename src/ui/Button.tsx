@@ -1,9 +1,11 @@
+// Buttons (D3, `.btn` in the designs). primary: filled olive, the way forward. secondary: olive outline.
+// ghost: olive text only. danger: filled red, only for the one final destructive step (G3).
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from './Text';
-import { minTouchTarget, radii, spacing, useTheme, type ColorToken } from './theme';
+import { radii, sizes, spacing, useTheme, type ColorToken } from './theme';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export interface ButtonProps {
   label: string;
@@ -18,8 +20,16 @@ export interface ButtonProps {
 
 const textColor: Record<ButtonVariant, ColorToken> = {
   primary: 'primaryText',
-  secondary: 'text',
+  secondary: 'primary',
   ghost: 'primary',
+  danger: 'primaryText',
+};
+
+const fill: Record<ButtonVariant, ColorToken | null> = {
+  primary: 'primary',
+  secondary: null,
+  ghost: null,
+  danger: 'danger',
 };
 
 export function Button({
@@ -32,8 +42,7 @@ export function Button({
   testID,
 }: ButtonProps) {
   const { colors } = useTheme();
-  const background =
-    variant === 'primary' ? colors.primary : variant === 'secondary' ? colors.surfaceMuted : 'transparent';
+  const background = fill[variant];
 
   return (
     <Pressable
@@ -46,10 +55,14 @@ export function Button({
       {...(testID ? { testID } : {})}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: background, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+        {
+          backgroundColor: background ? colors[background] : 'transparent',
+          opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
+        },
+        variant === 'secondary' ? [styles.outline, { borderColor: colors.primary }] : null,
       ]}
     >
-      <Text variant="label" color={textColor[variant]}>
+      <Text variant="label" color={textColor[variant]} style={styles.label}>
         {label}
       </Text>
     </Pressable>
@@ -58,11 +71,13 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: minTouchTarget,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: radii.pill,
+    minHeight: sizes.button,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.button,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  outline: { borderWidth: 1.5 },
+  label: { textAlign: 'center' },
 });

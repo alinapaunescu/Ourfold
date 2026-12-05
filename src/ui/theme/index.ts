@@ -6,6 +6,7 @@ import {
   fonts,
   memberColors,
   minTouchTarget,
+  onMemberColor,
   palette,
   radii,
   retiredMemberColors,
@@ -16,7 +17,18 @@ import {
   type Colors,
 } from './tokens';
 
-export { fonts, memberColors, minTouchTarget, palette, radii, retiredMemberColors, sizes, spacing, typography };
+export {
+  fonts,
+  memberColors,
+  minTouchTarget,
+  onMemberColor,
+  palette,
+  radii,
+  retiredMemberColors,
+  sizes,
+  spacing,
+  typography,
+};
 export type { ColorScheme, ColorToken, Colors, TypographyVariant } from './tokens';
 export { contrastRatio } from './contrast';
 export { displayMemberColor } from './memberColor';

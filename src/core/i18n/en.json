@@ -256,7 +256,8 @@
     "errors_one": "{{count}} rejected upload",
     "errors_other": "{{count}} rejected uploads",
     "clearErrors": "Clear rejected uploads",
-    "time": "Time zones and plurals"
+    "time": "Time zones and plurals",
+    "uiKit": "UI kit"
   },
   "quickLog": {
     "open": "Log something",

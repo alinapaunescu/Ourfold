@@ -1,12 +1,14 @@
-// "Undo instead of confirm" (product principle): a short notice above the bottom edge with an Undo button. It
-// hides itself after a few seconds. Announced politely to screen readers.
+// "Undo instead of confirm" (product principle, G4): a dark pill above the bottom edge with an Undo action
+// (D3, `.undo`: "Feed logged · Undo"). It hides itself after 6 seconds. Announced politely to screen readers.
+// While it shows, a Fab on the same screen moves up (undoToastStore).
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from './Button';
+import { Icon } from './Icon';
 import { Text } from './Text';
-import { radii, raised, spacing, useTheme } from './theme';
+import { minTouchTarget, radii, raised, spacing, useTheme } from './theme';
+import { useUndoToastLift } from './undoToastStore';
 
 /** Undo stays offered for 6 seconds (redesign rule G4, ADR 011). */
 export const UNDO_TOAST_MS = 6000;
@@ -24,6 +26,8 @@ export interface UndoToastProps {
 export function UndoToast({ message, undoLabel, onUndo, onDismiss, testID = 'undo-toast' }: UndoToastProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const setLift = useUndoToastLift((state) => state.setLift);
+  const bottom = insets.bottom + spacing.lg;
 
   useEffect(() => {
     if (message === null) return;
@@ -31,20 +35,39 @@ export function UndoToast({ message, undoLabel, onUndo, onDismiss, testID = 'und
     return () => clearTimeout(timer);
   }, [message, onDismiss]);
 
+  useEffect(() => {
+    if (message === null) return;
+    return () => setLift(0);
+  }, [message, setLift]);
+
   if (message === null) return null;
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.wrap, { bottom: insets.bottom + spacing.lg }]}
+      style={[styles.wrap, { bottom }]}
       testID={testID}
+      onLayout={(event) => setLift(bottom + event.nativeEvent.layout.height)}
     >
-      <View
-        style={[styles.toast, raised, { backgroundColor: colors.surface, borderColor: colors.border }]}
-      >
-        <Text style={styles.message} accessibilityLiveRegion="polite" accessibilityRole="alert">
+      <View style={[styles.toast, raised, { backgroundColor: colors.inverseSurface }]}>
+        <Text
+          style={[styles.message, { color: colors.inverseText }]}
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+        >
           {message}
         </Text>
-        <Button label={undoLabel} variant="ghost" onPress={onUndo} testID={`${testID}-undo`} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={undoLabel}
+          onPress={onUndo}
+          testID={`${testID}-undo`}
+          style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Icon name="undo" size={18} color={colors.inversePrimary} weight="bold" />
+          <Text variant="label" style={{ color: colors.inversePrimary }}>
+            {undoLabel}
+          </Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -56,12 +79,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderRadius: radii.md,
-    borderWidth: 1,
+    borderRadius: radii.button,
     paddingLeft: spacing.lg,
     paddingRight: spacing.xs,
     paddingVertical: spacing.xs,
     alignSelf: 'stretch',
   },
   message: { flex: 1 },
+  action: {
+    minHeight: minTouchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
 });

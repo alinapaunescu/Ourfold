@@ -80,6 +80,110 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D3: UI kit (2026-12-05)
+
+**Status:** ✅ complete, waiting for the owner's approval.
+
+### Built (tasks 1–4)
+- **Tokens** (`src/ui/theme/tokens.ts`):
+  - new colours in all three sets: `switchThumb`, and `inverseSurface` / `inverseText` / `inversePrimary` for
+    the undo toast;
+  - typography `overline` (12/16 bold, uppercase, letter-spaced) for group labels;
+  - `onMemberColor` (white or ink for an initial on a member colour);
+  - sizes `button` 48, `row` 52, `rowLead` 30, `rowLeadIcon` 18, `fab` 56, `avatar` 28, `emptyIcon` 56.
+- **Restyled primitives:**
+  - `Button`: primary is filled olive, `secondary` is an olive outline, plus `ghost` and `danger`. Radius
+    `button`, min height 48.
+  - `Card`: surface with a hairline border. `variant="quiet"` is primarySoft with no border, and
+    `variant="live"` is accentSoft. The old shadow is gone.
+  - `Switch` (new, used by `ToggleRow`): olive when on.
+  - `SegmentedControl`: pill track in primarySoft, with the selected segment on surface.
+  - `ChoiceChips`: one row that scrolls sideways and never wraps.
+  - `TextField`: the border turns olive while focused and red with an error.
+  - `Banner`: info is primarySoft; error is surface with a red border and red text.
+  - `EmptyState`: optional icon in a primarySoft circle.
+  - `UndoToast`: dark inverse pill with the Undo icon. It tells the Fab its height through `useUndoToastLift`.
+- **New components:**
+  - `GroupedList`: overline label, optional action, rounded box, hairline dividers.
+  - `ListRow`: lead icon in a 30 pt tinted square (olive or terracotta), title, subline, chevron or trailing
+    control. Variants `link` and `danger`.
+  - `ScreenHeader`: large title, one muted line, optional "‹ Home" back.
+  - `Fab`: circle at the bottom right; it moves up while an UndoToast shows.
+  - `OptionCard` (radio card), `Timeline` (dot, date, text), `QuietCard`.
+  - `Sheet`: wraps `@gorhom/bottom-sheet`, closes on Android back.
+  - `Avatar`: an initial on the member colour, white or ink, whichever reads at 3:1.
+- **`ModuleScreen`:**
+  - back to Home unless `isTabRoot`;
+  - title plus one line, an optional chip row, scrolling content and an optional Fab.
+- **Exports:** everything is exported from `src/ui/index.ts`.
+- **Gallery:** a temporary "UI kit" section at the bottom of `/debug` (`src/core/db/UiKitGallery.tsx`). It has
+  its own System / Light / Dark switch and shows every component, including a Fab + undo toast stage, a
+  ModuleScreen stage and a Sheet.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **800 tests**, all 6 time zones.
+  - `src/ui/__tests__/kit.test.tsx` (14 tests) covers:
+    - card variants; the Switch role and change; horizontal and radio chips;
+    - GroupedList / ListRow labels, roles and variants; the ScreenHeader back;
+    - the Fab lifting over the undo toast and dropping back; OptionCard; Timeline labels;
+    - Avatar initial and contrast; Sheet closing on Android back; ModuleScreen with and without back.
+  - `theme.test.tsx` adds contrast checks:
+    - undo toast text and action at 4.5:1 in every set;
+    - text on the danger button at 4.5:1;
+    - the icon on the terracotta Fab at 3:1.
+
+### On-device results (2026-12-05, Claude via adb; A = Pixel_10 emulator-5554, dev build eb30b8c1 + Metro)
+- **Light and dark:** every component in the gallery looks right in both.
+- **Undo toast:** shows the inverse pill with the Undo icon; the Fab moves up above it and back down when it
+  hides after 6 s.
+- **Sheet:** opens, closes with Android back, Done, a swipe down and a tap outside, and reopens every time.
+- **Largest text (font scale 2.0):** labels wrap, rows grow, chips stay on one row and scroll, nothing is cut
+  off. Avatars keep their size on purpose.
+- **Accessibility tree:** checked with `uiautomator`; roles and labels are covered by the tests. A TalkBack
+  run by ear wasn't done.
+- **Quick log:** "+" now opens on the first tap after a cold start (see Deviations).
+
+### Deviations
+- **Quick Log sheet bug fixed, outside D3's scope.**
+  - The cause: calling `BottomSheetModal.dismiss()` on a sheet that was never shown leaves it stuck in
+    "dismissing", so the next `present()` does nothing. That's why "+" opened only on the second tap after a
+    cold start.
+  - `QuickLogSheet` and the new `Sheet` now dismiss only a sheet they presented.
+- **Fab colour:** `Fab` has a `tone` prop. It defaults to terracotta as the plan says, but `ModuleScreen` uses
+  olive, because `ourfold-home.html` draws the module-screen "+" in olive (G3).
+- **Dark undo toast colours are mine:** the design has no dark undo toast, so the dark set uses the light
+  colours turned over (light pill, dark text). Night uses the night palette.
+- **Switch:** the native Switch is kept and coloured from tokens, not redrawn, so it stays platform-correct and
+  existing tests keep working.
+- **Card shadow:** the default Card no longer has a shadow (hairline border instead, as in the designs).
+- **Gallery strings:** the gallery is temporary and dev-only; its sample text isn't in `en.json` (only the
+  "UI kit" heading is).
+- **Debug-screen test:** it now wraps the screen in a `SafeAreaProvider`, because the gallery's undo toast
+  needs insets.
+
+### Owner's steps (Android; iPhone paused)
+- None. JS only, no new dev build. Open Developer tools → scroll to "UI kit" to look through it.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- The gallery should be removed once D8–D11 use the components on real screens. Which phase should do it?
+  (Proposed: D11, the last module-screen phase.)
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D1, D2 approved)
+- [x] Only this phase's tasks; nothing from a later phase (plus the Quick Log bug fix noted above)
+- [x] `npm run verify` green; no SQL changed
+- [x] No raw colours or sizes outside tokens; every string in `en.json` (except the temporary gallery samples)
+- [x] Light and dark checked on the Android emulator (night isn't used by D3 components yet)
+- [x] Largest text size checked on the gallery
+- [x] Accessibility labels on new touchables (tests plus the accessibility tree; no spoken TalkBack run)
+- [x] Android back behaviour checked (Sheet and Quick Log)
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D2: Icons (2026-12-05)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-05.

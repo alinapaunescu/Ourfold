@@ -7,6 +7,7 @@ import { deviceTimeZone, instantToLocal, systemClock, timeZoneId } from '@/core/
 import { Button, Card, Screen, Text } from '@/ui';
 
 import { useClearSyncErrors, useSyncErrors } from './repo';
+import { UiKitGallery } from './UiKitGallery';
 import { useSyncStatus } from './useSyncStatus';
 
 const ZONES = ['Europe/Bucharest', 'America/New_York', 'Australia/Sydney'] as const;
@@ -63,6 +64,8 @@ export default function DebugScreen() {
         <Line>{`plural 1: ${i18n.t('time.relative.daysAgo', { count: 1 })}`}</Line>
         <Line>{`plural 2: ${i18n.t('time.relative.daysAgo', { count: 2 })}`}</Line>
       </Card>
+
+      <UiKitGallery />
     </Screen>
   );
 }

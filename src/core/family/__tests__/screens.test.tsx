@@ -1,5 +1,6 @@
 // Smoke tests (R29): each Phase 3 screen renders and its primary action calls the (mocked) repo / auth layer.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/core/i18n';
 import AccountScreen from '@/core/auth/screens/AccountScreen';
@@ -17,6 +18,11 @@ import JoinFamilyScreen from '../screens/JoinFamilyScreen';
 import StartScreen from '../screens/StartScreen';
 import SyncingScreen from '../screens/SyncingScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
+
+const safeAreaMetrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock('expo-router', () => ({
@@ -215,10 +221,16 @@ describe('app screens', () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
-  it('debug: renders sync and time-zone checks', async () => {
-    await render(<DebugScreen />);
+  it('debug: renders sync and time-zone checks and the UI kit', async () => {
+    await render(
+      // The app root provides it (src/app/_layout.tsx); the UI kit's undo toast reads the safe area.
+      <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+        <DebugScreen />
+      </SafeAreaProvider>,
+    );
     expect(screen.getByText(/Europe\/Bucharest: /)).toBeTruthy();
     expect(screen.getByText(/Intl.PluralRules: yes/)).toBeTruthy();
     expect(screen.getByText('plural 2: 2 days ago')).toBeTruthy();
+    expect(screen.getByTestId('ui-kit')).toBeTruthy();
   });
 });

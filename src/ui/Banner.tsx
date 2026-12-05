@@ -8,23 +8,29 @@ export interface BannerProps {
   tone?: 'info' | 'error';
 }
 
-/** A calm inline notice. "error" uses the danger colour for the border only, never a red fill. */
+/**
+ * A calm inline notice (D3). info: a soft olive panel. error: the surface with a danger border and the words
+ * in the danger colour, never a red fill (G3).
+ */
 export function Banner({ message, tone = 'info' }: BannerProps) {
   const { colors } = useTheme();
+  const error = tone === 'error';
   return (
     <View
-      accessibilityRole={tone === 'error' ? 'alert' : 'text'}
+      accessibilityRole={error ? 'alert' : 'text'}
       accessibilityLiveRegion="polite"
       style={[
         styles.base,
-        { backgroundColor: colors.surfaceMuted, borderColor: tone === 'error' ? colors.danger : colors.border },
+        error
+          ? { backgroundColor: colors.surface, borderColor: colors.danger }
+          : { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
       ]}
     >
-      <Text>{message}</Text>
+      <Text color={error ? 'danger' : 'text'}>{message}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { borderWidth: 1, borderRadius: radii.md, padding: spacing.md },
+  base: { borderWidth: 1, borderRadius: radii.card, padding: spacing.md },
 });

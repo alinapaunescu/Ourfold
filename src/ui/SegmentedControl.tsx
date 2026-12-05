@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from './Text';
-import { minTouchTarget, radii, spacing, useTheme } from './theme';
+import { minTouchTarget, radii, raised, spacing, useTheme } from './theme';
 
 export interface SegmentedControlProps<T extends string> {
   segments: readonly { value: T; label: string }[];
@@ -10,7 +10,10 @@ export interface SegmentedControlProps<T extends string> {
   testID?: string;
 }
 
-/** A row of mutually exclusive choices. Built from Pressables so it looks and works the same on both platforms. */
+/**
+ * A row of mutually exclusive choices (D3, `.mini`): a soft olive pill track with the chosen segment on the
+ * surface colour. Built from Pressables so it looks and works the same on both platforms.
+ */
 export function SegmentedControl<T extends string>({
   segments,
   value,
@@ -22,7 +25,7 @@ export function SegmentedControl<T extends string>({
     <View
       accessibilityRole="tablist"
       {...(testID ? { testID } : {})}
-      style={[styles.base, { backgroundColor: colors.surfaceMuted }]}
+      style={[styles.base, { backgroundColor: colors.primarySoft }]}
     >
       {segments.map((segment) => {
         const selected = segment.value === value;
@@ -34,9 +37,9 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected }}
             onPress={() => onChange(segment.value)}
             testID={`segment-${segment.value}`}
-            style={[styles.segment, selected ? { backgroundColor: colors.surface } : null]}
+            style={[styles.segment, selected ? [raised, { backgroundColor: colors.surface }] : null]}
           >
-            <Text variant="label" color={selected ? 'text' : 'textMuted'}>
+            <Text variant="label" color={selected ? 'text' : 'textMuted'} style={styles.label}>
               {segment.label}
             </Text>
           </Pressable>
@@ -56,4 +59,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
   },
+  label: { textAlign: 'center' },
 });

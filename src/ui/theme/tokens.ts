@@ -16,6 +16,12 @@ const light = {
   accentSoft: '#F6E3D8',
   danger: '#B3261E',
   focus: '#2F5BD3',
+  /** The knob of a switch (D3). */
+  switchThumb: '#FFFFFF',
+  /** The dark pill of the undo toast (D3, `.undo` in the designs) and its text and action colours. */
+  inverseSurface: '#22241A',
+  inverseText: '#F4EFE4',
+  inversePrimary: '#CDD99A',
 };
 
 const dark: Record<keyof typeof light, string> = {
@@ -32,6 +38,12 @@ const dark: Record<keyof typeof light, string> = {
   accentSoft: '#3A2418',
   danger: '#F2B8B5',
   focus: '#8EA9F5',
+  switchThumb: '#FFFFFF',
+  // The designs have no dark undo toast; this is the light set turned over, so it stands out on the dark
+  // background.
+  inverseSurface: '#EFECDF',
+  inverseText: '#22241A',
+  inversePrimary: '#5F6D2F',
 };
 
 /** The dim 3 a.m. set (D9): no white anywhere. Tokens the design leaves blank use the dark value. */
@@ -45,6 +57,10 @@ const night: Record<keyof typeof light, string> = {
   primarySoft: '#2B1C14',
   accent: '#E9A27F',
   accentSoft: '#2B1C14',
+  switchThumb: '#0E0C08',
+  inverseSurface: '#2B1C14',
+  inverseText: '#F3B896',
+  inversePrimary: '#E9A27F',
 };
 
 export const palette = { light, dark, night } as const;
@@ -95,6 +111,14 @@ export const typography = {
   body: { fontSize: 16, lineHeight: 22, fontFamily: fonts.regular },
   label: { fontSize: 15, lineHeight: 20, fontFamily: fonts.semiBold },
   caption: { fontSize: 13, lineHeight: 18, fontFamily: fonts.regular },
+  /** Group labels above a grouped list: small capitals, muted (D3, `.grp`). */
+  overline: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: fonts.bold,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+  },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
@@ -112,6 +136,9 @@ export const memberColors = [
   '#607D8B', // slate (replaces clay, which was nearly the accent; ADR 011)
 ] as const;
 
+/** Text on a member colour (an avatar's initial): white, or ink where white doesn't read (ochre). */
+export const onMemberColor = { light: '#FFFFFF', dark: '#22241A' } as const;
+
 /** Retired member colours and what they are shown as. Migration 0017 rewrites them on the server. */
 export const retiredMemberColors: Readonly<Record<string, string>> = {
   '#C9845B': '#607D8B', // clay → slate
@@ -127,4 +154,15 @@ export const sizes = {
   statusDot: 10,
   icon: 22,
   checkbox: 26,
+  /** Buttons (D3). */
+  button: 48,
+  /** A list row (D3, `.it`). */
+  row: 52,
+  /** The tinted square behind a list row's icon, and the icon in it. */
+  rowLead: 30,
+  rowLeadIcon: 18,
+  fab: 56,
+  avatar: 28,
+  /** The empty state's icon circle. */
+  emptyIcon: 56,
 } as const;

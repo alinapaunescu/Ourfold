@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Text } from './Text';
@@ -11,8 +12,10 @@ export interface TextFieldProps
   hint?: string;
 }
 
-export function TextField({ label, error, hint, testID, ...input }: TextFieldProps) {
+/** A labelled text input (D3): hairline border that turns olive while focused, danger with an error. */
+export function TextField({ label, error, hint, testID, onFocus, onBlur, ...input }: TextFieldProps) {
   const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
       <Text variant="label">{label}</Text>
@@ -22,12 +25,20 @@ export function TextField({ label, error, hint, testID, ...input }: TextFieldPro
         placeholderTextColor={colors.textMuted}
         {...(testID ? { testID } : {})}
         {...input}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         style={[
           styles.input,
           {
             color: colors.text,
             backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.border,
+            borderColor: error ? colors.danger : focused ? colors.primary : colors.border,
           },
         ]}
       />
@@ -49,7 +60,7 @@ const styles = StyleSheet.create({
   input: {
     ...typography.body,
     minHeight: minTouchTarget,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,

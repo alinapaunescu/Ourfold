@@ -57,11 +57,19 @@ export function QuickLogSheet() {
   const open = useQuickLogStore((state) => state.open);
   const setOpen = useQuickLogStore((state) => state.setOpen);
   const sheet = useRef<BottomSheetModal>(null);
+  // Dismiss only a sheet that is showing: dismissing one never presented (on mount) made the first present()
+  // after launch do nothing (D3, see src/ui/Sheet.tsx).
+  const presented = useRef(false);
 
   const visible = open && actions.length > 0;
   useEffect(() => {
-    if (visible) sheet.current?.present();
-    else sheet.current?.dismiss();
+    if (visible) {
+      presented.current = true;
+      sheet.current?.present();
+    } else if (presented.current) {
+      presented.current = false;
+      sheet.current?.dismiss();
+    }
   }, [visible]);
 
   // A module switched off while the sheet was open may leave it empty: close it.
@@ -91,7 +99,10 @@ export function QuickLogSheet() {
       ref={sheet}
       enableDynamicSizing
       enablePanDownToClose
-      onDismiss={() => setOpen(false)}
+      onDismiss={() => {
+        presented.current = false;
+        setOpen(false);
+      }}
       backdropComponent={Backdrop}
       backgroundStyle={{ backgroundColor: colors.surface }}
       handleIndicatorStyle={{ backgroundColor: colors.border }}
