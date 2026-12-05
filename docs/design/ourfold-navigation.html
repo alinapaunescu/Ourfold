@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold navigation and modules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product work: calm, exact, earthy
+   IDEA a working prototype of the app's own Settings › Modules screen, wired to a second phone showing Home
+   PICTURE two live phones: flip a module's switch on the left, watch the tab bar and Home change on the right
+   COLOUR approved palette: cream ground, deep olive band, olive for "on", terracotta for what is live
+   TYPE Figtree 700 titles, 400/600 text
+   LAYOUT olive band: title, two controls, the two phones and a short live readout; then rules, module table, later modules, next steps */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16180f);--ink:light-dark(#22241a,#efecdf);--mute:light-dark(#67665a,#aba892);--line:light-dark(#e3dccb,#3a3f2e);--card:light-dark(#efeadd,#202419);--ol:light-dark(#5f6d2f,#b3c27a);--olsoft:light-dark(#e8ecd6,#2f3522);--tc:light-dark(#b5562f,#e8916b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+code{font:13px/1.3 ui-monospace,Consolas,monospace}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:#262a19;color:#efecdf}
+.hero .lede{color:#c9c6b0}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:22px 0 26px}
+.ctl label{font-size:14px;color:#c9c6b0;margin-right:6px}
+.seg{display:inline-flex;background:#363b26;border-radius:99px;padding:4px}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:#efecdf;min-height:44px;padding:0 16px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#efecdf;color:#262a19;font-weight:600}
+button:focus-visible{outline:3px solid #e8916b;outline-offset:2px}
+.stage{display:grid;grid-template-columns:300px 300px minmax(0,1fr);gap:26px;align-items:start;justify-content:center}
+.cap{font-size:14px;color:#c9c6b0;text-align:center;margin-top:10px}
+.read{display:grid;gap:16px;font-size:15px;color:#ddd9c6}
+.read h3{color:#fff}
+.read p{margin:0}
+.barline{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.barline span{border-radius:99px;padding:3px 10px;font-size:13px;background:#363b26}
+.barline .fx{background:#4a5232}
+.barline .pn{background:#5a3423;color:#ffd5bf}
+.warn{color:#ffc2a6}
+.phone{width:300px;height:620px;border-radius:44px;border:9px solid #0c0d08;overflow:hidden;display:flex;flex-direction:column;background:#f7f3ea;color:#22241a;box-shadow:0 0 0 1px #3d4224;position:relative}
+.sb{display:flex;justify-content:space-between;padding:12px 22px 4px;font-size:13px;font-weight:600}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:4px 16px 8px}
+.ph b{font-size:26px;letter-spacing:-.01em}
+.scr{flex:1;overflow-y:auto;padding:0 12px 12px}
+.sec{font-size:12px;font-weight:700;color:#67665a;margin:12px 4px 6px}
+.grp{background:#fff;border:1px solid #e3dccb;border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-top:1px solid #efe9dc;font-size:13px;line-height:1.3}
+.row:first-child{border-top:0}
+.row b{font-size:14px;display:block}
+.row .m{color:#67665a}
+.row.sub{grid-template-columns:32px minmax(0,1fr) auto;padding-top:0;border-top:0;color:#5f6d2f;font-weight:600}
+.row.sub .m{font-weight:400}
+.mi{width:32px;height:32px;border-radius:50%;background:#e8ecd6;color:#5f6d2f;display:grid;place-items:center;--knock:#e8ecd6}
+.off .mi{background:#efeadd;color:#8b897a;--knock:#efeadd}
+.scope{display:inline-block;white-space:nowrap;font-size:11px;border-radius:99px;padding:0 6px;background:#efeadd;color:#67665a;margin-left:4px;font-weight:600;vertical-align:1px}
+.sw{width:46px;height:28px;border-radius:99px;background:#d6d0bf;position:relative;border:0;cursor:pointer;flex:none;padding:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sw[aria-checked=true]{background:#5f6d2f}
+.sw[aria-checked=true]::after{transform:translateX(18px)}
+.sw.pin[aria-checked=true]{background:#b5562f}
+.sw:focus-visible{outline:3px solid #b5562f;outline-offset:2px}
+.toast{position:absolute;left:12px;right:12px;bottom:84px;background:#22241a;color:#f7f3ea;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.toast button{margin-left:auto;font:inherit;font-weight:700;color:#e8ecd6;background:none;border:0;min-height:36px;cursor:pointer}
+.fam{display:flex;gap:6px;align-items:center}
+.av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#fff;border:1px solid #e3dccb;border-radius:16px;padding:10px;display:grid;gap:6px;align-content:start;font-size:12px;line-height:1.3;min-height:104px;--knock:#e8ecd6}
+.tile b{font-size:14px}
+.tile .m{color:#67665a}
+.tile.hot{background:#f6e3d8;border-color:transparent;color:#8f3f1f}
+.tile.hot .mi{background:#b5562f;color:#f6e3d8;--knock:#b5562f}
+.tile.hot .m{color:#8f3f1f;font-weight:600}
+.tile .inbar{font-size:11px;color:#5f6d2f;font-weight:700}
+.tile.add{border-style:dashed;background:transparent;place-content:center;justify-items:center;text-align:center;color:#5f6d2f;font-weight:600}
+.tabs{display:grid;border-top:1px solid #e3dccb;background:#fff;padding:6px 2px 16px;--knock:#fff}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#67665a;font-weight:500;position:relative;overflow:hidden}
+.tabs .lb{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.tabs .lb.cut{color:#b3261e}
+.tabs .on{color:#5f6d2f;font-weight:700}
+.tabs .pill{padding:2px 12px;border-radius:99px;position:relative}
+.tabs .on .pill{background:#e8ecd6;--knock:#e8ecd6}
+.tabs .live::after{content:'';position:absolute;top:1px;right:6px;width:8px;height:8px;border-radius:50%;background:#b5562f;box-shadow:0 0 0 2px #fff}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.sel .i.dot{fill:var(--knock)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-top:20px}
+.rules div{border-top:2px solid var(--ink);padding-top:12px}
+.rules p{font-size:15px;color:var(--mute);margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td .nm{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;color:var(--ol);--knock:var(--bg)}
+td .nm span{color:var(--ink)}
+.yes{color:var(--ol);font-weight:600;white-space:nowrap}
+.no{color:var(--mute);white-space:nowrap}
+.later{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.later div{background:var(--card);border-radius:16px;padding:16px;font-size:15px}
+.later p{color:var(--mute);margin:0;font-size:14px}
+.choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+.choice>div{background:var(--card);border-radius:18px;padding:20px}
+.choice .rec{outline:2px solid var(--ol)}
+.choice ul{margin:8px 0 0;padding-left:20px;color:var(--mute);font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px;counter-reset:s}
+.steps div{border-radius:14px;padding:14px;background:var(--card);font-size:15px}
+.steps .now{background:var(--olsoft);outline:2px solid var(--ol)}
+.steps small{display:block;color:var(--mute);font-size:13px}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1060px){.stage{grid-template-columns:300px 300px}.read{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}.later,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.stage{grid-template-columns:300px}.read,.rules,.choice{grid-template-columns:1fr}}
+@media(max-width:600px){.later,.steps{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@media(max-width:340px){.phone{width:280px}.stage{grid-template-columns:280px}}
+@media(prefers-reduced-motion:reduce){.sw::after{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Navigation: four fixed tabs, modules you switch on</h1>
+    <p class="lede" style="margin-top:12px">This is a working prototype. Flip a switch in Settings on the left, and the tab bar and Home update on the right.</p>
+    <div class="ctl">
+      <div><label>Tab bar holds</label><span class="seg" role="group" aria-label="Tab limit"><button id="l5" aria-pressed="true">5 tabs (chosen)</button><button id="l6" aria-pressed="false">6 tabs</button></span></div>
+      <div><label>Labels in</label><span class="seg" role="group" aria-label="Language"><button id="en" aria-pressed="true">English</button><button id="de" aria-pressed="false">German</button></span></div>
+    </div>
+    <div class="stage">
+      <div><div class="phone" id="pSet"></div><div class="cap">Settings › Modules: try the switches</div></div>
+      <div><div class="phone" id="pHome"></div><div class="cap">Home: every module that's on</div></div>
+      <div class="read">
+        <div><h3>Your tab bar now</h3><div class="barline" id="bar"></div></div>
+        <div><h3>Labels</h3><p id="fit"></p></div>
+        <div><h3>Sample family</h3><p>Alex and Sam with baby Robin, on the "New baby" preset. A feed timer is running, so Baby shows a terracotta dot.</p></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>How the tab bar behaves</h2>
+    <div class="rules">
+      <div><h3>Four tabs never move</h3><p>Home · Calendar · Today · Settings, in that order. Pinned modules sit between Today and Settings. The app always opens on Today, the screen that answers "what needs me now?" at 3 a.m.</p></div>
+      <div><h3>Two switches per module</h3><p>"On" decides whether the family uses the module at all. "In the tab bar" decides whether it gets a tab of its own. Only modules people open many times a day can be pinned.</p></div>
+      <div><h3>Pinning is personal</h3><p>Turning a module on is for the whole family (Cycle is for you only). The tab bar is each person's own: Alex can pin Baby while Sam pins Lists.</p></div>
+      <div><h3>Everything is in Home</h3><p>Home shows every module that's on, pinned or not, as a tile with a live line. So any module is at most two taps away, and nothing gets lost when it leaves the bar.</p></div>
+      <div><h3>Full bar? Swap, then Undo</h3><p>Pinning when the bar is full replaces the last pinned module and shows "Lists replaced Baby · Undo". No "Are you sure?" dialogs.</p></div>
+      <div><h3>Off is gentle</h3><p>Switching a module off hides its tab, tile, Today cards and "+" actions. The data stays, so switching it back on brings everything back. If your partner switches off the tab you're on, you land on Home with one quiet line.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Decided: one pinned module, five tabs</h2>
+    <p class="lede">You asked for Baby and Chores both to be pinnable. Both are, but a phone bar has room for only so many tabs.</p>
+    <p>Chosen on 4 December 2026. The 6-tab option stays in the prototype above for reference.</p>
+    <div class="choice">
+      <div class="rec"><h3>5 tabs: one pinned module · chosen</h3><ul><li>Within both Apple's and Google's limit for a bottom bar (Material 3 allows 3 to 5).</li><li>Every English label fits. In German only "Einstellungen" is cut, so Settings gets a short tab label in translation (the screen title stays long).</li><li>At 3 a.m. Baby is one tap away; Chores is two (Home → Chores), and chores are never urgent at night.</li></ul></div>
+      <div><h3>6 tabs: two pinned modules · not chosen</h3><ul><li>Baby and Chores (or Lists) both get a tab.</li><li>Beyond Material 3's limit on Android, and tabs shrink to about 47 pt wide on a small iPhone.</li><li>Even in English, "Calendar" is cut off at 47 px per tab. In German, "Kalender", "Aufgaben" and "Einstellungen" are too.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>The modules</h2>
+    <p class="lede">Household is split into Chores and Lists: you open a shopping list in the shop, not with your chores. Night shifts is the friendly name for Shift handoff.</p>
+    <div class="scroll"><table class="stack" id="tbl"></table></div>
+    <h3 style="margin-top:34px">Possible later modules (not in v1)</h3>
+    <p style="color:var(--mute);font-size:15px">They fit the same switches. Meal planning stays out, as the brief says.</p>
+    <div class="later">
+      <div><h3>Child health</h3><p>Vaccinations, doctor visits, allergies and sizes for each child. Pinnable.</p></div>
+      <div><h3>Routines</h3><p>Toddler bedtime and morning routines as tickable steps. Pinnable in the toddler years.</p></div>
+      <div><h3>Memories</h3><p>First words, firsts and short notes, kept privately by the family. Home only.</p></div>
+      <div><h3>Caregivers</h3><p>Grandparents or a nanny with limited access. Lives in Settings, never in the bar.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>The redesign, step by step</h2>
+    <div class="steps">
+      <div class="now"><b>1 · Navigation and modules</b><small>decided: this page</small></div>
+      <div><b>2 · Today</b><small>the feed in each life stage, busy and quiet</small></div>
+      <div><b>3 · Home and the module screens</b><small>Chores, Lists, Night shifts, Fair Share</small></div>
+      <div><b>4 · Baby and the 3 a.m. log</b><small>quick log, timers, history, night look</small></div>
+      <div><b>5 · Calendar</b><small>month, week, day, editor</small></div>
+      <div><b>6 · Settings, privacy, family</b><small>members, invite, deletion</small></div>
+      <div><b>7 · Onboarding and joining</b><small>sign-in to first Today</small></div>
+      <div><b>8 · Pregnancy, cycle and sensitive moments</b><small>including loss</small></div>
+    </div>
+    <p class="foot" style="margin-top:28px">This changes the build plan: plan §5 says modules never add tabs and groups tracking under one "Track" tab. Once you approve this step, it needs a decision record and a plan update before engineering builds it. Sample names and the development text are placeholders.</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+today:{d:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>',f:'<path d="M6.5 19a5.5 5.5 0 0 1 11 0z"/>'},
+calendar:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>',f:'<path d="M3.5 8a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v2h-17z"/>'},
+home:{d:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path class="i" d="M10 20.5V15h4v5.5"/>',f:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/>'},
+settings:{d:'<path d="M4 7h8M16 7h4M4 17h3M11 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',f:'<circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'},
+baby:{d:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><path class="i" d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/><circle class="dot i" cx="9.3" cy="12.3" r="1"/><circle class="dot i" cx="14.7" cy="12.3" r="1"/>',f:'<circle cx="12" cy="13" r="7.5"/>'},
+cycle:{d:'<circle cx="12" cy="12" r="8" stroke-dasharray="0.01 3.59"/><circle class="dot" cx="12" cy="4" r="2.3"/>',f:'<circle cx="12" cy="12" r="3.5"/>'},
+pregnancy:{d:'<path d="M12 3c3.9 0 7 5.2 7 10.2A7 7 0 0 1 5 13.2C5 8.2 8.1 3 12 3z"/><circle class="i" cx="12" cy="14" r="2.6"/>',f:'<path d="M12 3c3.9 0 7 5.2 7 10.2A7 7 0 0 1 5 13.2C5 8.2 8.1 3 12 3z"/>'},
+development:{d:'<path d="M12 20.5V11"/><path d="M12 13c0-3.8-2.7-6.5-6.5-6.5 0 3.8 2.7 6.5 6.5 6.5zM12 11c0-3.3 2.3-5.5 6-5.5 0 3.3-2.3 5.5-6 5.5z"/><path d="M7.5 20.5h9"/>'},
+handoff:{d:'<path d="M4 8.5h14.5M15 5l3.5 3.5L15 12M20 15.5H5.5M9 12l-3.5 3.5L9 19"/>'},
+fairshare:{d:'<path d="M3 14.5h18"/><path d="M12 14.5 9 20h6z"/><circle cx="6.5" cy="11.5" r="2.5"/><circle cx="17.5" cy="11.5" r="2.5"/>',f:'<circle cx="6.5" cy="11.5" r="2.5"/><circle cx="17.5" cy="11.5" r="2.5"/><path d="M12 14.5 9 20h6z"/>'},
+chores:{d:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path class="i" d="m8 9 1.6 1.6L13 7.2M8 15.5h8"/>',f:'<rect x="4" y="3.5" width="16" height="17" rx="3"/>'},
+lists:{d:'<circle class="dot" cx="5.5" cy="7" r="1.4"/><circle class="dot" cx="5.5" cy="12" r="1.4"/><circle class="dot" cx="5.5" cy="17" r="1.4"/><path d="M9.5 7h10M9.5 12h10M9.5 17h7"/>'},
+plus:{d:'<path d="M12 5v14M5 12h14"/>'}
+};
+const ic=(n,o={})=>{const g=I[n];const s=o.size||24,w=o.w||1.5,sel=!!o.sel&&!!g.f;return `<svg class="ic${sel?' sel':''}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sel?`<g class="fl">${g.f}</g>`:''}${g.d}</svg>`};
+
+const MODS=[
+{id:'baby',n:'Baby',de:'Baby',bar:1,scope:'Family',desc:'Feeds, sleep, diapers, growth',live:'Feed running · 12:40',hot:1,why:'Logged many times a day and night',where:'Today cards, "+" actions, Calendar'},
+{id:'pregnancy',n:'Pregnancy',de:'Schwangerschaft',bar:1,scope:'Family or you',desc:'Weeks, appointments, kicks',live:'Placeholder: 24w 3d',why:'Checked daily, kick counter and contraction timer',where:'Today week card, appointments on Calendar'},
+{id:'cycle',n:'Cycle',de:'Zyklus',bar:1,scope:'Just you',desc:'Your periods and estimates',live:'Only you can see this',why:'Daily log for its owner; never pinned on the partner\'s phone',where:'Your Today card, "Log period", your calendar'},
+{id:'chores',n:'Chores',de:'Aufgaben',bar:1,scope:'Family',desc:'Who does what, and when',live:'2 due today · 1 overdue',why:'Ticked off through the day',where:'Today "due" card, Calendar'},
+{id:'lists',n:'Lists',de:'Listen',bar:1,scope:'Family',desc:'Shopping, to-do, packing',live:'Shopping · 6 items',why:'Opened in the shop, one-handed',where:'"Add to list" in "+"'},
+{id:'development',n:'Development',de:'Entwicklung',bar:0,scope:'Family',desc:'Windows and milestones',live:'Placeholder: a window may start soon',why:'Read weekly, not logged',where:'Today card, bands on Calendar, inside Baby'},
+{id:'handoff',n:'Night shifts',de:'Nachtschichten',bar:0,scope:'Family',desc:'Who is on duty, handoff brief',live:'Tonight: Alex 22–02 · Sam 02–06',why:'Lives in the on-duty header and a Today card',where:'Header, Today "Send handoff" card, push'},
+{id:'fairshare',n:'Fair Share',de:'Fair teilen',bar:0,scope:'Family',desc:'The weekly balance, opt-in',live:'This week: Sam 4 nights · Alex 3',why:'Looked at once a week',where:'Sunday evening Today card'}
+];
+const FIX={home:['Home','Start'],calendar:['Calendar','Kalender'],today:['Today','Heute'],settings:['Settings','Einstellungen']};
+let st={on:{baby:1,chores:1,lists:1,development:1,handoff:1},pins:['baby'],limit:5,lang:'en'};
+let prev=null,toast='';
+const M=id=>MODS.find(m=>m.id===id);
+const nm=m=>st.lang==='de'?m.de:m.n;
+const slots=()=>st.limit-4;
+const tabList=()=>[['home',FIX.home],['calendar',FIX.calendar],['today',FIX.today]].map(([k,l])=>({k,l:l[st.lang==='de'?1:0],fx:1})).concat(st.pins.map(id=>({k:id,l:nm(M(id)),live:M(id).hot}))).concat([{k:'settings',l:FIX.settings[st.lang==='de'?1:0],fx:1}]);
+const tabs=on=>{const t=tabList();return `<div class="tabs" style="grid-template-columns:repeat(${t.length},minmax(0,1fr))">${t.map(x=>`<div class="${x.k===on?'on':''}"><span class="pill${x.live?' live':''}">${ic(x.k,{size:24,sel:x.k===on})}</span><span class="lb">${x.l}</span></div>`).join('')}</div>`};
+const sw=(id,on,kind,label)=>`<button class="sw${kind==='pin'?' pin':''}" role="switch" aria-checked="${on?'true':'false'}" aria-label="${label}" data-k="${kind}" data-id="${id}"></button>`;
+
+const draw=()=>{
+  const S=document.getElementById('pSet');
+  S.innerHTML=`<div class="sb"><span>08:10</span><span></span></div><div class="ph"><b>Settings</b></div><div class="scr">
+  <div class="sec">Family</div><div class="grp"><div class="row"><span class="fam"><span class="av" style="background:#3E8E7E">A</span></span><div><b>Alex, Sam and Robin</b><span class="m">Members, children, invite</span></div><span class="m">›</span></div></div>
+  <div class="sec">Modules</div><div class="grp">${MODS.map(m=>{const on=!!st.on[m.id],pin=st.pins.includes(m.id);return `<div class="row${on?'':' off'}"><span class="mi">${ic(m.id==='handoff'?'handoff':m.id,{size:18})}</span><div><b>${nm(m)}<span class="scope">${m.scope}</span></b><span class="m">${m.desc}</span></div>${sw(m.id,on,'on',nm(m)+' on')}</div>${on?(m.bar?`<div class="row sub"><span></span><span>In the tab bar</span>${sw(m.id,pin,'pin',nm(m)+' in the tab bar')}</div>`:`<div class="row sub"><span></span><span class="m">On Home and Today</span><span></span></div>`):''}`}).join('')}</div>
+  <div class="sec">More</div><div class="grp"><div class="row"><span></span><div><b>Privacy</b></div><span class="m">›</span></div><div class="row"><span></span><div><b>Notifications</b></div><span class="m">›</span></div><div class="row"><span></span><div><b>Account</b></div><span class="m">›</span></div></div>
+  </div>${toast?`<div class="toast" role="status"><span>${toast}</span>${prev?'<button id="undo">Undo</button>':''}</div>`:''}${tabs('settings')}`;
+  const H=document.getElementById('pHome');
+  const onMods=MODS.filter(m=>st.on[m.id]);
+  H.innerHTML=`<div class="sb"><span>08:10</span><span></span></div><div class="ph"><b>Home</b><span class="fam"><span class="av" style="background:#3E8E7E">A</span><span class="av" style="background:#9B6BC2">S</span><span class="av" style="background:#C2A23A">R</span></span></div><div class="scr"><div class="tiles">${onMods.map(m=>`<div class="tile${m.hot?' hot':''}"><span class="mi">${ic(m.id,{size:18})}</span><b>${nm(m)}</b><span class="m">${m.live}</span>${st.pins.includes(m.id)?'<span class="inbar">In your tab bar</span>':''}</div>`).join('')}<div class="tile add">${ic('plus',{size:22,w:2})}Add or remove modules</div></div></div>${tabs('home')}`;
+  document.getElementById('bar').innerHTML=tabList().map(t=>`<span class="${t.fx?'fx':'pn'}">${t.l}</span>`).join('');
+  requestAnimationFrame(()=>{const cut=new Set();document.querySelectorAll('.tabs .lb').forEach(l=>{if(l.scrollWidth>l.clientWidth+1){l.classList.add('cut');cut.add(l.textContent)}});const n=tabList().length,w=Math.round(282/n);document.getElementById('fit').innerHTML=cut.size?`<span class="warn">Cut off at ${w} px per tab: ${[...cut].join(', ')}.</span> These would need shorter tab labels.`:`All ${n} labels fit at ${w} px per tab.`});
+  document.getElementById('tbl').innerHTML=`<thead><tr><th>Module</th><th>Can be pinned</th><th>Why</th><th>Also shows up in</th><th>On by default for</th></tr></thead><tbody>${MODS.map(m=>`<tr><td data-l="Module"><span class="nm">${ic(m.id,{size:20})}<span>${m.n}</span></span></td><td data-l="Can be pinned"><span class="${m.bar?'yes':'no'}">${m.bar?'Yes':'Home only'}</span></td><td data-l="Why">${m.why}</td><td data-l="Also shows up in">${m.where}</td><td data-l="On by default for">${DEF[m.id]}</td></tr>`).join('')}</tbody>`;
+};
+const DEF={baby:'New baby, Family with kids (until age 3)',pregnancy:'Expecting',cycle:'Trying to conceive (the person who turns it on)',chores:'Every preset',lists:'Every preset',development:'New baby',handoff:'New baby',fairshare:'Nobody: both adults opt in'};
+
+const snap=()=>JSON.parse(JSON.stringify(st));
+document.getElementById('pSet').addEventListener('click',e=>{
+  if(e.target.id==='undo'&&prev){st=prev;prev=null;toast='';draw();return}
+  const b=e.target.closest('.sw');if(!b)return;
+  const id=b.dataset.id,m=M(id);prev=snap();toast='';
+  if(b.dataset.k==='on'){
+    if(st.on[id]){delete st.on[id];const had=st.pins.includes(id);st.pins=st.pins.filter(x=>x!==id);toast=`${nm(m)} is off${had?' and left the tab bar':''}. Its data is kept.`}
+    else{st.on[id]=1;toast=`${nm(m)} is on for the family.`}
+  }else{
+    if(st.pins.includes(id)){st.pins=st.pins.filter(x=>x!==id);toast=`${nm(m)} left the tab bar. It's still in Home.`}
+    else{let out='';if(st.pins.length>=slots())out=st.pins.pop();st.pins.push(id);toast=out?`${nm(m)} replaced ${nm(M(out))} in the tab bar.`:`${nm(m)} is in your tab bar.`}
+  }
+  draw();
+  const f=document.querySelector(`#pSet .sw[data-id="${id}"][data-k="${b.dataset.k}"]`);if(f)f.focus();
+});
+const seg=(a,b,fn)=>{const A=document.getElementById(a),B=document.getElementById(b);A.addEventListener('click',()=>{A.setAttribute('aria-pressed','true');B.setAttribute('aria-pressed','false');fn(0)});B.addEventListener('click',()=>{B.setAttribute('aria-pressed','true');A.setAttribute('aria-pressed','false');fn(1)})};
+seg('l5','l6',six=>{prev=snap();st.limit=six?6:5;if(st.pins.length>slots()){const out=st.pins.splice(slots());toast=`${out.map(x=>nm(M(x))).join(', ')} left the tab bar.`}else if(six&&st.pins.length<2&&st.on.chores&&!st.pins.includes('chores')){st.pins.push('chores');toast='Chores is in your tab bar.'}else{toast='';prev=null}draw()});
+seg('en','de',de=>{st.lang=de?'de':'en';draw()});
+draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold in olive and terracotta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and tender: calm, earthy, plenty of air
+   IDEA the brand book page that shows the app in its new colours before any code changes
+   PICTURE five phones in a row: welcome, Today by day, Today in dark mode, Calendar, the 3 a.m. quick log
+   COLOUR cream ground, deep olive band, olive leads, terracotta marks what is live
+   TYPE Figtree 700 for titles, 400/600 for text
+   LAYOUT deep olive band with title and the phones beneath it; then rules, tokens and components; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16180f);--ink:light-dark(#22241a,#efecdf);--mute:light-dark(#67665a,#aba892);--line:light-dark(#e3dccb,#3a3f2e);--card:light-dark(#efeadd,#202419);--ol:light-dark(#5f6d2f,#b3c27a);--tc:light-dark(#b5562f,#e8916b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1640px;margin:0 auto}
+.narrow{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+code{font:13px/1.3 ui-monospace,Consolas,monospace}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:#262a19;color:#efecdf}
+.hero .lede{color:#c9c6b0}
+.head{display:flex;gap:24px;align-items:center;margin-bottom:30px;flex-wrap:wrap}
+.head svg{flex:none}
+.phones{display:grid;grid-template-columns:repeat(auto-fill,300px);gap:28px 24px;justify-content:center}
+.cap{font-size:14px;color:#c9c6b0;text-align:center;margin-top:10px}
+.phone{width:300px;height:620px;border-radius:44px;border:9px solid #0c0d08;overflow:hidden;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-ink);box-shadow:0 0 0 1px #3d4224;--knock:var(--p-surf)}
+.t-l{--p-bg:#f7f3ea;--p-surf:#ffffff;--p-mut:#67665a;--p-ink:#22241a;--p-line:#e3dccb;--p-ol:#5f6d2f;--p-olsoft:#e8ecd6;--p-oltext:#fff;--p-tc:#b5562f;--p-tcsoft:#f6e3d8;--p-tctext:#8f3f1f}
+.t-d{--p-bg:#16180f;--p-surf:#202419;--p-mut:#aba892;--p-ink:#efecdf;--p-line:#3a3f2e;--p-ol:#b3c27a;--p-olsoft:#2f3522;--p-oltext:#1a1e0e;--p-tc:#e8916b;--p-tcsoft:#3a2418;--p-tctext:#f0a580}
+.t-n{--p-bg:#0e0c08;--p-surf:#1b1611;--p-mut:#8c7a6b;--p-ink:#e9a27f;--p-line:#2a211a;--p-tc:#e9a27f;--p-tcsoft:#2b1c14;--p-tctext:#f3b896}
+.sb{display:flex;justify-content:space-between;padding:12px 22px 4px;font-size:13px;font-weight:600}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:4px 16px 10px}
+.ph b{font-size:26px;letter-spacing:-.01em}
+.fab{width:40px;height:40px;border-radius:50%;background:var(--p-tc);color:#fff;display:grid;place-items:center}
+.t-d .fab{color:#2a160c}
+.list{display:grid;gap:8px;padding:0 12px;flex:1;overflow:hidden;align-content:start}
+.c{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;font-size:13px;line-height:1.35}
+.c b{display:block;font-size:14px}
+.c .m{color:var(--p-mut)}
+.lead{width:36px;height:36px;border-radius:50%;background:var(--p-olsoft);color:var(--p-ol);display:grid;place-items:center;--knock:var(--p-olsoft)}
+.live{background:var(--p-tcsoft);border-color:transparent;color:var(--p-tctext);--knock:var(--p-tcsoft)}
+.live .lead{background:var(--p-tc);color:var(--p-tcsoft);--knock:var(--p-tc)}
+.live .t{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.live .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mini{border-radius:10px;padding:6px 12px;font-weight:600;font-size:13px;background:var(--p-tc);color:#fff}
+.t-d .mini{color:#2a160c}
+.av{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;vertical-align:-3px;margin-left:3px}
+.over{color:var(--p-tctext);font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--p-line);background:var(--p-surf);padding:6px 2px 16px;--knock:var(--p-surf)}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--p-mut);font-weight:500}
+.tabs .on{color:var(--p-ol);font-weight:700}
+.tabs .pill{padding:2px 14px;border-radius:99px}
+.tabs .on .pill{background:var(--p-olsoft);--knock:var(--p-olsoft)}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.sel .i.dot{fill:var(--knock)}
+.wel{padding:24px 20px;display:flex;flex-direction:column;gap:14px;flex:1}
+.wel h4{font-size:24px;margin:6px 0 0;line-height:1.15}
+.field{border:1.5px solid var(--p-ol);border-radius:12px;padding:12px;background:var(--p-surf);font-size:16px}
+.lab{font-size:13px;color:var(--p-mut);font-weight:600;margin-bottom:-8px}
+.sws{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sws span{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:#fff}
+.sws .on{box-shadow:0 0 0 3px var(--p-bg),0 0 0 5px var(--p-ink)}
+.btn{margin-top:auto;background:var(--p-ol);color:var(--p-oltext);text-align:center;border-radius:14px;padding:14px;font-weight:700}
+.chips{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap}
+.chip{border:1px solid var(--p-line);border-radius:99px;padding:4px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px;background:var(--p-surf)}
+.chip.on{background:var(--p-olsoft);border-color:transparent;color:var(--p-ol);font-weight:600}
+.month{margin:0 12px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;padding:8px}
+.month .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px}
+.month .g>div{height:34px;display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:4px}
+.month .wd{color:var(--p-mut);font-weight:600;height:20px!important}
+.month .out{color:var(--p-mut);opacity:.5}
+.month .td span:first-child{background:var(--p-ol);color:var(--p-oltext);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-weight:700;margin-top:-3px}
+.dots{display:flex;gap:2px}
+.dots i{width:5px;height:5px;border-radius:50%}
+.ag{padding:10px 12px;display:grid;gap:6px;flex:1;align-content:start}
+.ag .r{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;font-size:13px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:12px;padding:8px 10px}
+.ag .r b{font-variant-numeric:tabular-nums}
+.ag .side{border-left:3px solid}
+.nh{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 8px}
+.nh b{font-size:20px}
+.duty{margin:0 12px 10px;display:flex;align-items:center;gap:8px;font-size:13px;background:var(--p-surf);border-radius:12px;padding:8px 10px;color:var(--p-mut)}
+.run{margin:0 12px 10px;background:var(--p-tcsoft);border-radius:18px;padding:12px 14px;--knock:var(--p-tcsoft)}
+.run .row{display:flex;align-items:center;gap:10px}
+.run .t{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:auto;color:var(--p-tctext)}
+.run .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.run .btns span{background:#3b261b;border-radius:12px;text-align:center;padding:9px 0;font-weight:600;font-size:14px}
+.grid6{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+.tile{background:var(--p-surf);border-radius:18px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;--knock:var(--p-surf)}
+.toast{margin:auto 12px 14px;background:#231c15;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:14px}
+.toast b{margin-left:auto}
+.roles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
+.role{border-top:6px solid;padding-top:14px}
+.role p{font-size:15px;color:var(--mute);margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:600;color:var(--mute);font-size:14px}
+.s{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.s i{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+.kit>div{border-radius:20px;padding:20px;background:var(--p-bg);color:var(--p-ink);display:grid;gap:12px;align-content:start;--knock:var(--p-surf)}
+.kit .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.b{border-radius:12px;padding:11px 16px;font-weight:700;font-size:15px;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.b1{background:var(--p-ol);color:var(--p-oltext)}
+.b2{background:var(--p-tcsoft);color:var(--p-tctext)}
+.b3{border:1.5px solid var(--p-line);color:var(--p-ink)}
+.ban{border-radius:12px;padding:10px 12px;font-size:14px;display:flex;gap:8px;align-items:center;background:var(--p-surf);border:1px solid var(--p-line)}
+.err{border-radius:12px;padding:10px 12px;font-size:14px;color:var(--err);border:1.5px solid var(--err)}
+.t-l .err{--err:#b3261e}
+.t-d .err{--err:#f2b8b5}
+.ut{border-radius:12px;padding:10px 12px;font-size:14px;display:flex;gap:8px;align-items:center;background:var(--p-ink);color:var(--p-bg)}
+.ut b{margin-left:auto;color:var(--p-olsoft)}
+.mem{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.mem div{display:flex;align-items:center;gap:8px;font-size:14px}
+.mem i{width:26px;height:26px;border-radius:50%}
+.mem .x{text-decoration:line-through;color:var(--mute)}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:900px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}.kit{grid-template-columns:1fr}}
+@media(max-width:600px){.roles{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}}
+@media(max-width:340px){.phone{width:280px}.phones{grid-template-columns:280px}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div class="head">
+      <svg width="72" height="72" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="ai"><rect width="100" height="100" rx="22.4"/></clipPath><g clip-path="url(#ai)"><rect width="100" height="100" fill="#f4efe4"/><circle cx="40" cy="50" r="23" fill="#6f7d3c"/><circle cx="60" cy="50" r="23" fill="#c9673f"/><path d="M50 29.3a23 23 0 0 1 0 41.4 23 23 0 0 1 0-41.4z" fill="#3d4224"/></g></svg>
+      <div><h1>Ourfold in olive and terracotta</h1><p class="lede" style="margin:10px 0 0">An example of the whole app in the icon's colours. Olive leads, terracotta marks what is live right now, and cream holds everything.</p></div>
+    </div>
+    <div class="phones" id="phones"></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="narrow">
+    <h2>Each colour has one job</h2>
+    <p class="lede">If every colour keeps to its job, any screen can be read at a glance, even half asleep.</p>
+    <div class="roles">
+      <div class="role" style="border-color:var(--ol)"><h3>Olive: the way forward</h3><p>Primary buttons, the selected tab, today's date, checkmarks and links. Calm and steady, the colour of the app itself.</p></div>
+      <div class="role" style="border-color:var(--tc)"><h3>Terracotta: live and quick</h3><p>The "+" quick log, a running timer, an overdue chore. At most one terracotta thing per screen, so it always means "look here".</p></div>
+      <div class="role" style="border-color:var(--line)"><h3>Cream: the ground</h3><p>Warm cream behind, white cards on top. In dark mode it becomes deep olive-black, so dark mode still feels like Ourfold.</p></div>
+      <div class="role" style="border-color:#b3261e"><h3>Red only for real errors</h3><p>Terracotta is warm, not alarming, and it never marks a mistake. Errors use a separate true red, always with words.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="narrow">
+    <h2>The tokens, ready for the theme file</h2>
+    <p class="lede">Same names as <code>src/ui/theme/tokens.ts</code> today, so this would be a one-file swap. Two new names: <code>accentSoft</code> for live cards and a <code>night</code> set for the quick log.</p>
+    <div class="scroll"><table id="tok"></table></div>
+    <h3 style="margin-top:28px">Member colours</h3>
+    <p style="color:var(--mute);font-size:15px">Keep five of today's six. Replace "clay": it is nearly terracotta, so a parent who picked it would look like the brand, or like something live. Slate takes its place.</p>
+    <div class="mem" id="mem"></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="narrow">
+    <h2>Components in both themes</h2>
+    <div class="kit" id="kit"></div>
+    <p class="foot" style="margin-top:28px">Sample family names (Alex, Sam, Robin) come from the brief. The colours are a proposal: nothing in the app has changed yet.</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+today:{d:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>',f:'<path d="M6.5 19a5.5 5.5 0 0 1 11 0z"/>'},
+calendar:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>',f:'<path d="M3.5 8a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v2h-17z"/>'},
+home:{d:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path class="i" d="M10 20.5V15h4v5.5"/>',f:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/>'},
+family:{d:'<circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="1.9"/><path d="M3 19.5c0-3 2-5.5 4.5-5.5 1 0 1.8.3 2.5.8M21 19.5c0-3-2-5.5-4.5-5.5-1 0-1.8.3-2.5.8M9 20.5a3 3 0 0 1 6 0"/>',f:'<circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="1.9"/>'},
+plus:{d:'<path d="M12 5v14M5 12h14"/>'},
+baby:{d:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><path class="i" d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/><circle class="dot i" cx="9.3" cy="12.3" r="1"/><circle class="dot i" cx="14.7" cy="12.3" r="1"/>',f:'<circle cx="12" cy="13" r="7.5"/>'},
+household:{d:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path class="i" d="m8 9 1.6 1.6L13 7.2M8 15.5h8"/>',f:'<rect x="4" y="3.5" width="16" height="17" rx="3"/>'},
+development:{d:'<path d="M12 20.5V11"/><path d="M12 13c0-3.8-2.7-6.5-6.5-6.5 0 3.8 2.7 6.5 6.5 6.5zM12 11c0-3.3 2.3-5.5 6-5.5 0 3.3-2.3 5.5-6 5.5z"/><path d="M7.5 20.5h9"/>'},
+feedLeft:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path class="dot" d="M12 4a8 8 0 0 0 0 16z"/>'},
+feedRight:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path class="dot" d="M12 4a8 8 0 0 1 0 16z"/>'},
+bottle:{d:'<path d="M8.5 9.5h7V19a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M7.5 9.5h9"/><path d="M10.5 9.5v-3a1.5 1.5 0 0 1 3 0v3"/><path d="M8.5 13.5h3M8.5 16.5h3"/>'},
+sleep:{d:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/><path d="M15 3.5h3l-3 3.5h3"/>'},
+diaperWet:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path d="M12 10.5c1.1 1.3 1.8 2.3 1.8 3.2a1.8 1.8 0 0 1-3.6 0c0-.9.7-1.9 1.8-3.2z"/>'},
+diaperDirty:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><circle class="dot" cx="12" cy="12.8" r="1.9"/>'},
+onDuty:{d:'<path d="M17.5 15.5A7.5 7.5 0 1 1 8.5 5a6 6 0 0 0 9 10.5z"/><circle class="dot" cx="18.5" cy="6" r="2.3"/>'},
+undo:{d:'<path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9h10a5 5 0 0 1 0 10H11"/>'},
+sync:{d:'<path d="M19.5 10A7.5 7.5 0 0 0 6 7.2M4.5 14a7.5 7.5 0 0 0 13.5 2.8"/><path d="M6 3.5v3.7h3.7M18 20.5v-3.7h-3.7"/>'},
+check:{d:'<path d="M5 12.5 9.5 17 19 7.5"/>'}
+};
+const ic=(n,o={})=>{const g=I[n];const s=o.size||24,w=o.w||1.5,sel=!!o.sel&&!!g.f;return `<svg class="ic${sel?' sel':''}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sel?`<g class="fl">${g.f}</g>`:''}${g.d}</svg>`};
+const M={A:'#3E8E7E',S:'#9B6BC2'};
+const av=x=>`<span class="av" style="background:${M[x]}">${x}</span>`;
+const tabs=on=>`<div class="tabs">${[['today','Today'],['calendar','Calendar'],['baby','Baby'],['home','Home'],['family','Family']].map(([n,l])=>`<div class="${n===on?'on':''}"><span class="pill">${ic(n,{size:24,sel:n===on})}</span>${l}</div>`).join('')}</div>`;
+
+const welcome=`<div class="phone t-l"><div class="sb"><span>9:41</span><span></span></div><div class="wel">
+<svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="wi"><rect width="100" height="100" rx="22.4"/></clipPath><g clip-path="url(#wi)"><rect width="100" height="100" fill="#fff"/><circle cx="40" cy="50" r="23" fill="#6f7d3c"/><circle cx="60" cy="50" r="23" fill="#c9673f"/><path d="M50 29.3a23 23 0 0 1 0 41.4 23 23 0 0 1 0-41.4z" fill="#3d4224"/></g><rect x=".5" y=".5" width="99" height="99" rx="22" fill="none" stroke="#e3dccb"/></svg>
+<h4>Welcome to Ourfold</h4><div class="lab">What should we call you?</div><div class="field">Alex</div>
+<div class="lab">Pick your colour</div><div class="sws">${['#3E8E7E','#607D8B','#5B7FC9','#9B6BC2','#C2A23A','#C26B8E'].map((c,i)=>`<span class="${i?'':'on'}" style="background:${c}">${i?'':ic('check',{size:18,w:2.5})}</span>`).join('')}</div>
+<p style="font-size:13px;color:var(--p-mut);margin:0">Your colour marks your events, chores and logs, always next to your initial.</p>
+<div class="btn">Continue</div></div></div>`;
+
+const today=t=>`<div class="phone ${t}"><div class="sb"><span>08:10</span><span style="color:var(--p-mut)">Friday</span></div>
+<div class="ph"><b>Today</b><span class="fab">${ic('plus',{size:22,w:2})}</span></div>
+<div class="list">
+<div class="c live"><span class="lead">${ic('feedLeft',{size:20,w:1.75})}</span><div><div class="row"><div><b>Running now</b>Feed · left · ${av('S')}</div><span class="t">12:40</span></div><div class="row" style="margin-top:6px;justify-content:flex-start;gap:6px"><span class="mini">Stop</span><span class="mini" style="background:transparent;color:inherit;border:1px solid currentColor">Switch side</span></div></div></div>
+<div class="c"><span class="lead">${ic('baby',{size:20})}</span><div><b>Robin</b><span class="m">Last feed 2 h 10 min ago · next side right · 3 wet, 1 dirty today</span></div></div>
+<div class="c"><span class="lead">${ic('calendar',{size:20})}</span><div><b>Next up</b><span class="m">Baby swimming · 10:00 ·</span>${av('A')}</div></div>
+<div class="c"><span class="lead">${ic('household',{size:20})}</span><div><b>Chores due today</b><span class="m"><span class="over">Bins out · overdue</span> ${av('S')} · Bottle steriliser ${av('A')}</span></div></div>
+<div class="c"><span class="lead">${ic('development',{size:20})}</span><div><b>Development</b><span class="m">Placeholder: a new window may start soon</span></div></div>
+</div>${tabs('today')}</div>`;
+
+const ev={2:'A',5:'S',7:'AS',10:'A',13:'S',15:'A',18:'AS',22:'S',24:'A',29:'S',4:'AS'};
+const cells=[['30',1]].concat(Array.from({length:31},(_,i)=>[String(i+1),0])).concat([['1',1],['2',1],['3',1]]);
+const cal=`<div class="phone t-l"><div class="sb"><span>08:10</span><span></span></div>
+<div class="ph"><b>December</b><span class="fab">${ic('plus',{size:22,w:2})}</span></div>
+<div class="chips"><span class="chip on">${av('A')} Alex</span><span class="chip on">${av('S')} Sam</span><span class="chip">Show: all</span></div>
+<div class="month"><div class="g">${['M','T','W','T','F','S','S'].map(x=>`<div class="wd">${x}</div>`).join('')}${cells.map(([d,out])=>{const e=out?'':(ev[d]||'');return `<div class="${out?'out':''}${d==='4'&&!out?' td':''}"><span>${d}</span><span class="dots">${e.split('').filter(Boolean).map(x=>`<i style="background:${M[x]}"></i>`).join('')}</span></div>`}).join('')}</div></div>
+<div class="ag"><div style="font-size:13px;font-weight:700">Friday 4 · today</div>
+<div class="r side" style="border-left-color:${M.A}"><b>10:00</b><div>Baby swimming ${av('A')}</div></div>
+<div class="r side" style="border-left-color:${M.S}"><b>All day</b><div>Bins out · chore ${av('S')}</div></div></div>
+${tabs('calendar')}</div>`;
+
+const night=`<div class="phone t-n"><div class="sb"><span>3:04</span><span style="color:var(--p-mut)">Night look</span></div>
+<div class="nh"><b>Quick log</b><span class="chip" style="background:transparent;border-color:var(--p-line)">${ic('baby',{size:16,w:2})}Robin</span></div>
+<div class="duty">${ic('onDuty',{size:20,w:2})}<span>Alex ${av('A')} on duty until 06:00</span></div>
+<div class="run"><div class="row">${ic('feedLeft',{size:30,w:2.25})}<div><b style="font-size:15px">Feed · left</b><div style="font-size:12px;color:var(--p-mut)">started by Alex</div></div><span class="t">12:40</span></div><div class="btns"><span>Switch side</span><span>Stop</span></div></div>
+<div class="grid6">${[['feedLeft','Feed left'],['feedRight','Feed right'],['sleep','Sleep'],['diaperWet','Wet diaper'],['diaperDirty','Dirty diaper'],['bottle','Bottle']].map(([n,l])=>`<div class="tile">${ic(n,{size:40,w:2.25})}${l}</div>`).join('')}</div>
+<div class="toast">${ic('undo',{size:20,w:2})}<span>Wet diaper logged</span><b>Undo</b></div></div>`;
+
+const P=[[welcome,'Welcome · light'],[today('t-l'),'Today · light'],[today('t-d'),'Today · dark mode'],[cal,'Calendar · light'],[night,'Quick log · 3 a.m. night look']];
+document.getElementById('phones').innerHTML=P.map(([h,c])=>`<div>${h}<div class="cap">${c}</div></div>`).join('');
+
+const T=[
+['background','Screen ground','#F7F3EA','#16180F','#0E0C08'],
+['surface','Cards, sheets, tab bar','#FFFFFF','#202419','#1B1611'],
+['surfaceMuted','Inputs, quiet fills','#EFEADD','#2A2F21',''],
+['border','Hairlines','#E3DCCB','#3A3F2E','#2A211A'],
+['text','Body text','#22241A','#EFECDF','#E9A27F'],
+['textMuted','Secondary text','#67665A','#ABA892','#8C7A6B'],
+['primary','Olive: buttons, selected tab','#5F6D2F','#B3C27A',''],
+['primaryText','Text on olive','#FFFFFF','#1A1E0E',''],
+['accent','Terracotta: "+", timers','#B5562F','#E8916B','#E9A27F'],
+['accentSoft','Live card ground (new)','#F6E3D8','#3A2418','#2B1C14'],
+['danger','Real errors only','#B3261E','#F2B8B5',''],
+['focus','Keyboard focus ring','#2F5BD3','#8EA9F5','']
+];
+const sw=c=>c?`<span class="s"><i style="background:${c}"></i><code>${c}</code></span>`:'<span style="color:var(--mute)">same as dark</span>';
+document.getElementById('tok').innerHTML=`<thead><tr><th>Token</th><th>Used for</th><th>Light</th><th>Dark</th><th>Night (new)</th></tr></thead><tbody>${T.map(([k,u,l,d,n])=>`<tr><td><code>${k}</code></td><td>${u}</td><td>${sw(l)}</td><td>${sw(d)}</td><td>${sw(n)}</td></tr>`).join('')}</tbody>`;
+
+document.getElementById('mem').innerHTML=[['#3E8E7E','Teal'],['#5B7FC9','Blue'],['#9B6BC2','Violet'],['#C2A23A','Ochre'],['#C26B8E','Rose'],['#607D8B','Slate (new)']].map(([c,l])=>`<div><i style="background:${c}"></i>${l}</div>`).join('')+`<div class="x"><i style="background:#C9845B;opacity:.5"></i>Clay (retire)</div>`;
+
+const kit=t=>`<div class="${t}"><h3>${t==='t-l'?'Light':'Dark'}</h3>
+<div class="row"><span class="b b1">Continue</span><span class="b b2">${ic('feedLeft',{size:18,w:2})}Stop timer</span><span class="b b3">Not now</span></div>
+<div class="row"><span class="chip on">${av('A')} Alex</span><span class="chip">${av('S')} Sam</span><span class="chip on">Events</span><span class="chip">Chores</span></div>
+<div class="ut">${ic('undo',{size:18,w:2})}Diaper logged<b>Undo</b></div>
+<div class="ban">${ic('sync',{size:18})}<span>Can't sync right now. Your changes are saved on this phone.</span></div>
+<div class="err">That code didn't work. Check the 6 letters and try again.</div></div>`;
+document.getElementById('kit').innerHTML=kit('t-l')+kit('t-d');
+}
+</script>
+</body>
+</html>

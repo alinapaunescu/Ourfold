@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold design brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design brief, calm and exact, like the app it describes
+   IDEA a product handbook page: the app's own green and clay, its own tokens, a ruled spec
+   PICTURE the life-stage matrix: which modules each family turns on, and a wireframe of the shell
+   COLOUR the app's tokens: deep green band, white ground, clay accent, member colours as marks
+   TYPE Figtree 700 titles + Figtree text
+   LAYOUT title and ask in a green band, matrix full width beneath; then one ruled column of sections */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141210);--paper:light-dark(#fbf8f4,#1e1b18);--muted:light-dark(#f2ede6,#2a2622);
+--ink:light-dark(#1f1b16,#f3eee8);--soft:light-dark(#6b6259,#b3a99e);--rule:light-dark(#e4ddd3,#3a342e);
+--green:light-dark(#3e6b5a,#7fb59f);--band:light-dark(#2f5446,#16241e);--bandink:#f3eee8;--clay:light-dark(#b06f47,#e0a47e);
+--teal:#3E8E7E;--clayc:#C9845B;--blue:#5B7FC9;--violet:#9B6BC2;--ochre:#C2A23A;--rose:#C26B8E}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.top h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.top p{max-width:68ch;margin:0 0 10px;font-size:17px;color:#e3ddd4}
+.top strong{color:#fff}
+.meta{font-size:14px;color:#c9d6cf;margin-top:16px}
+h2{font-size:28px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+h3{font-size:19px;margin:26px 0 6px}
+p,li{max-width:72ch}
+section{border-top:1px solid var(--rule)}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;background:var(--muted)}
+.nav a:hover,.nav a:focus-visible{background:var(--green);color:var(--bg);outline:none}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.matrix{margin-top:8px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);overflow-x:auto}
+.mx{display:grid;grid-template-columns:minmax(150px,1.4fr) repeat(4,minmax(92px,1fr));min-width:620px}
+.mx>div{padding:10px 12px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px}
+.mx .h{font-weight:700;font-size:14px;line-height:1.25;align-items:flex-end}
+.mx .h small{display:block;font-weight:500;color:var(--soft)}
+.mx .m{font-weight:600}
+.mx .m small{font-weight:400;color:var(--soft);font-size:13px;display:block}
+.mx .c{justify-content:center}
+.pill{width:100%;max-width:120px;height:26px;border-radius:999px;background:var(--rule);opacity:.55}
+.pill.on{opacity:1}
+.pill.dash{background:none;border:2px dashed var(--rule);opacity:1}
+.mx>div:nth-last-child(-n+5){border-bottom:0}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--soft);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:22px;height:10px;border-radius:999px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--rule)}
+th{font-size:14px;color:var(--soft);font-weight:600}
+td:first-child{font-weight:600}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.built{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.plan{background:color-mix(in srgb,var(--clay) 18%,transparent);color:var(--clay)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.phone{width:280px;max-width:100%;margin:0 auto;border:10px solid var(--ink);border-radius:36px;background:var(--paper);overflow:hidden;font-size:13px}
+.ph-top{display:flex;justify-content:space-between;align-items:center;padding:14px 14px 8px}
+.ph-top b{font-size:17px}
+.ph-plus{width:30px;height:30px;border-radius:50%;background:var(--green);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-right:6px}
+.card{margin:8px 12px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--rule)}
+.card b{display:block;font-size:13px}
+.card span{color:var(--soft)}
+.card.run{border-color:var(--green);box-shadow:inset 4px 0 0 var(--green)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--rule);margin-top:10px;background:var(--bg)}
+.tabs div{text-align:center;padding:8px 0 12px;font-size:11px;color:var(--soft)}
+.tabs div.on{color:var(--green);font-weight:700}
+.tabs i{display:block;width:18px;height:18px;margin:0 auto 3px;border-radius:5px;border:2px solid currentColor}
+.note{font-size:14px;color:var(--soft)}
+.flows{counter-reset:f;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.flows li{padding:14px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);max-width:none}
+.flows b{display:block}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin:10px 0}
+.sw div{border:1px solid var(--rule);border-radius:10px;overflow:hidden;font-size:13px}
+.sw i{display:block;height:40px}
+.sw span{display:block;padding:6px 8px}
+.ask{background:var(--muted);border-radius:12px;padding:16px 18px;margin-top:14px}
+ul{padding-left:1.2em}
+li{margin:4px 0}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--soft);font-weight:600}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<h1>Ourfold: brief for the mobile product design</h1>
+<p><strong>What we need from you:</strong> high-fidelity mock-ups for iPhone and Android, in light and dark mode, of a calm family app that follows a family from cycle tracking through pregnancy and a new baby to family life with kids. Two co-parents share it in real time.</p>
+<p>The app is <strong>modular</strong>: each family switches on only the features that fit their life stage, and the interface must stay uncluttered whatever is switched on. Engineering is building it phase by phase. The core, chores and lists, the shared calendar and baby tracking already run as development builds, with placeholder styling. Everything below is in scope for your mock-ups.</p>
+<p class="meta">Platforms: iPhone first, Android always at parity · Language: English (built for translation) · Status: v1 in development</p>
+</div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+<a href="#stages">Life stages</a><a href="#product">The product</a><a href="#shell">App shell</a><a href="#modules">Modules</a><a href="#novel">Signature features</a><a href="#flows">Flows to mock</a><a href="#rules">Design rules</a><a href="#visual">Visual foundation</a><a href="#deliver">Deliverables</a><a href="#open">Open questions</a>
+</nav>
+
+<main>
+<section class="band" id="stages" style="border-top:0">
+<div class="wrap">
+<h2>One app, switched on by life stage</h2>
+<p>In onboarding a family picks a life-stage preset, which turns on a set of modules in one tap. They can change it later in Settings → Life stage &amp; modules. Modules never add tabs: they plug into a few shared surfaces. Your design has to work in every column of this matrix, and in any custom mix.</p>
+<div class="matrix" role="table" aria-label="Modules switched on by each life-stage preset">
+<div class="mx" id="mx"></div>
+</div>
+<div class="legend">
+<span><i style="background:var(--green)"></i>On in this preset</span>
+<span><i style="background:var(--rule)"></i>Off, can be switched on</span>
+<span><i style="border:2px dashed var(--rule);height:12px"></i>Personal module: switched per person, never shared</span>
+</div>
+</div>
+</section>
+
+<section class="band" id="product">
+<div class="wrap">
+<h2>The product in short</h2>
+<p><strong>Ourfold is a Family Operating System.</strong> One calm app takes a family through the menstrual cycle, trying to conceive, pregnancy, newborn and infant, and toddler. Alongside run the things every household needs: a shared calendar, chores and lists.</p>
+<h3>Who uses it</h3>
+<ul>
+<li><strong>Two co-parents</strong> (any genders) share one family. Each has their own account, name and member colour. Later a caregiver (grandparent, nanny) may join, but caregiver screens are not in v1.</li>
+<li>Children are subjects of the data, not users. A child can exist before birth (due date only) and twins are separate children.</li>
+<li>Typical moment of use: <strong>3 a.m., one hand, half asleep, baby on the other arm.</strong> Design for that first, and for a calm Sunday evening planning the week second.</li>
+</ul>
+<h3>Product principles (your design tests)</h3>
+<ul>
+<li><strong>Two taps to log anything.</strong> Big targets, haptics, <em>undo instead of confirm dialogs</em>.</li>
+<li><strong>Today is the home.</strong> One prioritised feed of what matters now, built from the active modules.</li>
+<li><strong>Calm, never alarming.</strong> Neutral language, no red warnings for normal variation, no medical claims.</li>
+<li><strong>Private by default.</strong> Personal health data (the cycle) is never shown to the partner unless its owner chooses to share a summary.</li>
+<li><strong>Fair and shared.</strong> The app should lighten the mental load and make it visible, not add to it.</li>
+</ul>
+<h3>What we learned from other apps</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Kind of app</th><th>We take</th><th>We avoid</th></tr></thead>
+<tbody>
+<tr><td data-l="Kind of app">Infant development ("leaps")</td><td data-l="We take">Reassurance that fussy phases are normal and temporary; age counted from the due date</td><td data-l="We avoid">Any of their names, schedules or wording; overstated science</td></tr>
+<tr><td data-l="Kind of app">Baby tracking</td><td data-l="We take">One-tap timers, running timers both parents see, simple wake-window hints</td><td data-l="We avoid">Paywalled basics; dense charts nobody reads at 3 a.m.</td></tr>
+<tr><td data-l="Kind of app">Cycle and pregnancy</td><td data-l="We take">Predictions with honest ranges, symptom log, partner sees only a shared summary</td><td data-l="We avoid">Engagement bait, sharing health data with anyone</td></tr>
+<tr><td data-l="Kind of app">Family organiser</td><td data-l="We take">Member-coloured shared calendar, shared lists and chores</td><td data-l="We avoid">Chat, location, meal plans and everything else on one screen</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Out of scope for v1, so please don't design them: in-app chat, location sharing, meal planning, an AI assistant, a web app, subscriptions or paywalls, caregiver screens, Apple Health / Health Connect, home-screen widgets and Live Activities. Widgets and Live Activities may come later; a concept sketch is welcome but optional.</p>
+</div>
+</section>
+
+<section class="band" id="shell">
+<div class="wrap two">
+<div>
+<h2>The app shell: five tabs, one "+"</h2>
+<table>
+<thead><tr><th>Surface</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Today</td><td>The home. Cards from every active module, ranked by urgency; 6 shown, then "Show N more". A running timer always goes first.</td></tr>
+<tr><td>Calendar</td><td>Always on. Month (one dot per member colour), Week and Day timelines, Agenda. Filter chips: <em>Whose</em> (members) and <em>Show</em> (one chip per source: events, chores, later development windows, cycle, appointments).</td></tr>
+<tr><td>Track</td><td>Appears only when a tracking module is on. With one module it takes that module's name and icon (e.g. "Baby"); with several, a segmented control switches between them.</td></tr>
+<tr><td>Home</td><td>Appears only when Household is on: Chores · Lists.</td></tr>
+<tr><td>Family</td><td>Members, children, invite code, sync status, settings, account, privacy.</td></tr>
+<tr><td>"+" Quick-Log</td><td>In the header. A bottom sheet of every active module's quick actions (Feed, Sleep, Diaper, Add to list, Log period…). Hidden when empty.</td></tr>
+</tbody>
+</table>
+<p class="note">Tabs that a family doesn't need are hidden, never greyed out. If someone opens a link to a module that's off (from a notification, say), a gentle fallback screen explains why and offers the one fix: "Turn on", "Show it again", or "Add your baby's birth date".</p>
+</div>
+<div>
+<div class="phone" aria-label="Wireframe of the Today tab">
+<div class="ph-top"><b>Today</b><div class="ph-plus" aria-hidden="true">+</div></div>
+<div class="card run"><b>Running now · Feed, left side</b><span>12:40 · started by Sam · Stop · Switch side</span></div>
+<div class="card"><b>Robin</b><span>Last feed 2 h 10 min ago · next side: right · 3 wet, 1 dirty today</span></div>
+<div class="card"><b>Chores due today</b><span>Bins out (overdue) · Bottles steriliser</span></div>
+<div class="card"><b>Next up</b><span>Baby swimming · 10:00 · Alex</span></div>
+<div class="card"><b>Sam is on duty until 02:00</b><span>Send handoff brief</span></div>
+<div class="tabs"><div class="on"><i></i>Today</div><div><i></i>Calendar</div><div><i></i>Baby</div><div><i></i>Home</div><div><i></i>Family</div></div>
+</div>
+<p class="note" style="text-align:center">Composition only, not a style. Sample family: Alex and Sam, baby Robin.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="modules">
+<div class="wrap">
+<h2>Modules and the screens each one needs</h2>
+<p>"Built" means the screen exists in the development build with placeholder styling. It can be restyled freely, but keep its contents and states. "Planned" screens have no UI yet, so your mock-up defines them.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Module</th><th>Screens</th><th>Adds to Today / Calendar / "+"</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td data-l="Module">Core: sign-in &amp; onboarding</td><td data-l="Screens">Sign in (Google, email code; Apple later), welcome (name + member colour), health-data consent, life-stage preset, start or join a family (6-character invite code or link), first-sync wait</td><td data-l="Adds">n/a</td><td data-l="Status"><span class="tag built">Built</span></td></tr>
+<tr><td data-l="Module">Core: Family</td><td data-l="Screens">Family tab (members with colours, children, invite), add/edit child (name, due date, birth date), account (sign-in methods, sign out), Life stage &amp; modules (presets, a switch per module, "hide for me"), sync status and sync problems, "Reminders on time" (Android)</td><td data-l="Adds">Sync indicator in the header</td><td data-l="Status"><span class="tag built">Built</span></td></tr>
+<tr><td data-l="Module">Household</td><td data-l="Screens">Home tab: Chores (overdue / today / coming up / any time) and Lists (to-do, shopping, packing); chore editor (who, effort Quick/Medium/Big, repeat, due date); list with swipe to check or delete, drag to reorder</td><td data-l="Adds">"Chores due today" card · chores on the calendar · "Add to list"</td><td data-l="Status"><span class="tag built">Built</span></td></tr>
+<tr><td data-l="Module">Calendar</td><td data-l="Screens">Month, Week, Day, Agenda; event editor (all day, start/end, repeat, who's going, which child, place, notes, reminder); "this event / all events" choice for repeating events</td><td data-l="Adds">"Next up" card</td><td data-l="Status"><span class="tag built">Built</span></td></tr>
+<tr><td data-l="Module">Baby (infant)</td><td data-l="Screens">Track panel with quick log; running timers (feed with side switch, sleep, pump); forms for bottle (ml, breast milk/formula), medication (name, dose, minimum interval), temperature; history grouped by day with edit, swipe-delete and a duplicate hint; charts (feeds and sleep per day, 14 days); growth (weight, length, head); child switcher; "log for both" for twins</td><td data-l="Adds">"Running now" and baby summary cards · Feed, Sleep, Diaper, Bottle, Medication, Temperature</td><td data-l="Status"><span class="tag built">Built</span></td></tr>
+<tr><td data-l="Module">Development</td><td data-l="Screens">Timeline of development windows from the due date (reassurance and play ideas), window detail, milestone checklist by corrected age, a gentle "sleep has been more broken than usual this week" insight</td><td data-l="Adds">Window card · windows as all-day bands</td><td data-l="Status"><span class="tag plan">Planned</span></td></tr>
+<tr><td data-l="Module">Cycle (personal)</td><td data-l="Screens">Month view with logged flow, predicted period and estimated fertile window; day log sheet (flow, symptoms, note); insights (cycle lengths, average, variability); settings (on-device only vs synced, share a summary with partner, contraception mode hides fertility, discreet notifications, Face ID / fingerprint lock)</td><td data-l="Adds">"Period expected around…" card (the partner sees only this, and only if shared) · "Log period"</td><td data-l="Status"><span class="tag plan">Planned</span></td></tr>
+<tr><td data-l="Module">Pregnancy</td><td data-l="Screens">Setup wizard (date of last period, conception, IVF day 3 / day 5, ultrasound, or a known due date → due-date preview → visible to the family or just me); home ("24w 3d", trimester, days to go, progress ring, weekly content card, appointments, kick counter, contraction timer); "Baby is here!" birth flow; a gentle "End this pregnancy" flow</td><td data-l="Adds">Week card · appointments and due date on the calendar · Track panel</td><td data-l="Status"><span class="tag plan">Planned</span></td></tr>
+<tr><td data-l="Module">Shift handoff</td><td data-l="Screens">Duty schedule (tonight's split, alternate nights), on-duty indicator, handoff brief preview + note + send, the recipient's view</td><td data-l="Adds">On-duty header · "Send handoff" card</td><td data-l="Status"><span class="tag plan">Planned</span></td></tr>
+<tr><td data-l="Module">Fair Share</td><td data-l="Screens">Opt-in explanation for both adults, weekly balance view, Recovery Mode suggestion after a birth</td><td data-l="Adds">Sunday evening balance card</td><td data-l="Status"><span class="tag plan">Planned</span></td></tr>
+<tr><td data-l="Module">Privacy &amp; account</td><td data-l="Screens">Privacy hub (consents, what we store, cycle mode, sharing, discreet notifications, lock), data export, two-step account deletion, About with medical disclaimers</td><td data-l="Adds">n/a</td><td data-l="Status"><span class="tag plan">Planned</span></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="novel">
+<div class="wrap">
+<h2>The three signature features need the most design care</h2>
+<h3>1. Shift handoff &amp; on-duty mode</h3>
+<p>Parents split the night (for example 22:00–02:00 and 02:00–06:00). During a shift, reminders and alerts go <strong>only to the on-duty parent</strong>; the other phone stays silent. At shift change, one tap builds a <strong>handoff brief</strong>: last feed (time, side or amount), last diaper, current nap and wake window, medication given and when the next dose is allowed, plus a free-text note. The incoming parent gets it as a push notification. Design it to be read in five seconds with one eye open.</p>
+<h3>2. Life-stage autopilot</h3>
+<p>Data flows from stage to stage instead of starting over. The app never switches anything silently. It offers <strong>suggestion cards</strong> on Today with <em>Accept · Not now · Don't ask again</em>:</p>
+<ul>
+<li>A pregnancy is created while cycle tracking is on: "Use your last period to set the due date?"</li>
+<li>A birth is recorded: the child profile is created, and both parents see "Turn off Pregnancy and turn on Baby and Development?". Cycle predictions pause.</li>
+<li>About six weeks after the birth, a gentle question about the first period after birth, which resumes predictions.</li>
+<li><strong>Pregnancy loss</strong> has its own respectful path. It is reachable from settings, uses no pressure and no confirmation theatre, and immediately stops every pregnancy and baby notification. It can link to support resources (the owner will supply them). Please design this flow with particular care and restraint.</li>
+</ul>
+<h3>3. Fair Share</h3>
+<p>Opt-in and off by default, never judgemental. Once a week it shows the visible <em>and</em> invisible work of each adult: chores done (weighted by effort), care logged, night shifts covered, appointments created. It offers one gentle suggestion ("Sam has covered 5 of the last 7 nights"). <strong>Recovery Mode</strong> proposes reassigning the birthing parent's chores for the first six weeks after a birth: one tap, with undo. Personal health data never counts. Think balance, not scoreboard.</p>
+</div>
+</section>
+
+<section class="band" id="flows">
+<div class="wrap">
+<h2>Flows to mock, in priority order</h2>
+<ol class="flows">
+<li><b>1 · First run.</b> Sign in → welcome (name, colour) → consent → life-stage preset → start a family, or join with a code or link → syncing → Today. Also the partner joining an existing family.</li>
+<li><b>2 · Today in each preset.</b> Trying to conceive, Expecting, New baby, Family with kids. Show the busy state, the quiet state ("nothing needs you"), more than 6 cards, and a running timer on top.</li>
+<li><b>3 · The 3 a.m. log.</b> "+" → Feed left (one tap, a timer starts) → switch side → stop from the <em>other</em> parent's phone. Diaper in two taps. The "… logged · Undo" confirmation. Two timers running → the merge prompt.</li>
+<li><b>4 · Handoff at shift change.</b> The on-duty header, building and sending the brief, the push notification, the recipient's view.</li>
+<li><b>5 · Pregnancy to baby.</b> Setup wizard → pregnancy home → "Baby is here!" → the autopilot suggestion card on both phones → Baby turns on.</li>
+<li><b>6 · Pregnancy loss.</b> From settings, the gentle path and what Today looks like afterwards.</li>
+<li><b>7 · Cycle privacy.</b> The owner's month view and day log; the sharing setting; what the partner sees with sharing on (one card) and off (nothing).</li>
+<li><b>8 · Household together.</b> A chore list with overdue items, the chore editor, a shopping list with swipe to check, undo and drag to reorder.</li>
+<li><b>9 · Calendar.</b> Month with member dots, Week timeline with an all-day bar, the event editor, and "This event / All events" for a repeating event.</li>
+<li><b>10 · Settings.</b> Life stage &amp; modules, privacy hub, account deletion (two steps), the module-off fallback screen.</li>
+<li><b>11 · Fair Share and development.</b> The weekly balance card and Recovery Mode; the development timeline and a window starting soon.</li>
+</ol>
+</div>
+</section>
+
+<section class="band" id="rules">
+<div class="wrap">
+<h2>Design rules the build already follows</h2>
+<h3>iPhone and Android at parity</h3>
+<ul>
+<li>Every screen works on both. Please show key screens on both platforms, and say where they differ on purpose (navigation bar, back gesture, pickers, sheets).</li>
+<li>Android: edge-to-edge layout with safe areas; the hardware or gesture <em>back</em> closes sheets and modals; native date and time pickers; elevation instead of iOS shadows; Material-feeling sheets are fine.</li>
+<li>No iOS-only interaction without an Android equivalent.</li>
+</ul>
+<h3>Accessibility</h3>
+<ul>
+<li>Touch targets at least 44×44 pt; the 3 a.m. actions should be much bigger.</li>
+<li>Dynamic Type / font scaling up to the largest size, with no fixed-height text boxes. Please mock Today and the quick log at the largest text size.</li>
+<li>Full dark mode (night use is the norm, not an edge case). Consider a dim night look for the quick log.</li>
+<li>Every swipe or drag has a visible or screen-reader alternative ("Move up", "Delete").</li>
+<li>Member colours are never the only signal: pair them with initials or names.</li>
+</ul>
+<h3>Tone and safety</h3>
+<ul>
+<li>Undo instead of "Are you sure?" for anything reversible, using a 5-second undo toast or an inline line.</li>
+<li>No alarm-red for normal variation. Red is only for real errors.</li>
+<li>Notifications for cycle and pregnancy are <strong>discreet by default</strong> ("You have an update in Ourfold") and private on the lock screen.</li>
+<li><strong>No real medical content in the mock-ups.</strong> Weekly pregnancy text, development windows and milestones are written and reviewed separately. Use obviously placeholder copy, sized realistically.</li>
+<li>Medical disclaimer, shown in onboarding, About, and the cycle, pregnancy and development screens: "Estimates for information only. Not medical advice. Not a method of contraception."</li>
+</ul>
+<h3>States every screen needs</h3>
+<p>Empty, loading, the first sync, <strong>offline</strong> (everything still works; changes queue), a sync problem (a non-blocking banner, never a modal), a long family name, more than one child, twins, a module switched off by the partner while open, and the partner's changes arriving live.</p>
+<h3>Language</h3>
+<p>All text is translated later, so allow about 30 % longer strings. Use plain words and sentence case. Times and dates follow the phone's locale; ages read like "3 months old" or "24w 3d"; before the due date, "5 weeks until due date".</p>
+</div>
+</section>
+
+<section class="band" id="visual">
+<div class="wrap">
+<h2>Visual foundation today (yours to evolve)</h2>
+<p>The build uses a small token set. It is a starting point, not a brand: evolve it freely, but <strong>deliver the result as tokens</strong> (colour per light/dark, type scale, spacing, radii, elevation) so engineering can swap them in one file.</p>
+<div class="sw" id="sw"></div>
+<p class="note">Member colours: six mid-tones chosen to read on both light and dark backgrounds, none of them alarm-red. Each adult picks one at sign-up; it colours their calendar items, chores and logs.</p>
+<div class="sw" id="mc"></div>
+<div class="scroll">
+<table>
+<thead><tr><th>Type style</th><th>Size / line height</th><th>Weight</th></tr></thead>
+<tbody>
+<tr><td>Title</td><td>28 / 34</td><td>Bold</td></tr>
+<tr><td>Heading</td><td>20 / 26</td><td>Semibold</td></tr>
+<tr><td>Body</td><td>16 / 22</td><td>Regular</td></tr>
+<tr><td>Label</td><td>15 / 20</td><td>Semibold</td></tr>
+<tr><td>Caption</td><td>13 / 18</td><td>Regular</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Spacing 2 · 4 · 8 · 12 · 16 · 24 · 32. Radii 8 · 12 · 20 · pill. The system font is in use today. <strong>Icons are placeholder glyphs</strong>: we need an icon set covering today, calendar, track, home, family, plus, baby, cycle, pregnancy, development, handoff, fair share, household and settings, plus the care-event types (feed left/right, bottle, sleep, diaper, medication, temperature, pump, solids, bath, note). Please base it on an open-licence icon family, or draw it as SVG.</p>
+</div>
+</section>
+
+<section class="band" id="deliver">
+<div class="wrap">
+<h2>Deliverables</h2>
+<ul>
+<li><strong>A Figma file</strong> (or equivalent) with tokens, a component library (cards, quick-log tiles, timers, chips, segmented control, swipe rows, undo toast, banners, sheets, pickers, empty states) and every screen in the module table.</li>
+<li>Frames at iPhone 390×844 and 430×932 and Android 412×915, in <strong>light and dark</strong>. Key flows (1, 3, 4, 5) on both platforms.</li>
+<li><strong>Clickable prototypes</strong> of flows 1, 3 and 5.</li>
+<li>Notification and lock-screen mock-ups: discreet and normal, the handoff push, and a running-timer notification.</li>
+<li>Annotations: the states listed above, largest text size, motion and haptics notes, and which element is the primary action at night.</li>
+<li>Optional: app icon, splash screen, and a concept for a future widget or Live Activity showing "time since last feed".</li>
+</ul>
+</div>
+</section>
+
+<section class="band" id="open">
+<div class="wrap">
+<h2>Open questions for you</h2>
+<ul>
+<li>How should a single-module Track tab and a multi-module Track tab feel, so the change between them isn't jarring?</li>
+<li>Should the quick log have a dedicated night look (dimmer, larger, fewer choices) that turns on by time of day?</li>
+<li>How do we show "whose" at a glance (member colour, initials, avatar) without clutter on a dense calendar or history list?</li>
+<li>How visible should the sync state be? Today it's a small dot in the Family header with an expandable status.</li>
+<li>Where should the on-duty indicator live so it's always visible but never loud?</li>
+</ul>
+<div class="ask"><strong>Contact the owner</strong> with questions about scope; engineering can share screenshots of the current development build on request. Sample names (Alex, Sam, Robin) are placeholders.</div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const presets=[['Trying to conceive','preset'],['Expecting','preset'],['New baby','preset'],['Family with kids','preset']];
+const rows=[
+['Calendar','always on, shared',[1,1,1,1],'var(--blue)'],
+['Household','chores and lists',[1,1,1,1],'var(--teal)'],
+['Cycle','personal, private',[2,0,0,0],'var(--rose)'],
+['Pregnancy','week by week',[0,1,0,0],'var(--violet)'],
+['Baby','feeds, sleep, diapers',[0,0,1,0],'var(--clayc)'],
+['Development','windows, milestones',[0,0,1,1],'var(--ochre)'],
+['Shift handoff','on duty, briefs',[0,0,1,0],'var(--green)'],
+['Fair Share','opt-in balance',[0,1,1,1],'var(--clay)']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let h='<div class="h" role="columnheader">Module</div>'+presets.map(p=>'<div class="h c" role="columnheader"><span>'+esc(p[0])+'</span></div>').join('');
+h+=rows.map(r=>'<div class="m" role="rowheader">'+esc(r[0])+'<small>'+esc(r[1])+'</small></div>'+r[2].map((v,i)=>{
+ const label=esc(r[0])+' in '+esc(presets[i][0])+': '+(v===1?'on':v===2?'on, personal':'off');
+ if(v===2)return '<div class="c" role="cell" aria-label="'+label+'"><span class="pill dash" style="border-color:'+r[3]+'"></span></div>';
+ return '<div class="c" role="cell" aria-label="'+label+'"><span class="pill'+(v?' on':'')+'"'+(v?' style="background:'+r[3]+'"':'')+'></span></div>';
+}).join('')).join('');
+document.getElementById('mx').innerHTML=h;
+const sw=[['Background','#FBF8F4','#141210'],['Surface','#FFFFFF','#1E1B18'],['Muted surface','#F2EDE6','#2A2622'],['Border','#E4DDD3','#3A342E'],['Text','#1F1B16','#F3EEE8'],['Muted text','#6B6259','#B3A99E'],['Primary','#3E6B5A','#7FB59F'],['Accent','#C9845B','#E0A47E'],['Danger (errors only)','#B3443A','#E07A70']];
+document.getElementById('sw').innerHTML=sw.map(s=>'<div><i style="background:linear-gradient(90deg,'+s[1]+' 50%,'+s[2]+' 50%)"></i><span><b>'+esc(s[0])+'</b><br>'+s[1]+' · '+s[2]+'</span></div>').join('');
+const mc=[['Teal','#3E8E7E'],['Clay','#C9845B'],['Blue','#5B7FC9'],['Violet','#9B6BC2'],['Ochre','#C2A23A'],['Rose','#C26B8E']];
+document.getElementById('mc').innerHTML=mc.map(s=>'<div><i style="background:'+s[1]+'"></i><span><b>'+esc(s[0])+'</b> '+s[1]+'</span></div>').join('');
+}
+</script>
+</body>
+</html>

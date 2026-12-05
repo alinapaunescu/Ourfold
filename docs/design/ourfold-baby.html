@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold Baby design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product work: calm, exact, warm
+   IDEA by day the Baby tab is an overview; at night it turns into a log with one thing at a time
+   PICTURE three linked live phones: Alex logging, Sam's lock screen, the handover brief. Tap the first phone and the other two follow
+   COLOUR approved palette: cream, deep olive band, olive for calm, terracotta only for live, dim terracotta on near-black at night
+   TYPE Figtree 700 titles, 400/600 text, tabular numbers for timers
+   LAYOUT olive band: title, controls, three phones, what just happened; then the 3 a.m. rules, taps table, other screens, states, build notes */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16180f);--ink:light-dark(#22241a,#efecdf);--mute:light-dark(#67665a,#aba892);--line:light-dark(#e3dccb,#3a3f2e);--card:light-dark(#efeadd,#202419);--ol:light-dark(#5f6d2f,#b3c27a);--tc:light-dark(#b5562f,#e8916b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:#262a19;color:#efecdf}
+.hero .lede{color:#c9c6b0}
+.ctl{display:grid;gap:10px;margin:22px 0 24px}
+.ctl>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ctl label{font-size:14px;color:#c9c6b0;width:92px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#363b26;border-radius:22px;padding:4px;gap:2px}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:#efecdf;min-height:40px;padding:0 14px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#efecdf;color:#262a19;font-weight:700}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid #5a6040;color:#efecdf;border-radius:99px;min-height:40px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid #e8916b;outline-offset:2px}
+.stage{display:grid;grid-template-columns:repeat(3,300px);gap:28px;justify-content:center;align-items:start}
+.cap{font-size:14px;color:#c9c6b0;text-align:center;margin-top:10px;max-width:300px}
+.cap b{color:#fff;display:block}
+.feed{margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;font-size:14px;color:#ddd9c6}
+.feed h3{color:#fff;font-size:16px}
+.feed ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.feed li{border-left:2px solid #5a6040;padding-left:10px}
+.feed li b{color:#fff;font-variant-numeric:tabular-nums}
+.feed .q{color:#9c9984}
+/* phone frames */
+.phone{width:300px;height:640px;border-radius:44px;border:9px solid #0c0d08;overflow:hidden;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-ink);box-shadow:0 0 0 1px #3d4224;position:relative;--knock:var(--p-surf)}
+.phone.and{border-radius:30px}
+.t-l{--p-bg:#f7f3ea;--p-surf:#fff;--p-mut:#67665a;--p-ink:#22241a;--p-line:#e3dccb;--p-ol:#5f6d2f;--p-olsoft:#e8ecd6;--p-oltext:#fff;--p-tc:#b5562f;--p-tcsoft:#f6e3d8;--p-tctext:#8f3f1f}
+.t-n{--p-bg:#0e0c08;--p-surf:#1b1611;--p-mut:#8c7a6b;--p-ink:#e9a27f;--p-line:#2a211a;--p-ol:#e9a27f;--p-olsoft:#2b1c14;--p-oltext:#0e0c08;--p-tc:#e9a27f;--p-tcsoft:#2b1c14;--p-tctext:#f3b896}
+.t-k{--p-bg:#1d2114;--p-surf:rgba(255,255,255,.14);--p-mut:#c9c6b0;--p-ink:#f4efe4;--p-line:rgba(255,255,255,.2)}
+.t-k.night{--p-bg:#050403;--p-ink:#6b5a4c;--p-mut:#4a3e34}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 4px;font-size:13px;font-weight:600;position:relative;min-height:34px;font-variant-numeric:tabular-nums}
+.sb .isl{position:absolute;left:50%;top:9px;width:84px;height:23px;margin-left:-42px;border-radius:99px;background:#000}
+.and .sb{padding:10px 18px 4px}
+.and .sb .isl{width:11px;height:11px;margin-left:-5px;top:11px}
+.sb .ind{display:flex;gap:4px;align-items:center}
+.sb .ind i{display:block;width:16px;height:9px;border:1.5px solid currentColor;border-radius:3px;position:relative}
+.sb .ind i::after{content:"";position:absolute;inset:1px 4px 1px 1px;background:currentColor;border-radius:1px}
+.sb .ind s{display:block;width:12px;height:9px;background:linear-gradient(90deg,currentColor 2px,transparent 2px 4px,currentColor 4px 6px,transparent 6px 8px,currentColor 8px 10px,transparent 10px);clip-path:polygon(0 100%,100% 0,100% 100%)}
+.home{height:20px;display:grid;place-items:center;flex:none}
+.home::after{content:"";width:110px;height:4px;border-radius:9px;background:var(--p-ink);opacity:.45}
+.and .home::after{width:80px;height:3px}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.sel .i.dot{fill:var(--knock)}
+.phone button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.phone button:focus-visible{outline:3px solid var(--p-tc);outline-offset:1px}
+/* day Baby tab */
+.hd{padding:2px 14px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd b{font-size:24px;line-height:1.1;letter-spacing:-.01em}
+.hd small{display:block;color:var(--p-mut);font-size:12.5px}
+.nl{border:1px solid var(--p-line);background:var(--p-surf);border-radius:99px;min-height:36px;padding:0 11px;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--p-ol)}
+.kids{display:flex;gap:4px;margin:0 12px 8px;background:var(--p-olsoft);border-radius:14px;padding:3px}
+.kids button{flex:1;border:0;background:none;border-radius:11px;min-height:36px;font-size:13.5px;font-weight:600;color:var(--p-mut)}
+.kids button[aria-pressed=true]{background:var(--p-surf);color:var(--p-ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.t-n .kids button{min-height:46px;font-size:16px}
+.both{display:flex;align-items:center;justify-content:space-between;margin:-2px 14px 8px;font-size:12.5px;color:var(--p-mut)}
+.sw{width:42px;height:26px;border-radius:99px;background:var(--p-line);border:0;position:relative;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--p-ol)}
+.sw[aria-checked=true]::after{left:19px}
+.t-n .sw::after{background:#0e0c08}
+.scr{flex:1;overflow-y:auto;padding:0 12px 10px;display:grid;gap:8px;align-content:start;scrollbar-width:thin}
+.sum{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:11.5px;line-height:1.3;color:var(--p-mut)}
+.sum div{padding:9px 9px 10px}
+.sum div+div{border-left:1px solid var(--p-line)}
+.sum b{display:block;font-size:15px;color:var(--p-ink);font-variant-numeric:tabular-nums;margin-bottom:1px}
+.qg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.qg button{background:var(--p-surf);border:1px solid var(--p-line);border-radius:14px;min-height:58px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--p-ink)}
+.qg button .ic{color:var(--p-ol)}
+.qg button.nx{border-color:var(--p-ol);box-shadow:inset 0 0 0 1px var(--p-ol)}
+.qg button.nx small{font-size:9.5px;color:var(--p-ol);font-weight:700;line-height:1}
+.live{background:var(--p-tcsoft);color:var(--p-tctext);border-radius:16px;padding:10px 11px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 9px;align-items:center;font-size:12.5px;--knock:var(--p-tcsoft)}
+.live .lead{width:34px;height:34px;border-radius:50%;background:var(--p-tc);color:var(--p-tcsoft);display:grid;place-items:center;--knock:var(--p-tc)}
+.live b{display:block;font-size:14px}
+.live .tm{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.live .acts{grid-column:1/-1;display:flex;gap:6px}
+.live .acts button{flex:1;border:0;border-radius:10px;min-height:38px;font-weight:700;font-size:13px;background:var(--p-tc);color:#fff}
+.live .acts button.q{background:none;box-shadow:inset 0 0 0 1.5px currentColor;color:inherit}
+.sec{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--p-mut);margin-top:4px;padding:0 2px}
+.sec b{font-size:14px;color:var(--p-ink)}
+.tline{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;padding:2px 10px}
+.tline div{display:grid;grid-template-columns:40px 20px minmax(0,1fr) 18px;gap:7px;align-items:center;padding:7px 0;font-size:12.5px;line-height:1.3}
+.tline div+div{border-top:1px solid var(--p-line)}
+.tline .t{font-variant-numeric:tabular-nums;color:var(--p-mut);font-size:12px}
+.tline .ic{color:var(--p-ol)}
+.tline .new{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:var(--p-olsoft)}to{background:transparent}}
+.av{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;flex:none}
+.links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.links span{display:grid;justify-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--p-ol);background:var(--p-olsoft);border-radius:12px;padding:8px 0;--knock:var(--p-olsoft)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--p-line);background:var(--p-surf);padding:6px 2px 0;--knock:var(--p-surf);flex:none}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--p-mut);font-weight:500}
+.tabs .on{color:var(--p-ol);font-weight:700}
+.tabs .pill{padding:2px 12px;border-radius:99px}
+.tabs .on .pill{background:var(--p-olsoft);--knock:var(--p-olsoft)}
+.and .tabs{padding-top:10px}
+.and .tabs .pill{padding:4px 18px}
+/* sheets */
+.dim{position:absolute;inset:0;background:rgba(10,10,6,.42);z-index:3}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--p-surf);border-radius:24px 24px 0 0;padding:8px 14px 26px;display:grid;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.t-n .sheet{background:#15110c;border-top:1px solid var(--p-line)}
+.sheet .grab{width:38px;height:5px;border-radius:9px;background:var(--p-line);justify-self:center}
+.sheet h4{margin:0;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.sheet h4 button{border:0;background:none;color:var(--p-ol);font-size:14px;font-weight:600;min-height:40px;padding:0 4px}
+.sheet .note{font-size:12.5px;color:var(--p-mut);line-height:1.4;margin:0}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opts button,.bigb{border:1px solid var(--p-line);background:var(--p-bg);border-radius:18px;min-height:84px;display:grid;justify-items:center;align-content:center;gap:5px;font-weight:700;font-size:15px}
+.t-n .opts button{min-height:104px;font-size:17px;background:var(--p-surf)}
+.amt{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:8px;text-align:center}
+.amt button{height:56px;border-radius:50%;border:1px solid var(--p-line);background:var(--p-bg);font-size:26px;font-weight:600}
+.amt b{font-size:38px;font-variant-numeric:tabular-nums;line-height:1}
+.amt small{display:block;font-size:13px;color:var(--p-mut);font-weight:600}
+.mini{display:flex;gap:6px}
+.mini button{flex:1;border:1px solid var(--p-line);background:none;border-radius:12px;min-height:42px;font-size:13.5px;font-weight:600;color:var(--p-mut)}
+.mini button[aria-pressed=true]{background:var(--p-olsoft);color:var(--p-ol);border-color:transparent}
+.save{border:0;border-radius:16px;min-height:58px;background:var(--p-ol);color:var(--p-oltext)!important;font-weight:700;font-size:17px}
+.rows{display:grid;gap:6px}
+.rows button{display:flex;align-items:center;gap:12px;border:1px solid var(--p-line);background:var(--p-bg);border-radius:14px;min-height:52px;padding:0 14px;font-size:15px;font-weight:600;text-align:left}
+.rows button .ic{color:var(--p-ol)}
+.rows button span{flex:1}
+.rows button small{color:var(--p-mut);font-weight:500;font-size:12px}
+.t-n .rows button{background:var(--p-surf);min-height:60px}
+.medbox{background:var(--p-olsoft);border-radius:14px;padding:11px 12px;font-size:13px;line-height:1.45}
+.medbox b{display:block;font-size:15px}
+/* night log */
+.duty{margin:0 12px 8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--p-mut);--knock:var(--p-bg)}
+.duty .ic{color:var(--p-ink)}
+.nh{padding:0 16px 10px}
+.nh b{font-size:26px;display:block;line-height:1.1;letter-spacing:-.01em}
+.nh span{font-size:14px;color:var(--p-mut);display:block;margin-top:3px}
+.nh em{font-style:normal;color:var(--p-ink);font-weight:700}
+.nrun{margin:0 12px 10px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:18px;padding:10px 10px 10px 14px;display:flex;align-items:center;gap:10px}
+.nrun div{flex:1;font-size:13px;color:var(--p-mut);line-height:1.3}
+.nrun div b{display:block;color:var(--p-ink);font-size:22px;font-variant-numeric:tabular-nums}
+.nrun button{border:0;background:var(--p-tc);color:#0e0c08;border-radius:14px;min-height:54px;padding:0 14px;font-weight:700;font-size:15px}
+.nspace{flex:1}
+.ntiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+.ntiles button{background:var(--p-surf);border:1px solid var(--p-line);border-radius:22px;height:106px;display:grid;place-content:center;justify-items:center;gap:7px;font-weight:700;font-size:16px;position:relative}
+.ntiles button small{position:absolute;top:8px;right:10px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--p-bg);background:var(--p-ink);border-radius:99px;padding:1px 7px}
+.ntiles2{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px 0}
+.ntiles2 button{background:none;border:1px solid var(--p-line);border-radius:18px;height:58px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px}
+.dayl{display:flex;justify-content:center;padding:8px 0 2px}
+.dayl button{border:0;background:none;color:var(--p-mut);font-size:13px;min-height:40px;display:flex;gap:6px;align-items:center}
+.runv{flex:1;display:grid;align-content:center;justify-items:center;text-align:center;padding:0 16px;gap:6px}
+.runv .side{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:6px 14px;background:var(--p-surf);border:1px solid var(--p-line);font-weight:700;font-size:16px}
+.runv .bigt{font-size:68px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.02em;margin-top:8px}
+.runv small{color:var(--p-mut);font-size:13.5px}
+.runb{display:grid;gap:8px;padding:0 12px}
+.runb button{border:1px solid var(--p-line);background:var(--p-surf);border-radius:20px;min-height:70px;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px}
+.runb button.stop{background:var(--p-tc);color:#0e0c08;border:0}
+.undo{position:absolute;left:10px;right:10px;bottom:76px;z-index:5;background:#22241a;color:#f4efe4;border-radius:14px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3);animation:up .2s ease-out}
+.t-n .undo{position:static;margin:8px 12px 0;min-height:48px;background:#2b1c14;color:#f3b896;box-shadow:none}
+.undo span{flex:1}
+.undo button{border:0;background:none;color:#cdd99a;font-weight:700;font-size:14px;min-height:40px;padding:0 10px}
+.t-n .undo button{color:#e9a27f}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+.pulse{animation:pul .35s ease-out}
+@keyframes pul{50%{transform:scale(.96)}}
+/* lock screen */
+.lock{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 10px 0;color:var(--p-ink)}
+.lock .date{font-size:14px;font-weight:600;margin-top:6px;opacity:.9}
+.lock .clock{font-size:76px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.and .lock{align-items:flex-start;padding-left:18px}
+.and .lock .clock{font-size:64px;font-weight:500;line-height:.95;margin-top:12px}
+.and .lock .date{margin-top:4px}
+.lock .fill{flex:1}
+.la{width:100%;background:rgba(0,0,0,.55);color:#f4efe4;border-radius:22px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:12.5px;margin-bottom:10px;backdrop-filter:blur(6px)}
+.la .mk{width:30px;height:30px}
+.la b{font-size:14px;display:block}
+.la .tm{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:#e8916b}
+.la .acts{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
+.la .acts span{flex:1;text-align:center;border-radius:99px;background:rgba(255,255,255,.14);padding:7px 0;font-weight:700}
+.and .la{border-radius:20px;background:#2c3020;grid-template-columns:auto 1fr}
+.and .la .tm{grid-column:2;font-size:22px;justify-self:start}
+.and .la .acts span{border-radius:10px;background:none;color:#cdd99a;text-align:left;flex:none;padding:7px 12px 7px 0}
+.lockhint{width:100%;border:1.5px dashed rgba(255,255,255,.28);border-radius:20px;padding:14px;font-size:12.5px;color:#c9c6b0;text-align:center;margin-bottom:14px;line-height:1.4}
+.night .lockhint{border-color:#2a211a;color:#6b5a4c}
+.lockfoot{display:flex;justify-content:space-between;width:100%;padding:0 26px 6px}
+.lockfoot span{width:44px;height:44px;border-radius:50%;background:var(--p-surf);display:grid;place-items:center}
+.and .lockfoot{padding:0 18px 6px}
+/* brief */
+.push{margin:4px 10px 10px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:18px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;line-height:1.35}
+.push .mk{grid-row:span 2;width:30px;height:30px}
+.push b{font-size:13.5px}
+.push small{color:var(--p-mut)}
+.brief{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;padding:2px 12px}
+.brief div{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;padding:9px 0;font-size:12.5px;line-height:1.35;color:var(--p-mut)}
+.brief div+div{border-top:1px solid var(--p-line)}
+.brief b{display:block;color:var(--p-ink);font-size:14px;font-variant-numeric:tabular-nums}
+.brief .ic{color:var(--p-ol);margin-top:2px}
+.noteb{border-radius:14px;background:var(--p-olsoft);padding:10px 12px;font-size:13px;line-height:1.4}
+.noteb small{display:block;color:var(--p-mut);font-size:11.5px;margin-bottom:2px}
+.ta{border:1px solid var(--p-line);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--p-mut);min-height:58px;background:var(--p-surf)}
+/* notes */
+.sec button{border:0;background:none;color:var(--p-ol);font-weight:600;font-size:12.5px;min-height:32px;padding:0}
+.nsec{display:grid;gap:6px}
+.pinc{background:var(--p-olsoft);border-radius:14px;padding:9px 11px;font-size:12.5px;line-height:1.38;display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;--knock:var(--p-olsoft)}
+.pinc .ic{color:var(--p-ol);margin-top:1px}
+.pinc b{font-size:14px;font-variant-numeric:tabular-nums}
+.pinc small{display:block;color:var(--p-mut);font-size:11px;margin-top:2px}
+.nadd{border:1px dashed var(--p-line);background:none;border-radius:14px;min-height:44px;font-weight:600;font-size:13px;color:var(--p-ol)!important;display:flex;align-items:center;justify-content:center;gap:6px}
+.back{border:0;background:none;color:var(--p-ol)!important;font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center;gap:2px;padding:0 8px}
+.srch{margin:0 12px 8px;display:flex;align-items:center;gap:8px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:12px;padding:0 10px;color:var(--p-mut);flex:none}
+.srch input{border:0;background:none;font:inherit;font-size:13.5px;color:var(--p-ink);flex:1;outline:none;min-height:40px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none;flex:none}
+.chips button{flex:none;border:1px solid var(--p-line);background:var(--p-surf);border-radius:99px;min-height:34px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--p-mut)}
+.chips button[aria-pressed=true]{background:var(--p-ol);color:var(--p-oltext);border-color:transparent}
+.nitem{background:var(--p-surf);border:1px solid var(--p-line);border-radius:14px;padding:9px 6px 9px 11px;display:grid;grid-template-columns:20px minmax(0,1fr) 32px;gap:4px 8px;font-size:12.5px;line-height:1.4;--knock:var(--p-surf)}
+.nitem>.ic{color:var(--p-ol);margin-top:2px}
+.nitem .meta{color:var(--p-mut);font-size:11.5px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:1px}
+.nitem .meta .av{width:16px;height:16px;font-size:8.5px}
+.nitem .kg{display:block;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.nitem .d{display:block;color:var(--p-mut);font-size:11.5px}
+.pinb{border:0;background:none;color:var(--p-mut)!important;width:32px;height:32px;display:grid;place-items:center;padding:0}
+.pinb[aria-pressed=true]{color:var(--p-ol)!important}
+.nitem.new{animation:flash 1.6s ease-out}
+.grp{font-size:11px;font-weight:700;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;margin:4px 2px -2px}
+.nempty{text-align:center;color:var(--p-mut);font-size:13px;padding:24px 10px}
+.fabn{position:absolute;right:14px;bottom:86px;width:54px;height:54px;border-radius:18px;background:var(--p-ol);color:var(--p-oltext)!important;border:0;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:2}
+.sheet{max-height:92%;overflow-y:auto}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds button{border:1px solid var(--p-line);background:var(--p-bg);border-radius:99px;min-height:36px;padding:0 11px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:5px}
+.kinds button[aria-pressed=true]{background:var(--p-olsoft);border-color:var(--p-ol);color:var(--p-ol)}
+.sheet textarea{font:inherit;font-size:14px;border:1px solid var(--p-line);border-radius:12px;padding:10px;min-height:76px;resize:none;background:var(--p-bg);color:var(--p-ink);width:100%}
+.sheet textarea:focus{outline:2px solid var(--p-ol);outline-offset:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.step{border:1px solid var(--p-line);border-radius:12px;padding:6px;display:grid;grid-template-columns:36px 1fr 36px;align-items:center;text-align:center;background:var(--p-bg)}
+.step button{height:36px;border-radius:50%;border:0;background:var(--p-olsoft);font-size:18px;font-weight:700;color:var(--p-ol)!important}
+.step b{font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}
+.step small{display:block;font-size:10.5px;color:var(--p-mut)}
+.pinrow{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:600}
+.err{color:var(--p-tctext);font-size:12.5px;margin:-4px 0 0}
+/* sections */
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 26px;margin-top:20px}
+.rules div{border-top:2px solid var(--ink);padding-top:12px}
+.rules p{font-size:15px;color:var(--mute);margin:0}
+.when{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.when div{background:var(--card);border-radius:16px;padding:16px;font-size:15px}
+.when b{display:block;font-size:16px;margin-bottom:4px}
+.when p{margin:0;color:var(--mute)}
+.minis{display:grid;grid-template-columns:repeat(4,240px);gap:22px;justify-content:center;margin-top:22px}
+.minis .phone{width:240px;height:500px;border-radius:36px;border-width:7px}
+.minis .cap{color:var(--mute);max-width:240px}
+.minis .cap b{color:var(--ink)}
+.mh{padding:2px 12px 8px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:6px}
+.mh .ic{color:var(--p-ol)}
+.bars{display:grid;gap:6px;padding:0 10px}
+.bars .r{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center;font-size:10.5px;color:var(--p-mut)}
+.bars .lane{position:relative;height:22px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:6px;overflow:hidden}
+.bars .lane i{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.bars .ax{display:flex;justify-content:space-between;font-size:9.5px;color:var(--p-mut);padding-left:40px}
+.key{display:flex;gap:10px;font-size:10.5px;color:var(--p-mut);padding:6px 12px;flex-wrap:wrap}
+.key span{display:flex;align-items:center;gap:4px}
+.key i{width:10px;height:10px;border-radius:3px;display:block}
+.form{display:grid;gap:8px;padding:0 12px;font-size:12.5px}
+.form .f{background:var(--p-surf);border:1px solid var(--p-line);border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.form .f span{color:var(--p-mut)}
+.form .f b{font-variant-numeric:tabular-nums}
+.form .del{color:var(--p-tctext);font-weight:600;text-align:center;padding:10px}
+.spark{background:var(--p-surf);border:1px solid var(--p-line);border-radius:12px;padding:8px 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td b{font-weight:600}
+.flag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:0 8px;background:light-dark(#f6e3d8,#3a2418);color:light-dark(#8f3f1f,#f0a580);white-space:nowrap}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1080px){.stage{grid-template-columns:repeat(2,300px)}.minis{grid-template-columns:repeat(2,240px)}.rules{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.stage{grid-template-columns:300px}.feed,.when,.rules{grid-template-columns:1fr}.ctl label{width:100%}}
+@media(max-width:600px){.minis{grid-template-columns:240px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";color:var(--mute)}}
+@media(max-width:340px){.phone{width:280px}.stage{grid-template-columns:280px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Baby: an overview by day, one thing at a time at 3 a.m.</h1>
+    <p class="lede" style="margin-top:12px">Approved 4 December 2026. A working prototype with three linked phones. Tap the first phone the way Alex would. Sam's lock screen and the handover brief follow along.</p>
+    <div class="ctl">
+      <div><label>Time</label><span class="seg" id="cTime"></span></div>
+      <div><label>Babies</label><span class="seg" id="cKids"></span></div>
+      <div><label>Phone</label><span class="seg" id="cOs"></span></div>
+      <div><label></label><button class="reset" id="reset">Start this scene again</button></div>
+    </div>
+    <div class="stage">
+      <div><div class="phone" id="p1"></div><div class="cap" id="c1"></div></div>
+      <div><div class="phone" id="p2"></div><div class="cap" id="c2"></div></div>
+      <div><div class="phone" id="p3"></div><div class="cap" id="c3"></div></div>
+    </div>
+    <div class="feed">
+      <div><h3>What just happened</h3><ol id="feed"></ol></div>
+      <div><h3>Try this</h3><ol id="try"></ol></div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>The 3 a.m. rules</h2>
+    <p class="lede">The night look follows the same eight rules on iPhone and Android.</p>
+    <div class="rules">
+      <div><h3>One thing at a time</h3><p>At night the Baby tab becomes a log, not a dashboard. It shows the next side, anything running and four big buttons. History and charts wait until morning.</p></div>
+      <div><h3>Two taps at most</h3><p>Starting a feed also ends a running sleep, so "woke up and fed" is one tap. Bottle remembers the last amount, so it's Bottle, then Save.</p></div>
+      <div><h3>Thumb reach</h3><p>Every button sits in the lower two thirds of the screen. Nothing you need is in the top corners.</p></div>
+      <div><h3>Undo instead of "Are you sure?"</h3><p>Every log shows Undo for 6 seconds. Anything can be fixed later in History. No confirmation dialogs at night.</p></div>
+      <div><h3>No white light</h3><p>Dim terracotta on near-black, with no white sheets or pictures. The app never changes screen brightness by itself.</p></div>
+      <div><h3>Felt, not heard</h3><p>Each log gives one light haptic (iOS light impact, Android CONFIRM). Ourfold never plays a sound at night.</p></div>
+      <div><h3>One phone wakes</h3><p>Only the parent on duty gets alerts and the lock-screen timer. The other phone stays dark, and logs still sync to it quietly.</p></div>
+      <div><h3>Read it half-asleep</h3><p>Lead with time since ("2 h 04 ago"), then the clock time. Use large tabular numbers and short words. Never show a chart at night.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>When the night look turns on</h2>
+    <div class="when">
+      <div><b>Your night shift starts</b><p>With Night shifts on, the night look opens for the parent on duty and stays off for the other.</p></div>
+      <div><b>Or the night window, if you use it</b><p>Without shifts, it turns on from 22:00 to 06:00 on both phones. You can change the hours or turn it off in Settings.</p></div>
+      <div><b>Or by hand</b><p>The Night button on the Baby tab opens it at any hour. "Day look" (or Android back) closes it. A running timer is never stopped by leaving.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Taps to log</h2>
+    <p class="lede">Counted from the night look, with the baby already chosen.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>What</th><th>Taps</th><th>How</th></tr></thead>
+      <tbody>
+        <tr><td data-l="What"><b>Start a feed</b></td><td data-l="Taps">1</td><td data-l="How">Left or Right. The next side is marked. A running sleep ends in the same tap.</td></tr>
+        <tr><td data-l="What"><b>Switch side, stop</b></td><td data-l="Taps">1 each</td><td data-l="How">Big buttons on the running screen. Time on each side is kept.</td></tr>
+        <tr><td data-l="What"><b>Sleep, woke up</b></td><td data-l="Taps">1 each</td><td data-l="How">Sleep starts a timer. "Woke up" sits on the running strip.</td></tr>
+        <tr><td data-l="What"><b>Diaper</b></td><td data-l="Taps">2</td><td data-l="How">Diaper, then Wet, Dirty or Both.</td></tr>
+        <tr><td data-l="What"><b>Bottle</b></td><td data-l="Taps">2</td><td data-l="How">Bottle, then Save. The amount and content are last time's; − and + change it in 10 ml steps.</td></tr>
+        <tr><td data-l="What"><b>Medicine</b></td><td data-l="Taps">3 <span class="flag">approved exception</span></td><td data-l="How">More, the medicine, then "Log a dose". The extra tap is on purpose, so a stray tap never records a dose. The name, dose and interval are what the parent typed. Ourfold never suggests them.</td></tr>
+        <tr><td data-l="What"><b>Temperature, pump, note, bath</b></td><td data-l="Taps">2 + typing</td><td data-l="How">More, then a short form. They need a number or words, so they can't be two taps.</td></tr>
+        <tr><td data-l="What"><b>A note</b></td><td data-l="Taps">2 + typing</td><td data-l="How">Add a note (or More, then Note at night), type, Save. Weight starts at the last value, with − and + in 0.1 kg steps.</td></tr>
+        <tr><td data-l="What"><b>A past feed</b></td><td data-l="Taps">by day</td><td data-l="How">"Add earlier" is in History, not in the night look.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>The rest of Baby, by day</h2>
+    <p class="lede">These open from the row at the bottom of the Baby tab. They already exist in the app; this is their new look.</p>
+    <div class="minis" id="minis"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>States and edge cases</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Case</th><th>What you see</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Case"><b>First night, nothing logged</b></td><td data-l="What you see">The four buttons and "Nothing logged yet tonight". No next side until the first feed.</td></tr>
+        <tr><td data-l="Case"><b>Twins</b></td><td data-l="What you see">Big Robin / Ash switch at the top. "Log for both" covers diapers, bottles and sleep. Feeds are per baby, and both can run at once (tandem).</td></tr>
+        <tr><td data-l="Case"><b>Both parents tap Stop</b></td><td data-l="What you see">The earlier stop wins (already a server rule). The other phone says "Sam stopped it at 03:21".</td></tr>
+        <tr><td data-l="Case"><b>A timer left running</b></td><td data-l="What you see">After 2 hours of feeding or 14 hours of sleep, one quiet line appears: "Still going? Stop it at…" with a time picker. It has no sound and is never shown as a warning. These limits are app settings, not medical advice.</td></tr>
+        <tr><td data-l="Case"><b>Offline</b></td><td data-l="What you see">Logs save on the phone right away. A small "Saved here, will sync" shows until the partner's phone has them.</td></tr>
+        <tr><td data-l="Case"><b>Born early</b></td><td data-l="What you see">Age shows both: "10 weeks · 6 weeks corrected". The corrected age is used for development and growth.</td></tr>
+        <tr><td data-l="Case"><b>Medicine before your interval</b></td><td data-l="What you see">A calm line: "Your interval allows the next dose from 04:10". You can still log it. Ourfold doesn't block it, warn in red, or give advice.</td></tr>
+        <tr><td data-l="Case"><b>Largest text</b></td><td data-l="What you see">Night buttons become one column, labels never cut off, and the timer shrinks to fit the width.</td></tr>
+        <tr><td data-l="Case"><b>VoiceOver and TalkBack</b></td><td data-l="What you see">Buttons say what they do ("Start feed, left side, next side"). After a log the app announces "Feed started, left. Undo available."</td></tr>
+        <tr><td data-l="Case"><b>Android back</b></td><td data-l="What you see">Closes a sheet first, then the night look. It never stops or discards a running timer.</td></tr>
+        <tr><td data-l="Case"><b>Notes</b></td><td data-l="What you see">Both parents can add, edit, pin and delete. An edited note shows "edited by Sam". Search covers the words, the kind and weights. With no notes yet: "Notes you add about Robin stay here."</td></tr>
+        <tr><td data-l="Case"><b>Baby module off</b></td><td data-l="What you see">The tab and night look disappear. Data is kept, and nothing is deleted without a separate confirmed step.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>What the build would need</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Change</th><th>Where</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Change"><b>Night look screen</b></td><td data-l="Where">New screen in the infant module, reusing QuickButtons, RunningTimers and UndoBar</td><td data-l="Status">Design only</td></tr>
+        <tr><td data-l="Change"><b>A feed or sleep start ends the other running timer</b></td><td data-l="Where">useCareActions: one Undo restores both</td><td data-l="Status">Small logic change</td></tr>
+        <tr><td data-l="Change"><b>Bottle remembers the last amount</b></td><td data-l="Where">Read from the last bottle row; no schema change</td><td data-l="Status">Small</td></tr>
+        <tr><td data-l="Change"><b>Log for both (twins)</b></td><td data-l="Where">Quick log writes one row per child</td><td data-l="Status">Already in the plan (Phase 7, step 8)</td></tr>
+        <tr><td data-l="Change"><b>Night look follows your shift</b></td><td data-l="Where">Reads duty_shifts (in the database since migration 0009)</td><td data-l="Status">Needs the Night shifts module (Phase 12); until then the 22:00–06:00 window</td></tr>
+        <tr><td data-l="Change"><b>Handover brief</b></td><td data-l="Where">handoff_briefs and the notify-family function, auto-filled from care_events</td><td data-l="Status">Phase 12 as planned</td></tr>
+        <tr><td data-l="Change"><b>Lock-screen timer</b></td><td data-l="Where">iOS Live Activity (Swift target); Android ongoing notification with Stop and Switch</td><td data-l="Status">Stretch phase S2. Until then, nothing on the lock screen</td></tr>
+        <tr><td data-l="Change"><b>Medicine takes 3 taps</b></td><td data-l="Where">Deliberate exception to "two taps to log anything"</td><td data-l="Status">Approved 4 December</td></tr>
+        <tr><td data-l="Change"><b>Notes about the baby</b></td><td data-l="Where">New child_notes table (family scope, editable, soft delete): kind, text up to 2,000 characters, pinned. Weight and size notes write growth_measurements, so Growth and Notes share one record. Today's care_events "note" type stays for quick timed notes</td><td data-l="Status"><span class="flag">needs a migration</span></td></tr>
+        <tr><td data-l="Change"><b>Haptics</b></td><td data-l="Where">expo-haptics, already in the stack</td><td data-l="Status">Ready</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:18px">Sample data only. The medicine name is a placeholder: Ourfold stores what parents type and shows no doses or intervals of its own. Growth percentiles come later and need a content review, TODO(content-review).</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+today:{d:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>'},
+calendar:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>'},
+home:{d:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V15h4v5.5"/>'},
+settings:{d:'<path d="M4 7h8M16 7h4M4 17h3M11 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'},
+baby:{d:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><path class="i" d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/><circle class="dot i" cx="9.3" cy="12.3" r="1"/><circle class="dot i" cx="14.7" cy="12.3" r="1"/>',f:'<circle cx="12" cy="13" r="7.5"/>'},
+feedLeft:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path class="dot" d="M12 4a8 8 0 0 0 0 16z"/>'},
+feedRight:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path class="dot" d="M12 4a8 8 0 0 1 0 16z"/>'},
+sleep:{d:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/><path d="M15 3.5h3l-3 3.5h3"/>'},
+diaper:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path d="M7 7.5V11M17 7.5V11"/>'},
+diaperWet:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path d="M12 10.5c1.1 1.3 1.8 2.3 1.8 3.2a1.8 1.8 0 0 1-3.6 0c0-.9.7-1.9 1.8-3.2z"/>'},
+diaperDirty:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><circle class="dot" cx="12" cy="12.8" r="1.9"/>'},
+diaperBoth:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path d="M9.3 10.8c.8.9 1.2 1.6 1.2 2.2a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.3 1.2-2.2z"/><circle class="dot" cx="14.8" cy="13" r="1.6"/>'},
+bottle:{d:'<path d="M8.5 9.5h7V19a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M7.5 9.5h9"/><path d="M10.5 9.5v-3a1.5 1.5 0 0 1 3 0v3"/>'},
+more:{d:'<circle class="dot" cx="6" cy="12" r="1.6"/><circle class="dot" cx="12" cy="12" r="1.6"/><circle class="dot" cx="18" cy="12" r="1.6"/>'},
+medication:{d:'<g transform="rotate(-45 12 12)"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5"/><path d="M12 8.5v7"/></g>'},
+temp:{d:'<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><circle class="dot" cx="12" cy="17.5" r="1.6"/><path d="M12 15.9V9"/>'},
+pump:{d:'<path d="M5 4.5h14l-5 6.5v7.5l-4 2v-9.5z"/>'},
+note:{d:'<path d="M6 3.5h8.5L18 7v13.5H6z"/><path d="M9 11h6M9 15h4"/>'},
+bath:{d:'<path d="M3.5 12h17v2a5 5 0 0 1-5 5h-7a5 5 0 0 1-5-5z"/><path d="M6.5 12V6.5a2 2 0 0 1 3.8-.9"/><path d="M7 19l-1 2M17 19l1 2"/>'},
+stop:{d:'<rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/>'},
+swap:{d:'<path d="M4 8.5h14.5M15 5l3.5 3.5L15 12M20 15.5H5.5M9 12l-3.5 3.5L9 19"/>'},
+onDuty:{d:'<path d="M17.5 15.5A7.5 7.5 0 1 1 8.5 5a6 6 0 0 0 9 10.5z"/><circle class="dot" cx="18.5" cy="6" r="2.3"/>'},
+history:{d:'<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.5H8"/><path d="M12 8v4.2l2.8 1.8"/>'},
+chart:{d:'<path d="M5 20V12M10 20V6M15 20v-8M20 20V9"/>'},
+growth:{d:'<rect x="3" y="8.5" width="18" height="7" rx="1.5"/><path d="M7 8.5v3M11 8.5v2M15 8.5v3M19 8.5v2"/>'},
+note2:{d:'<path d="M5 5.5h14v10H9l-4 3.5z"/>'},
+check:{d:'<path d="m5 12.5 4.5 4.5L19 7.5"/>'},
+bell:{d:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5h4"/>'},
+cam:{d:'<rect x="3.5" y="7" width="17" height="12" rx="3"/><circle cx="12" cy="13" r="3.2"/><path d="M9 7l1.5-2.5h3L15 7"/>'},
+pin:{d:'<path d="M9 3.5h6l-1 5 3.5 3.5h-11L10 8.5z"/><path d="M12 12v8.5"/>',f:'<path d="M9 3.5h6l-1 5 3.5 3.5h-11L10 8.5z"/>'},
+heart:{d:'<path d="M12 19.5s-7.5-4.4-7.5-9.8A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 9.8-7.5 9.8z"/>'},
+search:{d:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>'},
+back:{d:'<path d="m15 5-7 7 7 7"/>'},
+plus:{d:'<path d="M12 5v14M5 12h14"/>'},
+torch:{d:'<path d="M8 3.5h8v4l-2 3V20.5h-4V10.5l-2-3z"/><path d="M8 7.5h8"/>'}
+};
+const ic=(n,o={})=>{const g=I[n];const s=o.size||24,w=o.w||1.5,sel=!!o.sel&&!!g.f;return `<svg class="ic${sel?' sel':''}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sel?`<g class="fl">${g.f}</g>`:''}${g.d}</svg>`};
+const mark=c=>`<svg class="mk" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#f4efe4"/><circle cx="12" cy="15" r="7" fill="#6f7d3c"/><circle cx="18" cy="15" r="7" fill="#c9673f"/><path d="M15 9.3a7 7 0 0 1 0 11.4 7 7 0 0 1 0-11.4z" fill="#3d4224"/></svg>`;
+const P={A:{n:'Alex',c:'#3E8E7E'},S:{n:'Sam',c:'#9B6BC2'}};
+const av=k=>`<span class="av" style="background:${P[k].c}" aria-label="${P[k].n}">${k}</span>`;
+const KID={rob:{n:'Robin',age:'7 weeks'},ash:{n:'Ash',age:'7 weeks'}};
+const FEEDS=['feed','bottle'];
+const pad=n=>String(n).padStart(2,'0');
+const hm=m=>`${pad(Math.floor(((m%1440)+1440)%1440/60))}:${pad(((m%1440)+1440)%1440%60)}`;
+const dur=sec=>{sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?`${h}:${pad(m)}:${pad(s)}`:`${m}:${pad(s)}`};
+const ago=min=>min<1?'just now':min<60?`${min} min ago`:`${Math.floor(min/60)} h ${pad(min%60)} ago`;
+const durM=min=>min<60?`${min} min`:`${Math.floor(min/60)} h ${min%60?pad(min%60):''}`.trim();
+
+let S={time:'night',twins:'one',os:'ios'};
+let D,t0,base,uT;
+const nowSec=()=>(Date.now()-t0)/1000;
+const nowM=()=>base+Math.floor(nowSec()/60);
+const night=()=>S.time==='night';
+const kids=()=>S.twins==='two'?['rob','ash']:['rob'];
+
+function reset(){
+ t0=Date.now();base=night()?27*60+4:14*60;clearTimeout(uT);
+ const E=(m,k,type,o={})=>Object.assign({id:Math.random().toString(36).slice(2),m,k,type},o);
+ const log=night()?[
+  E(22*60+10,'rob','med',{name:'Fever medicine',by:'S'}),
+  E(22*60+40,'rob','feed',{side:'left',min:20,by:'S'}),
+  E(25*60,'rob','feed',{side:'right',min:18,by:'S'}),
+  E(25*60+20,'rob','diaper',{kind:'wet',by:'S'}),
+  E(25*60+30,'ash','feed',{side:'left',min:15,by:'S'}),
+  E(25*60+45,'ash','diaper',{kind:'both',by:'S'})
+ ]:[
+  E(7*60+30,'rob','feed',{side:'left',min:16,by:'A'}),
+  E(8*60+5,'rob','diaper',{kind:'dirty',by:'S'}),
+  E(9*60+40,'rob','bottle',{ml:120,milk:'formula',by:'S'}),
+  E(10*60+20,'rob','med',{name:'Fever medicine',by:'S'}),
+  E(11*60+10,'rob','feed',{side:'right',min:14,by:'A'}),
+  E(11*60+30,'rob','sleep',{min:85,by:'S'}),
+  E(12*60+40,'ash','feed',{side:'left',min:12,by:'A'}),
+  E(13*60+20,'rob','diaper',{kind:'wet',by:'A'})
+ ];
+ const run={};
+ if(night()){run.rob={type:'sleep',at:-(base-(25*60+25))*60};run.ash={type:'sleep',at:-(base-(26*60+10))*60}}
+ else run.ash={type:'sleep',at:-(base-(13*60+5))*60,by:'S'};
+ const N=(k,kind,d,by,text,o={})=>Object.assign({id:Math.random().toString(36).slice(2),k,kind,d,by,text,pin:false},o);
+ const notes=[
+  N('rob','other',2,'S','Paediatrician: Dr Lee. The number is in Contacts under "Dr Lee clinic".',{pin:true}),
+  N('rob','feeding',31,'A','Slower teat on bottles: much less spitting up.',{pin:true}),
+  N('rob','weight',27,'A','Weighed at the clinic.',{kg:4.9,cm:56}),
+  N('rob','sleep',30,'S','Settles faster with white noise and the room dark.'),
+  N('rob','health',20,'S','Check-up went well. Next one on 18 December.'),
+  N('rob','weight',13,'S','',{kg:4.4,cm:54}),
+  N('rob','other',6,'A','First proper smile, at Grandma\'s.'),
+  N('ash','other',3,'S','Ash wakes more easily: settle Ash first, then Robin.',{pin:true}),
+  N('ash','weight',27,'A','Weighed at the clinic.',{kg:4.6,cm:55}),
+  N('ash','weight',13,'S','',{kg:4.1,cm:53})
+ ].filter(n=>S.twins==='two'||n.k==='rob');
+ D={log,run,notes,sel:'rob',both:false,scr:'home',sheet:null,ml:120,milk:'formula',undo:null,fresh:null,feed:[],nf:'all',q:'',nk:'other',draft:'',npin:false,kg:4.9,cm:56,err:null};
+ if(S.twins!=='two'){delete D.run.ash;D.log=D.log.filter(e=>e.k==='rob')}
+}
+const snap=()=>JSON.stringify({log:D.log,run:D.run,notes:D.notes});
+const say=(txt,other)=>{D.feed.unshift({at:hm(nowM()),txt,other});D.feed=D.feed.slice(0,5)};
+const sam=()=>night()?'Sam\'s phone stays dark: Sam is off duty. The log syncs quietly.':'';
+const offer=(label)=>{D.undo={label,until:Date.now()+6000};clearTimeout(uT);uT=setTimeout(()=>{D.undo=null;drawP1()},6000)};
+const targets=()=>S.twins==='two'&&D.both?kids():[D.sel];
+const kname=k=>KID[k].n;
+const add=(k,type,o)=>{const e=Object.assign({id:Math.random().toString(36).slice(2),m:nowM(),k,type,by:'A'},o);D.log.push(e);D.fresh=e.id;return e};
+const endRun=k=>{const r=D.run[k];if(!r)return null;const sec=nowSec()-r.at,min=Math.max(1,Math.round(sec/60));
+ if(r.type==='sleep'){add(k,'sleep',{min,m:nowM()-min})}else{add(k,'feed',{side:r.side,min,m:nowM()-min})}
+ delete D.run[k];return r};
+
+const act={
+ feed(side){const k=D.sel;D.prev=snap();const r=D.run[k];let ended='';
+  if(r&&r.type==='sleep'){endRun(k);ended=' Sleep ended in the same tap.'}
+  else if(r&&r.type==='feed'){r.side=side;D.scr=night()?'run':'home';drawAll();return}
+  D.run[k]={type:'feed',side,at:nowSec()};D.scr=night()?'run':'home';
+  offer(`Feed started · ${side}`);say(`Alex started a feed for ${kname(k)}, ${side} side.${ended}`,night()?sam():'Sam\'s lock screen shows the live timer.');drawAll()},
+ switchSide(){const r=D.run[D.sel];if(!r||r.type!=='feed')return;r.side=r.side==='left'?'right':'left';say(`Switched to ${r.side}. Time on each side is kept.`,night()?'':'Sam\'s timer shows the new side.');drawAll()},
+ stop(){const k=D.sel;const r=D.run[k];if(!r)return;D.prev=snap();endRun(k);D.scr='home';offer(r.type==='sleep'?`${kname(k)} woke up`:'Feed saved');
+  say(r.type==='sleep'?`Alex logged that ${kname(k)} woke up.`:`Alex stopped the feed. Saved with its length.`,night()?sam():'The live timer leaves Sam\'s lock screen.');drawAll()},
+ woke(k){D.sel=k;act.stop()},
+ sleep(){D.prev=snap();const ks=targets();ks.forEach(k=>{if(D.run[k]&&D.run[k].type==='feed')endRun(k);D.run[k]={type:'sleep',at:nowSec()}});
+  offer(`Sleep started${ks.length>1?' · both':''}`);say(`Alex started sleep for ${ks.map(kname).join(' and ')}.`,night()?sam():'Sam\'s lock screen shows the sleep timer.');drawAll()},
+ diaper(kind){D.prev=snap();const ks=targets();ks.forEach(k=>add(k,'diaper',{kind}));D.sheet=null;D.scr='home';
+  offer(`Diaper · ${kind}${ks.length>1?' · both':''}`);say(`Alex logged a ${kind} diaper${ks.length>1?' for both':''} in 2 taps.`,sam());drawAll()},
+ bottle(){D.prev=snap();const ks=targets();ks.forEach(k=>add(k,'bottle',{ml:D.ml,milk:D.milk}));D.sheet=null;D.scr='home';
+  offer(`Bottle · ${D.ml} ml`);say(`Alex logged a ${D.ml} ml bottle of ${D.milk==='formula'?'formula':'breast milk'}.`,sam());drawAll()},
+ med(){D.prev=snap();add(D.sel,'med',{name:'Fever medicine'});D.sheet=null;D.scr='home';offer('Dose logged');
+  say('Alex logged a dose, 3 taps on purpose.',night()?'Sam\'s phone stays dark. The brief shows the new dose time.':'');drawAll()},
+ saveNote(){const t=(D.draft||'').trim();if(D.nk!=='weight'&&!t){D.err='Write a few words first.';drawP1();return}
+  D.prev=snap();const n=N2(D.sel,D.nk,34,'A',t,D.nk==='weight'?{kg:D.kg,cm:D.cm}:{});n.pin=D.npin;D.notes.push(n);D.fresh=n.id;D.sheet=null;D.err=null;
+  offer('Note saved');say(`Alex added a ${NK[n.kind][0].toLowerCase()} note for ${kname(n.k)}${n.kind==='weight'?` (${n.kg.toFixed(1)} kg, also on Growth)`:''}${n.pin?', pinned':''}.`,'Sam sees it in Notes. No alert: notes are quiet.');drawAll()},
+ undo(){if(!D.prev)return;const p=JSON.parse(D.prev);D.log=p.log;D.run=p.run;D.notes=p.notes;D.undo=null;D.prev=null;if(D.scr!=='notes')D.scr='home';say('Undo: it is as if the last tap never happened, on both phones.','');drawAll()}
+};
+
+// derived facts
+const lastOf=(k,types)=>D.log.filter(e=>e.k===k&&types.includes(e.type)).sort((a,b)=>b.m-a.m)[0];
+const lastSide=k=>{const r=D.run[k];if(r&&r.type==='feed')return r.side;const f=lastOf(k,['feed']);return f?f.side:null};
+const nextSide=k=>{const s=lastSide(k);return s?(s==='left'?'right':'left'):null};
+const feedTxt=k=>{const f=lastOf(k,FEEDS);if(!f)return 'No feeds logged yet';return `Last feed ${ago(nowM()-f.m)} · ${f.type==='bottle'?f.ml+' ml':f.side}`};
+const runSec=k=>nowSec()-D.run[k].at;
+const entryTxt=e=>({feed:`Feed · ${e.side} · ${e.min} min`,bottle:`Bottle · ${e.ml} ml ${e.milk==='formula'?'formula':'breast milk'}`,diaper:`Diaper · ${e.kind}`,sleep:`Sleep · ${durM(e.min)}`,med:`${e.name} · your dose`})[e.type];
+const entryIc=e=>({feed:e.side==='left'?'feedLeft':'feedRight',bottle:'bottle',diaper:{wet:'diaperWet',dirty:'diaperDirty',both:'diaperBoth'}[e.kind],sleep:'sleep',med:'medication'})[e.type];
+
+// phone chrome
+const sb=(clock,label)=>`<div class="sb">${clock===null?'<span></span>':`<span data-clock>${clock}</span>`}<span class="isl"></span><span class="ind">${label?`<span style="font-weight:500;opacity:.8">${label}</span>`:''}<s></s><i></i></span></div>`;
+const homeBar=()=>`<div class="home"></div>`;
+const frame=(el,theme)=>{el.className=`phone ${theme}${S.os==='android'?' and':''}`};
+
+// sheets
+const sheetHtml=()=>{const n=night(),k=D.sel;
+ const head=(t)=>`<div class="grab"></div><h4>${t}<button data-a="close">Cancel</button></h4>`;
+ if(D.sheet==='diaper')return head(`Diaper${D.both&&S.twins==='two'?' · both':''}`)+`<div class="opts">${[['wet','Wet','diaperWet'],['dirty','Dirty','diaperDirty'],['both','Both','diaperBoth']].map(([v,l,i])=>`<button data-a="diaper" data-v="${v}">${ic(i,{size:n?34:28,w:n?2.25:1.75})}${l}</button>`).join('')}</div>`;
+ if(D.sheet==='bottle')return head(`Bottle${D.both&&S.twins==='two'?' · both':''}`)+`<div class="amt"><button data-a="ml" data-v="-10" aria-label="10 ml less">−</button><div><b>${D.ml}</b><small>ml · same as last time</small></div><button data-a="ml" data-v="10" aria-label="10 ml more">+</button></div><div class="mini">${[['formula','Formula'],['breast','Breast milk']].map(([v,l])=>`<button data-a="milk" data-v="${v}" aria-pressed="${D.milk===v}">${l}</button>`).join('')}</div><button class="save" data-a="bottle">Save ${D.ml} ml</button>`;
+ if(D.sheet==='more')return head('More')+`<div class="rows">${[['medication','Fever medicine','next from '+medNext(),'med'],['temp','Temperature','',''],['pump','Pump','',''],['note','Note','','addnote'],['bath','Bath','',''],...(n?[]:[['growth','Weight or length','','']])].map(([i,l,s,a])=>`<button data-a="${a?'open':'nyi'}" data-v="${a}">${ic(i,{size:22,w:n?2:1.75})}<span>${l}${s?`<br><small>${s}</small>`:''}</span></button>`).join('')}</div>`;
+ if(D.sheet==='addnote'){const w=D.nk==='weight';return head(`New note${S.twins==='two'?' · '+kname(D.sel):''}`)+`<div class="kinds" role="group" aria-label="Kind of note">${Object.entries(NK).map(([v,[l,i]])=>`<button data-a="nk" data-v="${v}" aria-pressed="${D.nk===v}">${ic(i,{size:16,w:1.75})}${l}</button>`).join('')}</div>${w?`<div class="two"><div class="step"><button data-a="kg" data-v="-0.1" aria-label="0.1 kg less">−</button><div><b>${D.kg.toFixed(1)}</b><small>kg</small></div><button data-a="kg" data-v="0.1" aria-label="0.1 kg more">+</button></div><div class="step"><button data-a="cm" data-v="-1" aria-label="1 cm less">−</button><div><b>${D.cm}</b><small>cm long</small></div><button data-a="cm" data-v="1" aria-label="1 cm more">+</button></div></div><p class="note">Starts at the last weight. Tap a number to type it.</p>`:''}<textarea id="ntxt" aria-label="Note" maxlength="2000" placeholder="${NK[D.nk][2]}">${esc(D.draft)}</textarea>${D.err?`<p class="err">${D.err}</p>`:''}<div class="pinrow"><span>Pin to the top</span><button class="sw" role="switch" aria-label="Pin to the top" aria-checked="${D.npin}" data-a="npin"></button></div><p class="note">Shared with Sam. ${w?'Weights also appear on Growth.':'You can edit or delete it later.'}</p><button class="save" data-a="savenote">Save note</button>`}
+ if(D.sheet==='med'){const l=lastOf(k,['med']);return head('Fever medicine')+`<div class="medbox"><b>Last dose ${l?hm(l.m):'none yet'}${l?` · ${ago(nowM()-l.m)}`:''}</b>Your interval is 6 h, so the next dose is from ${medNext()}.<br><span style="opacity:.75">Name, dose and interval are what you entered from the label.</span></div><button class="save" data-a="med">Log a dose</button>`}
+ return ''};
+const medNext=()=>{const l=lastOf(D.sel,['med']);return l?hm(l.m+360):'any time'};
+
+// notes
+const NK={weight:['Weight and size','growth','Where it was measured (optional)'],health:['Health','heart','A visit, something you noticed, what you were told'],feeding:['Feeding','bottle','What works, what doesn\'t'],sleep:['Sleep','sleep','Routines, what helps'],other:['Other','note','Anything you want to remember']};
+const N2=(k,kind,d,by,text,o={})=>Object.assign({id:Math.random().toString(36).slice(2),k,kind,d,by,text,pin:false},o);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const dl=d=>d===34?'Today':d>30?`${d-30} Dec`:`${d} Nov`;
+const lastW=k=>D.notes.filter(n=>n.k===k&&n.kind==='weight').sort((a,b)=>b.d-a.d)[0];
+const noteHtml=n=>{let body='';
+ if(n.kind==='weight'){const pv=D.notes.filter(x=>x.k===n.k&&x.kind==='weight'&&x.d<n.d).sort((a,b)=>b.d-a.d)[0];const df=pv?n.kg-pv.kg:0;
+  body=`<span class="kg">${n.kg.toFixed(1)} kg${n.cm?` · ${n.cm} cm`:''}</span>${pv?`<span class="d">${df>=0?'+':'−'}${Math.abs(df).toFixed(1)} kg since ${dl(pv.d)}</span>`:''}`}
+ return `<div class="nitem${n.id===D.fresh?' new':''}">${ic(NK[n.kind][1],{size:18,w:1.75})}<div><div class="meta">${NK[n.kind][0]} · ${dl(n.d)} · ${av(n.by)}</div>${body}${n.text?`<div>${esc(n.text)}</div>`:''}</div><button class="pinb" data-a="pin" data-v="${n.id}" aria-pressed="${!!n.pin}" aria-label="${n.pin?'Unpin':'Pin to the top'}">${ic('pin',{size:18,w:1.75,sel:n.pin})}</button></div>`};
+const notesList=()=>{const q=D.q.trim().toLowerCase();
+ let L=D.notes.filter(n=>n.k===D.sel&&(D.nf==='all'||(D.nf==='pinned'?n.pin:n.kind===D.nf)));
+ if(q)L=L.filter(n=>(n.text+' '+NK[n.kind][0]+' '+(n.kg?n.kg.toFixed(1)+' kg':'')+' '+dl(n.d)).toLowerCase().includes(q));
+ if(!L.length)return `<div class="nempty">${q?`No notes match “${esc(D.q)}”.`:'No notes here yet.'}<br>Tap + to add one.</div>`;
+ L.sort((a,b)=>b.d-a.d);const g=[];
+ const pins=D.nf==='all'&&!q?L.filter(n=>n.pin):[];if(pins.length)g.push(['Pinned',pins]);
+ const rest=L.filter(n=>!pins.includes(n));
+ [['December',n=>n.d>30],['November',n=>n.d<=30]].forEach(([t,fn])=>{const x=rest.filter(fn);if(x.length)g.push([t,x])});
+ return g.map(([t,x])=>`<div class="grp">${t}</div>${x.map(noteHtml).join('')}`).join('')};
+const tabBar=()=>`<div class="tabs">${[['home','Home'],['calendar','Calendar'],['today','Today'],['baby','Baby'],['settings','Settings']].map(([i,l])=>`<div class="${i==='baby'?'on':''}"><span class="pill">${ic(i,{size:22,sel:i==='baby'})}</span>${l}</div>`).join('')}</div>`;
+
+// phone 1: Alex
+function drawP1(){const el=document.getElementById('p1');const n=night();
+ frame(el,n?'t-n':'t-l');
+ const kidsSeg=S.twins==='two'?`<div class="kids" role="group" aria-label="Which baby">${kids().map(k=>`<button data-a="kid" data-v="${k}" aria-pressed="${D.sel===k}">${KID[k].n}${D.run[k]?' ·&nbsp;●':''}</button>`).join('')}</div><div class="both"><span>Log for both (diaper, bottle, sleep)</span><button class="sw" role="switch" aria-label="Log for both" aria-checked="${D.both}" data-a="both"></button></div>`:'';
+ const undo=D.undo&&!D.sheet?`<div class="undo" role="status"><span>${D.undo.label}</span><button data-a="undo">Undo</button></div>`:'';
+ const sheet=D.sheet?`<div class="dim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${D.sheet}">${sheetHtml()}</div>`:'';
+ const k=D.sel,r=D.run[k];
+ if(n){
+  if(D.scr==='run'&&r&&r.type==='feed'){
+   el.innerHTML=sb(hm(nowM()))+`<div class="duty">${ic('onDuty',{size:16,w:2})}<span>On duty until 06:00</span></div>${kidsSeg}<div class="runv"><span>${KID[k].n} is feeding</span><span class="side">${ic(r.side==='left'?'feedLeft':'feedRight',{size:22,w:2.25})}${r.side==='left'?'Left':'Right'}</span><div class="bigt" data-run="${k}">${dur(runSec(k))}</div><small>Started ${hm(base+Math.floor(r.at/60))} · also on your lock screen</small></div>
+   <div class="runb"><button data-a="switch">${ic('swap',{size:24,w:2.25})}Switch to ${r.side==='left'?'right':'left'}</button><button class="stop" data-a="stop">${ic('stop',{size:24,w:2.5})}Stop and save</button></div>
+   ${D.undo?undo:`<div class="dayl"><button data-a="home">Back to buttons · keeps running</button></div>`}${homeBar()}${sheet}`;return}
+  const runs=kids().filter(x=>D.run[x]);
+  const strip=runs.map(x=>{const q=D.run[x];return `<div class="nrun">${ic(q.type==='sleep'?'sleep':(q.side==='left'?'feedLeft':'feedRight'),{size:26,w:2.25})}<div><b data-run="${x}">${dur(runSec(x))}</b>${S.twins==='two'?KID[x].n+' · ':''}${q.type==='sleep'?'asleep':'feeding '+q.side}</div><button data-a="${q.type==='sleep'?'woke':'open-run'}" data-v="${x}">${q.type==='sleep'?'Woke up':'Open'}</button></div>`}).join('');
+  const ns=nextSide(k);
+  el.innerHTML=sb(hm(nowM()))+`<div class="duty">${ic('onDuty',{size:16,w:2})}<span>On duty until 06:00 · Sam's phone is silent</span></div>${kidsSeg}
+  <div class="nh"><b>${KID[k].n}</b><span>${feedTxt(k)}</span>${ns?`<span>Next side <em>${ns}</em></span>`:''}</div>${strip}<div class="nspace"></div>
+  <div class="ntiles">${[['left','Left','feedLeft'],['right','Right','feedRight']].map(([v,l,i])=>`<button data-a="feed" data-v="${v}" aria-label="Start feed, ${l} side${ns===v?', next side':''}">${ns===v?'<small>next</small>':''}${ic(i,{size:40,w:2.25})}${l}</button>`).join('')}<button data-a="sleep">${ic('sleep',{size:40,w:2.25})}Sleep</button><button data-a="open" data-v="diaper">${ic('diaper',{size:40,w:2.25})}Diaper</button></div>
+  <div class="ntiles2"><button data-a="open" data-v="bottle">${ic('bottle',{size:24,w:2.25})}Bottle</button><button data-a="open" data-v="more">${ic('more',{size:24,w:2.25})}More</button></div>
+  ${D.undo?undo:`<div class="dayl"><button data-a="nyi">${ic('today',{size:18,w:2})}Day look</button></div>`}${homeBar()}${sheet}`;return}
+ if(D.scr==='notes'){const ks=S.twins==='two'?`<div class="kids" role="group" aria-label="Which baby">${kids().map(x=>`<button data-a="kid" data-v="${x}" aria-pressed="${D.sel===x}">${KID[x].n}</button>`).join('')}</div>`:'';
+  const fl=[['all','All'],['pinned','Pinned'],...Object.entries(NK).map(([v,[l]])=>[v,l])];
+  el.innerHTML=sb(hm(nowM()))+`<div><button class="back" data-a="baby">${ic('back',{size:18,w:2})}Baby</button></div><div class="hd" style="padding-top:0"><div><b>Notes</b><small>${KID[k].n} · shared with Sam</small></div></div>${ks}<div class="srch">${ic('search',{size:18})}<input id="nq" type="search" placeholder="Search notes" value="${esc(D.q)}" aria-label="Search notes"></div><div class="chips" role="group" aria-label="Show">${fl.map(([v,l])=>`<button data-a="nf" data-v="${v}" aria-pressed="${D.nf===v}">${l}</button>`).join('')}</div><div class="scr" id="nlist">${notesList()}</div><button class="fabn" data-a="open" data-v="addnote" aria-label="Add a note">${ic('plus',{size:24,w:2})}</button>${tabBar()}${homeBar()}${undo}${sheet}`;return}
+ // day Baby tab
+ const ns=nextSide(k);const runs=kids().filter(x=>D.run[x]);
+ const dc=D.log.filter(e=>e.k===k&&e.type==='diaper');const wet=dc.filter(e=>e.kind!=='dirty').length,dirty=dc.filter(e=>e.kind!=='wet').length;
+ const f=lastOf(k,FEEDS);
+ const live=runs.map(x=>{const q=D.run[x];return `<div class="live"><span class="lead">${ic(q.type==='sleep'?'sleep':(q.side==='left'?'feedLeft':'feedRight'),{size:20,w:2.25})}</span><div><b>${S.twins==='two'?KID[x].n+' · ':''}${q.type==='sleep'?'Asleep':'Feeding · '+q.side}</b>${q.by==='S'?'started by Sam':'started '+hm(base+Math.floor(q.at/60))}</div><span class="tm" data-run="${x}">${dur(nowSec()-q.at)}</span><div class="acts">${q.type==='sleep'?`<button data-a="woke" data-v="${x}">Woke up</button>`:`<button data-a="stop-k" data-v="${x}">Stop</button><button class="q" data-a="switch-k" data-v="${x}">Switch side</button>`}</div></div>`}).join('');
+ const rows=D.log.filter(e=>e.k===k).sort((a,b)=>b.m-a.m).slice(0,8).map(e=>`<div class="${e.id===D.fresh?'new':''}"><span class="t">${hm(e.m)}</span>${ic(entryIc(e),{size:18,w:1.75})}<span>${entryTxt(e)}</span>${av(e.by)}</div>`).join('');
+ const tab=[['home','Home'],['calendar','Calendar'],['today','Today'],['baby','Baby'],['settings','Settings']].map(([i,l])=>`<div class="${i==='baby'?'on':''}"><span class="pill">${ic(i,{size:22,sel:i==='baby'})}</span>${l}</div>`).join('');
+ el.innerHTML=sb(hm(nowM()))+`<div class="hd"><div><b>${S.twins==='two'?'Robin and Ash':'Robin'}</b><small>${KID.rob.age} · Friday 4 December</small></div><button class="nl" data-a="go-night">${ic('onDuty',{size:16,w:2})}Night</button></div>${kidsSeg}
+ <div class="scr">${live}<div class="sum"><div><b>${f?ago(nowM()-f.m).replace(' ago',''):'–'}</b>since feed${f?` · ${f.type==='bottle'?'bottle':f.side}`:''}</div><div><b>${ns||'–'}</b>next side</div><div><b>${wet} · ${dirty}</b>wet · dirty</div></div>
+ <div class="qg">${[['feed','left','Left','feedLeft'],['feed','right','Right','feedRight'],['open','bottle','Bottle','bottle'],['sleep','','Sleep','sleep'],['open','diaper','Diaper','diaper'],['open','more','More','more']].map(([a,v,l,i])=>`<button data-a="${a}" data-v="${v}" class="${a==='feed'&&ns===v?'nx':''}">${ic(i,{size:22,w:1.75})}${l}${a==='feed'&&ns===v?'<small>NEXT</small>':''}</button>`).join('')}</div>
+ <div class="sec"><b>Today</b><span>newest first</span></div><div class="tline">${rows||'<div>Nothing logged yet today</div>'}</div>
+ <div class="sec"><b>Notes</b><button data-a="notes">See all ${D.notes.filter(n=>n.k===k).length}</button></div><div class="nsec">${(()=>{const w=lastW(k);return w?`<div class="pinc">${ic('growth',{size:16,w:1.75})}<div><b>${w.kg.toFixed(1)} kg · ${w.cm} cm</b><small>Last weight · ${dl(w.d)} · ${P[w.by].n}</small></div></div>`:''})()}${D.notes.filter(n=>n.k===k&&n.pin).sort((a,b)=>b.d-a.d).slice(0,2).map(n=>`<div class="pinc">${ic('pin',{size:16,w:1.75,sel:1})}<div>${esc(n.text)}<small>Pinned · ${NK[n.kind][0]} · ${P[n.by].n}</small></div></div>`).join('')}<button class="nadd" data-a="open" data-v="addnote">${ic('plus',{size:16,w:2})}Add a note</button></div>
+ <div class="links">${[['history','History'],['chart','Charts'],['growth','Growth'],['medication','Medicine']].map(([i,l])=>`<span>${ic(i,{size:20,w:1.75})}${l}</span>`).join('')}</div></div>
+ <div class="tabs">${tab}</div>${homeBar()}${undo}${sheet}`;
+}
+
+// phone 2: Sam's lock screen
+function drawP2(){const el=document.getElementById('p2');const n=night();
+ frame(el,'t-k'+(n?' night':''));
+ const runs=kids().filter(k=>D.run[k]);
+ const day=n?'Saturday 5 December':'Friday 4 December';
+ let mid='';
+ if(n)mid=`<div class="lockhint">Nothing here, on purpose.<br>Sam is off duty until 06:00.</div>`;
+ else if(runs.length)mid=runs.map(k=>{const q=D.run[k];return S.os==='ios'?
+  `<div class="la">${mark()}<div><b>${KID[k].n} · ${q.type==='sleep'?'asleep':'feeding '+q.side}</b>${q.type==='sleep'?'since '+hm(base+Math.floor(q.at/60)):'Alex started it'}</div><span class="tm" data-run="${k}">${dur(nowSec()-q.at)}</span><div class="acts">${q.type==='sleep'?'<span>Woke up</span>':'<span>Switch side</span><span>Stop</span>'}</div></div>`:
+  `<div class="la">${mark()}<div><b>Ourfold · ${KID[k].n} ${q.type==='sleep'?'asleep':'feeding '+q.side}</b>ongoing</div><span class="tm" data-run="${k}">${dur(nowSec()-q.at)}</span><div class="acts">${q.type==='sleep'?'<span>WOKE UP</span>':'<span>SWITCH SIDE</span><span>STOP</span>'}</div></div>`}).join('');
+ else mid=`<div class="lockhint">No timer running.<br>Start a feed or sleep on Alex's phone and it appears here.</div>`;
+ el.innerHTML=sb(S.os==='android'?hm(nowM()):null)+`<div class="lock">${S.os==='android'?'':`<div class="date">${day}</div><div class="clock" data-clock>${hm(nowM())}</div>`}${S.os==='android'?`<div class="clock" data-clock>${hm(nowM())}</div><div class="date">${day}</div>`:''}<div class="fill"></div>${mid}<div class="lockfoot"><span>${ic('torch',{size:20})}</span><span>${ic('cam',{size:20})}</span></div></div>${homeBar()}`;
+}
+
+// phone 3: handover brief
+function drawP3(){const el=document.getElementById('p3');const n=night();
+ if(n){frame(el,'t-n');
+  const rows=kids().map(k=>{const f=D.log.filter(e=>e.k===k&&FEEDS.includes(e.type)&&e.m<=26*60).sort((a,b)=>b.m-a.m)[0];const dpr=D.log.filter(e=>e.k===k&&e.type==='diaper'&&e.m<=26*60).sort((a,b)=>b.m-a.m)[0];
+   return `${S.twins==='two'?`<div style="display:block;padding:8px 0 0;color:var(--p-ink);font-weight:700;font-size:13px">${KID[k].n}</div>`:''}<div>${ic(f&&f.side==='left'?'feedLeft':'feedRight',{size:20,w:2})}<span><b>Fed ${f?hm(f.m):'–'} · ${f?f.side:''} · ${f?f.min+' min':''}</b>next side ${f?(f.side==='left'?'right':'left'):'–'}</span></div><div>${ic('diaperWet',{size:20,w:2})}<span><b>Diaper ${dpr?hm(dpr.m)+' · '+dpr.kind:'–'}</b></span></div><div>${ic('sleep',{size:20,w:2})}<span><b>${k==='rob'?'Asleep since 01:25':'Awake at handover'}</b>${k==='rob'?'settled before 02:00':'Sam was rocking Ash'}</span></div>`}).join('');
+  el.innerHTML=sb('02:00')+`<div class="push">${mark()}<b>Sam handed over to you</b><small>You're on duty until 06:00 · tap to read</small></div>
+  <div class="scr"><div class="sec" style="margin:0"><b style="font-size:20px">Your shift, 02:00–06:00</b></div><div class="sec" style="margin:-6px 0 0">From Sam · facts filled in from the log</div>
+  <div class="brief">${rows}<div>${ic('medication',{size:20,w:2})}<span><b>${S.twins==='two'?'Robin · ':''}Fever medicine 22:10</b>your interval allows the next from 04:10</span></div></div>
+  <div class="noteb"><small>Sam's note</small>Fussy before midnight. The swing helped. Wake me if the temperature goes up.</div>
+  <button class="save" style="margin-top:2px">Got it</button><span style="font-size:12px;color:var(--p-mut);text-align:center">Sam sees "Alex read it". Only your phone wakes now.</span></div>${homeBar()}`;return}
+ frame(el,'t-l');const k=D.sel;
+ const f=lastOf(k,FEEDS),dp=lastOf(k,['diaper']),sl=lastOf(k,['sleep']),md=lastOf(k,['med']),r=D.run[k];
+ el.innerHTML=sb(hm(nowM()))+`<div class="hd"><div><b>Hand over to Sam</b><small>Sam takes over alerts when you send</small></div></div>
+ <div class="scr"><div class="sec" style="margin:0">Filled in from the log, live</div><div class="brief">
+ <div>${ic(f&&f.type==='feed'&&f.side==='left'?'feedLeft':f&&f.type==='bottle'?'bottle':'feedRight',{size:20,w:1.75})}<span>${r&&r.type==='feed'?`<b>Feeding now · ${r.side}</b>since ${hm(base+Math.floor(r.at/60))}${f?` · before that ${hm(f.m)}`:''}`:`<b>${f?`Fed ${hm(f.m)} · ${f.type==='bottle'?f.ml+' ml':f.side}`:'No feed yet'}</b>${f?ago(nowM()-f.m):''}${nextSide(k)?` · next side ${nextSide(k)}`:''}`}</span></div>
+ <div>${ic('diaper',{size:20,w:1.75})}<span><b>${dp?`Diaper ${hm(dp.m)} · ${dp.kind}`:'No diaper yet'}</b>${dp?ago(nowM()-dp.m):''}</span></div>
+ <div>${ic('sleep',{size:20,w:1.75})}<span><b>${r&&r.type==='sleep'?'Asleep now':sl?`Slept ${hm(sl.m)}–${hm(sl.m+sl.min)}`:'No sleep yet'}</b>${r&&r.type==='sleep'?`<span data-run="${k}">${dur(runSec(k))}</span> so far`:sl?durM(sl.min):''}</span></div>
+ <div>${ic('medication',{size:20,w:1.75})}<span><b>${md?`Fever medicine ${hm(md.m)}`:'No medicine today'}</b>${md?`your interval allows the next from ${hm(md.m+360)}`:''}</span></div></div>
+ <div class="ta">Add a note for Sam…</div><button class="save">Send to Sam</button></div>${homeBar()}`;
+}
+
+const caps=()=>{const n=night();
+ document.getElementById('c1').innerHTML=n?`<b>Alex · on duty, 03:04</b>The night look. Tap anything.`:`<b>Alex · the Baby tab, 14:00</b>Overview by day. The Night button opens the night look.`;
+ document.getElementById('c2').innerHTML=n?`<b>Sam · off duty</b>No sound, no lock-screen timer. Logs still sync.`:`<b>Sam's lock screen</b>${S.os==='ios'?'A Live Activity':'An ongoing notification'} while a timer runs. Stop works from here.`;
+ document.getElementById('c3').innerHTML=n?`<b>The handover Alex got at 02:00</b>Built from the log; Sam only wrote the note.`:`<b>Alex hands over to Sam</b>Every line comes from the log and updates as you tap.`;
+ document.getElementById('try').innerHTML=(n?['Tap “Woke up”, then Left: or just tap Left, which ends the sleep in the same tap.','Diaper, then Wet. Two taps, then Undo for 6 seconds.','More, then Fever medicine: the interval line is calm, never red.','Switch Babies to Twins and turn on “Log for both”.','More, then Note: notes can be added at night too, and wait in Notes for the morning.']:['Tap Left and watch Sam\'s lock screen pick up the timer.','Bottle, then Save: the amount is last time\'s.','Switch Phone to Android: an ongoing notification instead of a Live Activity.','Tap Night to jump to the 03:04 scene in the night look.','Scroll the Baby tab to Notes: add a weight or a note, then See all to search and pin.']).map(t=>`<li>${t}</li>`).join('');
+};
+const drawFeed=()=>{document.getElementById('feed').innerHTML=D.feed.length?D.feed.map(f=>`<li><b>${f.at}</b> ${f.txt}${f.other?`<br><span class="q">${f.other}</span>`:''}</li>`).join(''):`<li class="q">Nothing yet. Tap the first phone.</li>`};
+const drawAll=()=>{drawP1();drawP2();drawP3();drawFeed()};
+const segs=(id,opts,key)=>{const el=document.getElementById(id);el.innerHTML=opts.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S[key]===k}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b||S[key]===b.dataset.v)return;S[key]=b.dataset.v;if(key!=='os')reset();draw()}};
+const draw=()=>{segs('cTime',[['day','Day · 14:00'],['night','Night · 03:04']],'time');segs('cKids',[['one','One baby'],['two','Twins']],'twins');segs('cOs',[['ios','iPhone'],['android','Android']],'os');caps();drawAll()};
+document.getElementById('reset').onclick=()=>{reset();draw()};
+
+document.getElementById('p1').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ const pulse=()=>{b.classList.add('pulse')};pulse();
+ if(a==='feed')act.feed(v);
+ else if(a==='sleep')act.sleep();
+ else if(a==='open'){D.sheet=v;if(v==='addnote'){D.nk=D.scr==='notes'&&NK[D.nf]?D.nf:'other';D.draft='';D.npin=false;D.err=null;const w=lastW(D.sel);D.kg=w?w.kg:3.5;D.cm=w?w.cm:50}if(v==='bottle'){const l=lastOf(D.sel,['bottle']);if(l){D.ml=l.ml;D.milk=l.milk}}drawP1()}
+ else if(a==='close'){D.sheet=null;drawP1()}
+ else if(a==='diaper')act.diaper(v);
+ else if(a==='bottle')act.bottle();
+ else if(a==='ml'){D.ml=Math.min(300,Math.max(10,D.ml+ +v));drawP1()}
+ else if(a==='milk'){D.milk=v;drawP1()}
+ else if(a==='med')act.med();
+ else if(a==='switch')act.switchSide();
+ else if(a==='stop')act.stop();
+ else if(a==='stop-k'){D.sel=v;act.stop()}
+ else if(a==='switch-k'){D.sel=v;act.switchSide()}
+ else if(a==='woke')act.woke(v);
+ else if(a==='open-run'){D.sel=v;D.scr='run';drawP1()}
+ else if(a==='home'){D.scr='home';drawP1()}
+ else if(a==='kid'){D.sel=v;if(D.scr!=='notes')D.scr='home';drawAll()}
+ else if(a==='both'){D.both=!D.both;drawP1()}
+ else if(a==='undo')act.undo();
+ else if(a==='notes'){D.scr='notes';D.q='';D.nf='all';drawP1()}
+ else if(a==='baby'){D.scr='home';drawP1()}
+ else if(a==='nf'){D.nf=v;drawP1()}
+ else if(a==='nk'){D.nk=v;D.err=null;drawP1();if(v!=='weight')document.getElementById('ntxt').focus()}
+ else if(a==='kg'){D.kg=Math.round(Math.min(30,Math.max(1,D.kg+ +v))*10)/10;drawP1()}
+ else if(a==='cm'){D.cm=Math.min(120,Math.max(30,D.cm+ +v));drawP1()}
+ else if(a==='npin'){D.npin=!D.npin;drawP1()}
+ else if(a==='savenote')act.saveNote();
+ else if(a==='pin'){const n=D.notes.find(x=>x.id===v);n.pin=!n.pin;say(`Alex ${n.pin?'pinned':'unpinned'} a note.`,'Pinned notes show on the Baby tab for both parents.');drawP1();drawFeed()}
+ else if(a==='go-night'){S.time='night';reset();draw()}
+ else if(a==='nyi'){if(b.textContent.includes('Day look')){S.time='day';reset();draw()}else{D.sheet=null;say('That opens a short form. Not drawn in this prototype.','');drawAll()}}
+});
+
+document.getElementById('p1').addEventListener('input',e=>{if(e.target.id==='nq'){D.q=e.target.value;document.getElementById('nlist').innerHTML=notesList()}if(e.target.id==='ntxt'){D.draft=e.target.value;if(D.err){D.err=null;const x=document.querySelector('#p1 .err');if(x)x.remove()}}});
+
+// ticking
+setInterval(()=>{document.querySelectorAll('[data-run]').forEach(x=>{const k=x.dataset.run;if(D.run[k])x.textContent=dur(nowSec()-D.run[k].at)});
+ const c=hm(nowM());document.querySelectorAll('#p1 [data-clock],#p2 [data-clock]').forEach(x=>{if(x.textContent!==c)x.textContent=c})},1000);
+
+// mini screens
+const mini=(cap,sub,body)=>`<div><div class="phone t-l">${sb('14:00')}<div style="flex:1">${body}</div>${homeBar()}</div><div class="cap"><b>${cap}</b>${sub}</div></div>`;
+const lane=segs2=>`<div class="lane">${segs2.map(([a,b,c])=>`<i style="left:${a/24*100}%;width:${Math.max(1.2,(b-a)/24*100)}%;background:${c}"></i>`).join('')}</div>`;
+const SL='#5f6d2f',FD='#b5562f',DP='#c2a23a';
+const day=(o)=>[[0+o,2.2+o,SL],[3.1,4.6,SL],[5.2,7,SL],[9.5,10.8,SL],[13,14.4,SL],[16.5,17.2,SL],[19.6,23.9,SL],[2.3+o,2.6+o,FD],[4.7,5,FD],[7.5,7.8,FD],[11.2,11.5,FD],[14.5,14.8,FD],[18,18.3,FD],[19.2,19.5,FD],[8.1,8.25,DP],[13.3,13.45,DP],[17.4,17.55,DP]];
+document.getElementById('minis').innerHTML=[
+ mini('History','Five days at a glance, by day only. Tap a day to see its list.',`<div class="mh">${ic('history',{size:20,w:2})}History</div><div class="key"><span><i style="background:${SL}"></i>Sleep</span><span><i style="background:${FD}"></i>Feeds</span><span><i style="background:${DP}"></i>Diapers</span></div><div class="bars">${['Today','Thu','Wed','Tue','Mon'].map((d,i)=>`<div class="r"><span>${d}</span>${lane(i===0?day(0).filter(x=>x[0]<14):day(i*.2))}</div>`).join('')}<div class="ax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div><div class="form" style="margin-top:10px"><div class="f"><span>Today</span><b>7 feeds · 13 h 10 sleep</b></div><div class="f"><span>Add earlier</span><b style="color:var(--p-ol)">+ Add</b></div></div>`),
+ mini('Edit an entry','Tap any line in the log. Change the time with steppers. Delete is at the bottom and asks once.',`<div class="mh">Feed · right</div><div class="form"><div class="f"><span>Started</span><b>11:10</b></div><div class="f"><span>Ended</span><b>11:24</b></div><div class="f"><span>Side</span><b>Right · 14 min</b></div><div class="f"><span>Logged by</span><b>Alex</b></div><div class="f"><span>Note</span><b style="color:var(--p-mut);font-weight:500">Add a note</b></div><button class="save" style="margin-top:6px">Save</button><div class="del">Delete entry</div></div>`),
+ mini('Medicine','Your medicines with the interval you entered. No doses or advice from Ourfold.',`<div class="mh">${ic('medication',{size:20,w:2})}Medicine</div><div class="form"><div class="f" style="display:block"><b style="display:block">Fever medicine</b><span>Last 10:20 · Sam · next from 16:20</span></div><div class="f" style="display:block"><b style="display:block">Vitamin drops</b><span>Last 08:00 · Alex · once a day</span></div><div class="f"><span>Add a medicine</span><b style="color:var(--p-ol)">+ Add</b></div><p style="font-size:11.5px;color:var(--p-mut);margin:4px 2px">Name, dose and interval come from you, from the label or your doctor.</p></div>`),
+ mini('Growth','Your measurements over time, including weights added in Notes. Percentiles come later, after a content review.',`<div class="mh">${ic('growth',{size:20,w:2})}Growth</div><div class="form"><div class="spark"><svg viewBox="0 0 200 70" width="100%" height="70" aria-label="Weight rising across 4 measurements"><polyline points="10,58 70,44 130,30 190,16" fill="none" stroke="#5f6d2f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${[[10,58],[70,44],[130,30],[190,16]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#5f6d2f"/>`).join('')}</svg><span style="font-size:11px;color:var(--p-mut)">Weight · 4 measurements</span></div><div class="f"><span>27 Nov</span><b>4.9 kg · 56 cm</b></div><div class="f"><span>13 Nov</span><b>4.4 kg · 54 cm</b></div><div class="f"><span>Add a measurement</span><b style="color:var(--p-ol)">+ Add</b></div></div>`)
+].join('');
+
+reset();draw();
+}
+</script>
+</body>
+</html>

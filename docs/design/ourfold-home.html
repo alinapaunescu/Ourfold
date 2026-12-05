@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold Home and modules design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product work: calm, exact, warm
+   IDEA Home is the door to every module that's on; each module screen follows one pattern
+   PICTURE two live phones (Sam, Alex) sharing one family: tick, add, swap on one and the other follows
+   COLOUR approved palette: cream, deep olive band, olive for calm, terracotta only for overdue and live, member colours for whose
+   TYPE Figtree 700 titles, 400/600 text, tabular numbers
+   LAYOUT olive band: title, controls, two phones, what just happened; then Home rules, one screen pattern, module rules, states, build notes */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16180f);--ink:light-dark(#22241a,#efecdf);--mute:light-dark(#67665a,#aba892);--line:light-dark(#e3dccb,#3a3f2e);--card:light-dark(#efeadd,#202419);--ol:light-dark(#5f6d2f,#b3c27a);--tc:light-dark(#b5562f,#e8916b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:#262a19;color:#efecdf}
+.hero .lede{color:#c9c6b0}
+.ctl{display:grid;gap:10px;margin:22px 0 24px}
+.ctl>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ctl label{font-size:14px;color:#c9c6b0;width:92px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#363b26;border-radius:22px;padding:4px;gap:2px}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:#efecdf;min-height:40px;padding:0 14px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#efecdf;color:#262a19;font-weight:700}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid #5a6040;color:#efecdf;border-radius:99px;min-height:40px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid #e8916b;outline-offset:2px}
+.stage{display:grid;grid-template-columns:300px 300px minmax(0,1fr);gap:28px;justify-content:center;align-items:start}
+.cap{font-size:14px;color:#c9c6b0;text-align:center;margin-top:10px;max-width:300px}
+.cap b{color:#fff;display:block}
+.feed{font-size:14px;color:#ddd9c6;display:grid;gap:22px;align-content:start}
+.feed h3{color:#fff;font-size:16px}
+.feed ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.feed li{border-left:2px solid #5a6040;padding-left:10px}
+.feed li b{color:#fff;font-variant-numeric:tabular-nums}
+.feed .q{color:#9c9984}
+.feed ul{margin:6px 0 0;padding-left:18px;display:grid;gap:6px}
+/* phones */
+.phone{width:300px;height:640px;border-radius:44px;border:9px solid #0c0d08;overflow:hidden;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-ink);box-shadow:0 0 0 1px #3d4224;position:relative;--knock:var(--p-surf)}
+.phone.and{border-radius:30px}
+.t-l{--p-bg:#f7f3ea;--p-surf:#fff;--p-mut:#67665a;--p-ink:#22241a;--p-line:#e3dccb;--p-ol:#5f6d2f;--p-olsoft:#e8ecd6;--p-oltext:#fff;--p-tc:#b5562f;--p-tcsoft:#f6e3d8;--p-tctext:#8f3f1f}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 4px;font-size:13px;font-weight:600;position:relative;min-height:34px;font-variant-numeric:tabular-nums;flex:none}
+.sb .isl{position:absolute;left:50%;top:9px;width:84px;height:23px;margin-left:-42px;border-radius:99px;background:#000}
+.and .sb{padding:10px 18px 4px}
+.and .sb .isl{width:11px;height:11px;margin-left:-5px;top:11px}
+.sb .ind{display:flex;gap:4px;align-items:center}
+.sb .ind i{display:block;width:16px;height:9px;border:1.5px solid currentColor;border-radius:3px;position:relative}
+.sb .ind i::after{content:"";position:absolute;inset:1px 4px 1px 1px;background:currentColor;border-radius:1px}
+.sb .ind s{display:block;width:12px;height:9px;background:linear-gradient(90deg,currentColor 2px,transparent 2px 4px,currentColor 4px 6px,transparent 6px 8px,currentColor 8px 10px,transparent 10px);clip-path:polygon(0 100%,100% 0,100% 100%)}
+.homeb{height:18px;display:grid;place-items:center;flex:none;background:var(--p-surf)}
+.homeb::after{content:"";width:110px;height:4px;border-radius:9px;background:var(--p-ink);opacity:.45}
+.and .homeb::after{width:80px;height:3px}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.sel .i.dot{fill:var(--knock)}
+.phone button{font-family:inherit;line-height:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.phone button:focus-visible{outline:3px solid var(--p-ol);outline-offset:1px}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;flex:none}
+.any{font-size:10.5px;font-weight:700;color:var(--p-mut);border:1px dashed var(--p-mut);border-radius:99px;padding:0 6px;white-space:nowrap}
+.back{border:0;background:none;color:var(--p-ol)!important;font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center;gap:2px;padding:0 8px}
+.hd{padding:2px 14px 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex:none}
+.hd b{font-size:24px;line-height:1.1;letter-spacing:-.01em;display:block}
+.hd small{display:block;color:var(--p-mut);font-size:12.5px}
+.fam{display:flex;padding-left:6px}
+.fam .av{width:26px;height:26px;font-size:11px;border:2px solid var(--p-bg);margin-left:-6px}
+.scr{flex:1;overflow-y:auto;padding:0 12px 12px;display:grid;gap:8px;align-content:start;scrollbar-width:thin}
+.grp{font-size:11px;font-weight:700;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;margin:6px 2px -2px;display:flex;justify-content:space-between;align-items:center}
+.grp button{border:0;background:none;color:var(--p-ol)!important;font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;min-height:30px;padding:0}
+.grp.od{color:var(--p-tctext)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--p-line);background:var(--p-surf);padding:6px 2px 0;--knock:var(--p-surf);flex:none}
+.tabs>*{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--p-mut);font-weight:500;border:0;background:none;padding:0;min-height:44px}
+.tabs .on{color:var(--p-ol)!important;font-weight:700}
+.tabs .pill{padding:2px 12px;border-radius:99px}
+.tabs .on .pill{background:var(--p-olsoft);--knock:var(--p-olsoft)}
+.and .tabs{padding-top:10px}
+.and .tabs .pill{padding:4px 18px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none;flex:none}
+.chips button{flex:none;border:1px solid var(--p-line);background:var(--p-surf);border-radius:99px;min-height:34px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--p-mut);display:flex;align-items:center;gap:5px}
+.chips button[aria-pressed=true]{background:var(--p-ol);color:var(--p-oltext);border-color:transparent}
+.hasundo .fab{bottom:134px}
+.fab{transition:bottom .2s;position:absolute;right:14px;bottom:84px;width:54px;height:54px;border-radius:18px;background:var(--p-ol);color:var(--p-oltext)!important;border:0;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:2}
+.undo{position:absolute;left:10px;right:10px;bottom:76px;z-index:5;background:#22241a;color:#f4efe4;border-radius:14px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3);animation:up .2s ease-out}
+.undo span{flex:1}
+.undo button{border:0;background:none;color:#cdd99a!important;font-weight:700;font-size:14px;min-height:40px;padding:0 10px}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+.new{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:var(--p-olsoft)}}
+/* home */
+.tile{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;gap:10px;align-items:center;background:var(--p-surf);border:1px solid var(--p-line);border-radius:18px;padding:11px 10px 11px 11px;text-align:left;width:100%;min-height:64px}
+.tile .lead{width:40px;height:40px;border-radius:50%;background:var(--p-olsoft);color:var(--p-ol);display:grid;place-items:center;--knock:var(--p-olsoft)}
+.tile b{font-size:15px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tile .l{font-size:12.5px;color:var(--p-mut);line-height:1.3;display:block;margin-top:1px}
+.tile .l.od{color:var(--p-tctext)}
+.pinchip{font-size:10px;font-weight:700;color:var(--p-ol);background:var(--p-olsoft);border-radius:99px;padding:1px 7px;white-space:nowrap}
+.tile .chev{color:var(--p-mut)}
+.ask{background:var(--p-olsoft);border-radius:18px;padding:12px;font-size:13px;line-height:1.4;--knock:var(--p-olsoft)}
+.ask b{display:block;font-size:14.5px;margin-bottom:2px}
+.ask .acts{display:flex;gap:6px;margin-top:9px}
+.btn{border:0;border-radius:12px;min-height:40px;padding:0 14px;font-weight:700;font-size:13.5px;background:var(--p-ol);color:var(--p-oltext)!important}
+.btn.q{background:none;box-shadow:inset 0 0 0 1.5px var(--p-ol);color:var(--p-ol)!important}
+.manage{border:1px dashed var(--p-line);background:none;border-radius:14px;min-height:46px;font-weight:600;font-size:13px;color:var(--p-ol)!important;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}
+/* rows */
+.box{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;padding:0 10px}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;font-size:13.5px;line-height:1.3;min-height:50px}
+.row+.row{border-top:1px solid var(--p-line)}
+.row .m{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--p-mut);margin-top:2px}
+.row .m .od{color:var(--p-tctext);font-weight:600}
+.row.done .t{text-decoration:line-through;color:var(--p-mut)}
+.ck{width:28px;height:28px;border-radius:50%;border:1.8px solid var(--p-mut);background:none;display:grid;place-items:center;padding:0}
+.ck.on{background:var(--p-ol);border-color:var(--p-ol);color:var(--p-oltext)!important}
+.eff{display:inline-flex;gap:2px}
+.eff i{width:5px;height:5px;border-radius:50%;background:var(--p-line);display:block}
+.eff i.f{background:var(--p-mut)}
+.lrow{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:10px;align-items:center;padding:10px 0;text-align:left;border:0;background:none;width:100%;font-size:14.5px;font-weight:600}
+.lrow+.lrow{border-top:1px solid var(--p-line)}
+.lrow .lead{width:36px;height:36px;border-radius:12px;background:var(--p-olsoft);color:var(--p-ol);display:grid;place-items:center}
+.lrow small{display:block;font-weight:500;color:var(--p-mut);font-size:12px}
+.lrow .chev{color:var(--p-mut)}
+.addi{display:flex;gap:6px;margin:0 12px 8px;flex:none}
+.addi input{flex:1;font:inherit;font-size:14px;border:1px solid var(--p-line);border-radius:12px;padding:0 12px;min-height:44px;background:var(--p-surf);color:var(--p-ink)}
+.addi input:focus{outline:2px solid var(--p-ol)}
+.addi button{border:0;border-radius:12px;width:44px;background:var(--p-ol);color:var(--p-oltext)!important;display:grid;place-items:center}
+/* night shifts */
+.card{background:var(--p-surf);border:1px solid var(--p-line);border-radius:18px;padding:12px}
+.card h4{margin:0 0 2px;font-size:15px}
+.card .s{font-size:12.5px;color:var(--p-mut);margin:0 0 10px}
+.tlbar{display:flex;height:48px;border-radius:12px;overflow:hidden;gap:2px}
+.tlbar div{display:grid;align-content:center;padding:0 9px;color:#fff;font-size:12px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}
+.tlbar div b{font-size:13.5px}
+.ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--p-mut);margin-top:4px;font-variant-numeric:tabular-nums}
+.opt{display:grid;gap:6px}
+.opt label{font-size:12px;color:var(--p-mut);font-weight:600}
+.mini{display:flex;gap:4px;background:var(--p-olsoft);border-radius:12px;padding:3px}
+.mini button{flex:1;border:0;background:none;border-radius:9px;min-height:38px;font-size:12.5px;font-weight:600;color:var(--p-mut)}
+.mini button[aria-pressed=true]{background:var(--p-surf);color:var(--p-ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.wk{display:grid;gap:4px}
+.wk div{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center;font-size:11.5px;color:var(--p-mut)}
+.wk .bar{display:flex;height:16px;border-radius:5px;overflow:hidden;gap:1px}
+.wk .bar i{display:block;height:100%}
+.wk .now{color:var(--p-ink);font-weight:700}
+/* fair share */
+.bal{display:flex;height:34px;border-radius:10px;overflow:hidden;gap:2px;margin:6px 0 4px}
+.bal div{display:flex;align-items:center;padding:0 10px;color:#fff;font-weight:700;font-size:13px;transition:flex .3s}
+.frow{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 0;font-size:12.5px}
+.frow+.frow{border-top:1px solid var(--p-line)}
+.frow .h{display:flex;justify-content:space-between;font-weight:600}
+.frow .h span{color:var(--p-mut);font-weight:500;font-variant-numeric:tabular-nums}
+.frow .b{display:flex;height:8px;border-radius:9px;overflow:hidden;gap:2px}
+.frow .b i{display:block;height:100%;transition:flex .3s}
+.gentle{background:var(--p-olsoft);border-radius:16px;padding:12px;font-size:13px;line-height:1.4}
+.gentle b{display:block;font-size:14.5px}
+.offv{display:grid;gap:10px;font-size:13.5px;line-height:1.45}
+.offv ul{margin:0;padding-left:18px;color:var(--p-mut);display:grid;gap:4px}
+.ph{background:var(--p-surf);border:1px dashed var(--p-line);border-radius:16px;padding:12px;font-size:13px;color:var(--p-mut);line-height:1.4}
+.ph b{color:var(--p-ink);display:block;font-size:14.5px}
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(10,10,6,.42);z-index:3}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--p-surf);border-radius:24px 24px 0 0;padding:8px 14px 22px;display:grid;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:92%;overflow-y:auto}
+.sheet .grab{width:38px;height:5px;border-radius:9px;background:var(--p-line);justify-self:center}
+.sheet h4{margin:0;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.sheet h4 button{border:0;background:none;color:var(--p-ol)!important;font-size:14px;font-weight:600;min-height:40px;padding:0 4px}
+.sheet input[type=text]{font:inherit;font-size:15px;border:1px solid var(--p-line);border-radius:12px;padding:0 12px;min-height:46px;background:var(--p-bg);color:var(--p-ink);width:100%}
+.sheet input:focus{outline:2px solid var(--p-ol)}
+.sheet .note{font-size:12px;color:var(--p-mut);margin:0;line-height:1.4}
+.sheet .err{color:var(--p-tctext);font-size:12.5px;margin:-4px 0 0}
+.save{border:0;border-radius:16px;min-height:54px;background:var(--p-ol);color:var(--p-oltext)!important;font-weight:700;font-size:16px}
+/* sections */
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-top:20px}
+.rules div{border-top:2px solid var(--ink);padding-top:12px}
+.rules p{font-size:15px;color:var(--mute);margin:0}
+.anat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:20px}
+.anat div{background:var(--card);border-radius:16px;padding:14px;font-size:14px}
+.anat b{display:block;font-size:15.5px;margin-bottom:3px}
+.anat p{margin:0;color:var(--mute)}
+.anat small{display:block;font-weight:700;color:var(--ol);margin-bottom:6px}
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 34px;margin-top:20px}
+.mods h3{display:flex;gap:8px;align-items:center;font-size:19px}
+.mods h3 .ic{color:var(--ol)}
+.mods ul{margin:6px 0 0;padding-left:20px;color:var(--mute);font-size:15px;display:grid;gap:5px}
+.mods ul b{color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td b{font-weight:600}
+.flag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:0 8px;background:light-dark(#f6e3d8,#3a2418);color:light-dark(#8f3f1f,#f0a580);white-space:nowrap}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1060px){.stage{grid-template-columns:300px 300px}.feed{grid-column:1/-1;grid-template-columns:1fr 1fr}.anat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.stage{grid-template-columns:300px}.feed,.rules,.mods{grid-template-columns:1fr}.anat{grid-template-columns:1fr 1fr}.ctl label{width:100%}}
+@media(max-width:600px){.anat{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";color:var(--mute)}}
+@media(max-width:340px){.phone{width:280px}.stage{grid-template-columns:280px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Home and the module screens</h1>
+    <p class="lede" style="margin-top:12px">Approved 4 December 2026. A working prototype. Sam and Alex share one family, so a chore ticked, an item added or a night swapped on one phone shows up on the other. Sam pinned Baby to the tab bar; Alex pinned Chores.</p>
+    <div class="ctl">
+      <div><label>Fair Share</label><span class="seg" id="cFair"></span></div>
+      <div><label>Phone</label><span class="seg" id="cOs"></span></div>
+      <div><label></label><button class="reset" id="reset">Start again</button></div>
+    </div>
+    <div class="stage">
+      <div><div class="phone t-l" id="pS"></div><div class="cap"><b>Sam's phone, 14:00</b>Baby is pinned</div></div>
+      <div><div class="phone t-l" id="pA"></div><div class="cap"><b>Alex's phone, 14:00</b>Chores is pinned</div></div>
+      <div class="feed">
+        <div><h3>What just happened</h3><ol id="feed"></ol></div>
+        <div><h3>Try this</h3><ul>
+          <li>On Alex's phone, tick “Bottle steriliser”. Sam's Home line and Fair Share both change.</li>
+          <li>On Sam's phone, open Lists, then Shopping, and add an item. It appears on Alex's phone.</li>
+          <li>Open Night shifts and move the handover to 01:00, or choose alternate nights. Fair Share notices.</li>
+          <li>Set Fair Share to “Not on yet” and turn it on from Sam's phone. Alex is asked, never nagged.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>How Home works</h2>
+    <div class="rules">
+      <div><h3>Every module that's on</h3><p>Home lists each module the family has on, pinned or not, as one row with a live line. Home is how you reach the ones that aren't in your tab bar.</p></div>
+      <div><h3>One fact per row, no badges</h3><p>Each row says one useful thing: "1 overdue · 3 today", "Tonight: Sam 22–02". There are no red counters or dots asking for attention.</p></div>
+      <div><h3>Your pinned module is marked</h3><p>"In your tab bar" shows which one you pinned. Tapping it switches to that tab, so there's only ever one copy of a screen.</p></div>
+      <div><h3>Your order</h3><p>The default order puts the life-stage module first, then household, then the rest. Edit lets you drag rows; VoiceOver and TalkBack get "Move up" and "Move down" actions.</p></div>
+      <div><h3>Asks, not alerts</h3><p>Something that needs both parents, like turning on Fair Share, shows as one quiet card at the top of the other parent's Home. It's never a push notification.</p></div>
+      <div><h3>Change what's here</h3><p>"Add or remove modules" opens Settings › Modules (approved in the navigation step). Turning a module off hides it and keeps its data.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>One pattern for every module screen</h2>
+    <p class="lede">Chores, Lists, Night shifts, Fair Share and Development all use the same five parts, top to bottom.</p>
+    <div class="anat" style="--card:light-dark(#f7f3ea,#16180f)">
+      <div><small>1</small><b>Back to Home</b><p>Except when the module is your pinned tab: then it's a tab root with no back button.</p></div>
+      <div><small>2</small><b>Title and one line</b><p>What matters now, in words: "3 for you today".</p></div>
+      <div><small>3</small><b>Filter chips</b><p>Whose, or which list. One row, scrolls sideways, never wraps.</p></div>
+      <div><small>4</small><b>The list</b><p>Grouped by when. Tick on the left, who on the right. Undo for 6 seconds.</p></div>
+      <div><small>5</small><b>+ in thumb reach</b><p>Bottom right, above the tab bar. The same sheet as Calendar where it's a task.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>The modules</h2>
+    <div class="mods" id="modsec"></div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>States and edge cases</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Case</th><th>What you see</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Case"><b>Only one module on</b></td><td data-l="What you see">Home still lists it, plus "Add or remove modules". Home is never empty.</td></tr>
+        <tr><td data-l="Case"><b>Both tick the same chore</b></td><td data-l="What you see">One completion per occurrence (already a database rule). The first tick wins; the other phone shows "Alex did this at 14:02".</td></tr>
+        <tr><td data-l="Case"><b>A repeating chore is missed</b></td><td data-l="What you see">It stays as one overdue row, not a pile of copies. "Skip this time" moves it on without credit to anyone.</td></tr>
+        <tr><td data-l="Case"><b>A partner leaves the family</b></td><td data-l="What you see">Their open chores become "Anyone" and their night shifts are removed. You're told once, in a calm line on Home.</td></tr>
+        <tr><td data-l="Case"><b>Only one parent in the family</b></td><td data-l="What you see">Night shifts and Fair Share are hidden in Settings › Modules with "Needs two adults". Chores and Lists work as usual.</td></tr>
+        <tr><td data-l="Case"><b>Fair Share turned off</b></td><td data-l="What you see">Off for both, right away, by either parent. Nothing is stored: it's worked out from existing data, so there's nothing to delete.</td></tr>
+        <tr><td data-l="Case"><b>Within 6 weeks of a birth</b></td><td data-l="What you see">Fair Share (if on) offers Recovery Mode once: "Move Sam's open chores to Alex for now?" One tap, with Undo. This window comes from the plan.</td></tr>
+        <tr><td data-l="Case"><b>Offline</b></td><td data-l="What you see">Ticks and new items save on the phone right away and sync later. Nothing waits on the network.</td></tr>
+        <tr><td data-l="Case"><b>Largest text</b></td><td data-l="What you see">Home rows grow taller and the live line wraps; nothing is cut off. Chips keep scrolling sideways.</td></tr>
+        <tr><td data-l="Case"><b>Screen readers</b></td><td data-l="What you see">Each Home row reads as one item: "Chores, 1 overdue, 3 today, in your tab bar". Ticks announce "Done, Undo available".</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>What the build would need</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Change</th><th>Where</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Change"><b>Home rows with a live line</b></td><td data-l="Where">A new homeRow contribution in each module manifest (title, icon, live line), replacing the plan's Track hub panel</td><td data-l="Status"><span class="flag">plan change</span>, with the navigation ADR</td></tr>
+        <tr><td data-l="Change"><b>Your own Home order</b></td><td data-l="Where">Stored per person in module_settings config (user scope already exists)</td><td data-l="Status">No migration</td></tr>
+        <tr><td data-l="Change"><b>Chore effort and "Anyone"</b></td><td data-l="Where">chores.effort (1–3) and a null assignee already exist</td><td data-l="Status">Ready</td></tr>
+        <tr><td data-l="Change"><b>Chore reminders, assigned by</b></td><td data-l="Where">Same changes as the approved Calendar design</td><td data-l="Status">Already noted</td></tr>
+        <tr><td data-l="Change"><b>Skip this time</b></td><td data-l="Where">A skipped flag on chore_completions, or a skip row, so Fair Share gives no credit</td><td data-l="Status"><span class="flag">needs a migration</span></td></tr>
+        <tr><td data-l="Change"><b>Lists: shopping, to-do, packing</b></td><td data-l="Where">lists.kind already has these three</td><td data-l="Status">Ready</td></tr>
+        <tr><td data-l="Change"><b>Night shift patterns and "Swap tonight"</b></td><td data-l="Where">duty_shifts rows with a repeat rule; a swap is a one-off row for tonight</td><td data-l="Status">Phase 12, table exists</td></tr>
+        <tr><td data-l="Change"><b>Fair Share consent from both</b></td><td data-l="Where">One user-scoped module_settings row each; it's on only when both are</td><td data-l="Status">Phase 13, no migration</td></tr>
+        <tr><td data-l="Change"><b>Fair Share weights</b></td><td data-l="Where">content/weights.json, which the owner can tune; sensitive modules (Cycle, Pregnancy) never count</td><td data-l="Status">Phase 13 as planned</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:18px">Sample data only. Development text is a placeholder until it's reviewed, TODO(content-review).</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+home:{d:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V15h4v5.5"/>',f:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/>'},
+calendar:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>'},
+today:{d:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>'},
+settings:{d:'<path d="M4 7h8M16 7h4M4 17h3M11 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'},
+baby:{d:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><path class="i" d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/><circle class="dot i" cx="9.3" cy="12.3" r="1"/><circle class="dot i" cx="14.7" cy="12.3" r="1"/>',f:'<circle cx="12" cy="13" r="7.5"/>'},
+chores:{d:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path class="i" d="m8 9 1.6 1.6L13 7.2M8 15.5h8"/>',f:'<rect x="4" y="3.5" width="16" height="17" rx="3"/>'},
+lists:{d:'<circle class="dot" cx="5.5" cy="7" r="1.4"/><circle class="dot" cx="5.5" cy="12" r="1.4"/><circle class="dot" cx="5.5" cy="17" r="1.4"/><path d="M9.5 7h10M9.5 12h10M9.5 17h7"/>'},
+handoff:{d:'<path d="M4 8.5h14.5M15 5l3.5 3.5L15 12M20 15.5H5.5M9 12l-3.5 3.5L9 19"/>'},
+onDuty:{d:'<path d="M17.5 15.5A7.5 7.5 0 1 1 8.5 5a6 6 0 0 0 9 10.5z"/><circle class="dot" cx="18.5" cy="6" r="2.3"/>'},
+fairshare:{d:'<path d="M3 14.5h18"/><path d="M12 14.5 9 20h6z"/><circle cx="6.5" cy="11.5" r="2.5"/><circle cx="17.5" cy="11.5" r="2.5"/>'},
+development:{d:'<path d="M12 20.5V11"/><path d="M12 13c0-3.8-2.7-6.5-6.5-6.5 0 3.8 2.7 6.5 6.5 6.5zM12 11c0-3.3 2.3-5.5 6-5.5 0 3.3-2.3 5.5-6 5.5z"/><path d="M7.5 20.5h9"/>'},
+cart:{d:'<path d="M3.5 4.5h2.2l2 10.5h10.3l1.8-7.5H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>'},
+bag:{d:'<rect x="4" y="7.5" width="16" height="13" rx="2.5"/><path d="M9 7.5V5.5a3 3 0 0 1 6 0v2"/>'},
+todo:{d:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'},
+plus:{d:'<path d="M12 5v14M5 12h14"/>'},
+check:{d:'<path d="m5.5 12.5 4 4L18.5 7.5"/>'},
+chev:{d:'<path d="m9 6 6 6-6 6"/>'},
+back:{d:'<path d="m15 5-7 7 7 7"/>'},
+swap:{d:'<path d="M7 4.5 3.5 8 7 11.5M3.5 8h13M17 12.5l3.5 3.5-3.5 3.5M20.5 16h-13"/>'},
+repeat:{d:'<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19l-3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5l3 3"/>'}
+};
+const ic=(n,o={})=>{const g=I[n];const s=o.size||24,w=o.w||1.5,sel=!!o.sel&&!!g.f;return `<svg class="ic${sel?' sel':''}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sel?`<g class="fl">${g.f}</g>`:''}${g.d}</svg>`};
+const P={S:{n:'Sam',c:'#9B6BC2'},A:{n:'Alex',c:'#3E8E7E'}};
+const other=me=>me==='S'?'A':'S';
+const av=k=>`<span class="av" style="background:${P[k].c}" aria-label="${P[k].n}">${k}</span>`;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const PIN={S:'baby',A:'chores'};
+const MOD={baby:['Baby','baby'],chores:['Chores','chores'],lists:['Lists','lists'],handoff:['Night shifts','onDuty'],fairshare:['Fair Share','fairshare'],development:['Development','development']};
+const ORDER=['baby','chores','lists','handoff','fairshare','development'];
+let S={os:'ios',fair:'on'},D,V,uT={};
+
+function reset(){
+ const C=(t,who,due,o={})=>Object.assign({id:uid(),t,who,due,eff:1,rep:'',when:'',done:null},o);
+ D={chores:[
+  C('Bins out','S','over',{when:'since Thu',rep:'every Thu'}),
+  C('Bottle steriliser','A','today',{when:'by 20:00',rep:'daily'}),
+  C('Laundry',null,'today',{eff:2}),
+  C('Change the bedsheets','S','today',{eff:2,rep:'every Fri'}),
+  C('Book Robin\'s 8-week check-up','S','week',{when:'by Wed'}),
+  C('Clean the bathroom','A','week',{eff:3,when:'by Sun',rep:'weekly'}),
+  C('Water the plants',null,'week',{when:'Sat',rep:'weekly'}),
+  C('Dishwasher','A','today',{done:{by:'A',at:'08:10'},rep:'daily'})
+ ],
+ lists:[
+  {id:'shop',n:'Shopping',kind:'shopping',items:[['Nappies, size 2','A'],['Oat milk','S'],['Bananas','S'],['Bin bags','A'],['Coffee','A'],['Wipes','S'],['Bread','A',1]].map(([t,by,d])=>({id:uid(),t,by,done:d?'A':null}))},
+  {id:'todo',n:'House to-do',kind:'todo',items:[['Fix the shelf','A'],['Renew car insurance by 15 Dec','S'],['Return the pram cover','S']].map(([t,by])=>({id:uid(),t,by,done:null}))},
+  {id:'bag',n:'Weekend at Grandma\'s',kind:'packing',items:[['Changing mat','S'],['Muslins','S'],['Sleepsuits ×3','S'],['Phone chargers','A'],['Baby monitor','A',1],['Bottles','A',1]].map(([t,by,d])=>({id:uid(),t,by,done:d?'S':null}))}
+ ],
+ shift:{mode:'split',first:'S',hand:2,swap:false},
+ fair:S.fair==='on'?{S:true,A:true,ask:null,declined:false}:{S:false,A:false,ask:null,declined:false},
+ feed:[]};
+ V={S:{scr:'home',root:true,list:null,f:'all',sheet:null,undo:null,prev:null,fresh:null,draft:{t:'',who:'me',when:'today',eff:1,err:null}},A:{scr:'home',root:true,list:null,f:'all',sheet:null,undo:null,prev:null,fresh:null,draft:{t:'',who:'me',when:'today',eff:1,err:null}}};
+}
+const say=(t,o)=>{D.feed.unshift({t,o});D.feed=D.feed.slice(0,6)};
+const snap=()=>JSON.stringify({chores:D.chores,lists:D.lists});
+const offer=(me,label)=>{V[me].undo=label;clearTimeout(uT[me]);uT[me]=setTimeout(()=>{V[me].undo=null;drawPhone(me)},6000)};
+
+// derived
+const choreStats=me=>{const open=D.chores.filter(c=>!c.done);return{over:open.filter(c=>c.due==='over'&&(c.who===me||!c.who)).length,today:open.filter(c=>c.due==='today').length,mine:open.filter(c=>c.due!=='week'&&c.who===me).length}};
+const shiftTonight=()=>{const s=D.shift;let a,b;
+ if(s.mode==='split'){a=s.first;b=other(s.first);if(s.swap)[a,b]=[b,a];return[{who:a,from:22,to:24+s.hand},{who:b,from:24+s.hand,to:30}]}
+ const w=s.swap?(s.first==='S'?'A':'S'):s.first;return[{who:w,from:22,to:30}]};
+const hh=h=>String(h%24).padStart(2,'0');
+const tonightTxt=()=>{const t=shiftTonight();return t.map(x=>`${P[x.who].n} ${hh(x.from)}–${hh(x.to)}`).join(' · ')};
+const weekNights=()=>{const s=D.shift,days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ return days.map((d,i)=>{if(s.mode==='split'){let a=s.first,b=other(a);if(i===4&&s.swap)[a,b]=[b,a];return{d,seg:[[a,s.hand+2],[b,6-s.hand]]}}
+  let w=i%2===0?s.first:other(s.first);if(i===4&&s.swap)w=other(w);return{d,seg:[[w,8]]}})};
+const fair=()=>{const h={S:0,A:0};weekNights().forEach(n=>n.seg.forEach(([w,x])=>h[w]+=x));
+ const care={S:34,A:29},plan={S:5,A:2},ch={S:9,A:8};
+ D.chores.forEach(c=>{if(c.done&&c.done.fresh)ch[c.done.by]+=c.eff});
+ const pts=k=>h[k]*2+care[k]*.5+ch[k]*3+plan[k]*2;const tot=pts('S')+pts('A');
+ const sh={S:Math.round(pts('S')/tot*100)};sh.A=100-sh.S;
+ const cats=[['Night shifts',h,'h',2],['Baby care',care,' logs',.5],['Chores',ch,' pts',3],['Planning',plan,'',2]];
+ return{h,care,ch,plan,sh,cats}};
+const fairOn=()=>D.fair.S&&D.fair.A;
+
+// screens
+const sb=()=>`<div class="sb"><span>14:00</span><span class="isl"></span><span class="ind"><s></s><i></i></span></div>`;
+const tabBar=me=>{const pin=PIN[me];const cur=V[me].root&&V[me].scr===pin?pin:'home';
+ return `<div class="tabs">${[['home','Home'],['calendar','Calendar'],['today','Today'],[pin,MOD[pin][0]],['settings','Settings']].map(([k,l])=>{const on=k===cur;const click=k==='home'||k===pin;return `<${click?'button':'div'} class="${on?'on':''}" ${click?`data-a="tab" data-v="${k}"`:''} ${on?'aria-current="page"':''}><span class="pill">${ic(MOD[k]?MOD[k][1]:k,{size:22,sel:on})}</span>${l}</${click?'button':'div'}>`}).join('')}</div>`};
+const backBtn=(me,to,label)=>V[me].root&&V[me].scr===PIN[me]?'':`<div style="flex:none"><button class="back" data-a="go" data-v="${to}">${ic('back',{size:18,w:2})}${label}</button></div>`;
+const head=(t,s)=>`<div class="hd"><div><b>${t}</b>${s?`<small>${s}</small>`:''}</div></div>`;
+
+const liveLine=(me,m)=>{
+ if(m==='baby')return['Last feed 2 h 10 ago · next side left'];
+ if(m==='chores'){const c=choreStats(me);return c.over?[`${c.over} overdue · ${c.today} today`,1]:[c.today?`${c.today} today · ${c.mine} yours`:'Nothing due today']}
+ if(m==='lists'){const l=D.lists[0];const n=l.items.filter(i=>!i.done).length;return[`Shopping · ${n} to get`]}
+ if(m==='handoff')return[`Tonight: ${tonightTxt()}`];
+ if(m==='fairshare'){if(fairOn()){const f=fair();return[Math.abs(f.sh.S-f.sh.A)<12?'This week looks balanced':`${f.sh.S>f.sh.A?'Sam':'Alex'} carried more this week`]}
+  if(D.fair[me]&&!D.fair[other(me)])return[`Waiting for ${P[other(me)].n}`];return['Off · you both choose']}
+ if(m==='development')return['Placeholder: a new window may start next week'];
+};
+function homeScr(me){const o=other(me);
+ const ask=D.fair.ask===o&&!D.fair[me]?`<div class="ask"><b>${P[o].n} would like to try Fair Share</b>A weekly look at who did what, only for you two. It's on only if you both say yes.<div class="acts"><button class="btn" data-a="fairyes">Turn on</button><button class="btn q" data-a="fairno">Not now</button></div></div>`:'';
+ const rows=ORDER.map(m=>{const [l,od]=liveLine(me,m);return `<button class="tile" data-a="open" data-v="${m}" aria-label="${MOD[m][0]}, ${l}${PIN[me]===m?', in your tab bar':''}"><span class="lead">${ic(MOD[m][1],{size:22,w:1.75})}</span><span><b>${MOD[m][0]}${PIN[me]===m?'<span class="pinchip">In your tab bar</span>':''}</b><span class="l${od?' od':''}">${l}</span></span><span class="chev">${ic('chev',{size:16,w:2})}</span></button>`}).join('');
+ return sb()+`<div class="hd"><div><b>Home</b><small>Sam, Alex and Robin</small></div><div class="fam">${av('S')}${av('A')}<span class="av" style="background:#C2A23A">R</span></div></div><div class="scr">${ask}${rows}<button class="manage" data-a="nyi" data-v="Settings › Modules (approved in the navigation step)">${ic('settings',{size:18,w:1.75})}Add or remove modules</button></div>`}
+
+const effHtml=n=>`<span class="eff" aria-label="effort ${n} of 3">${[1,2,3].map(i=>`<i class="${i<=n?'f':''}"></i>`).join('')}</span>`;
+function choresScr(me){const v=V[me],o=other(me);const f=v.f;
+ const show=c=>f==='all'||(f==='me'&&c.who===me)||(f==='other'&&c.who===o)||(f==='any'&&!c.who);
+ const row=c=>`<div class="row${c.done?' done':''}${c.id===v.fresh?' new':''}"><button class="ck${c.done?' on':''}" data-a="tick" data-v="${c.id}" aria-label="${c.done?'Not done':'Done'}: ${esc(c.t)}" aria-pressed="${!!c.done}">${c.done?ic('check',{size:16,w:2.5}):''}</button><div><span class="t">${esc(c.t)}</span><div class="m">${c.done?`${P[c.done.by].n} · ${c.done.at}`:`${c.due==='over'?`<span class="od">Overdue · ${c.when}</span>`:c.when?c.when:''}${c.rep?`${ic('repeat',{size:12,w:2})}${c.rep}`:''}`}${effHtml(c.eff)}</div></div>${c.who?av(c.who):'<span class="any">Anyone</span>'}</div>`;
+ const grp=(t,list,cls='')=>list.length?`<div class="grp ${cls}">${t}</div><div class="box">${list.map(row).join('')}</div>`:'';
+ const L=D.chores.filter(show);const st=choreStats(me);
+ const body=grp('Overdue',L.filter(c=>!c.done&&c.due==='over'),'od')+grp('Today',L.filter(c=>!c.done&&c.due==='today'))+grp('This week',L.filter(c=>!c.done&&c.due==='week'))+grp('Done today',L.filter(c=>c.done));
+ return sb()+backBtn(me,'home','Home')+head('Chores',st.mine?`${st.mine} for you today`:'Nothing for you today')+`<div class="chips" role="group" aria-label="Whose">${[['all','Everyone'],['me','Mine'],['other',P[o].n+'\'s'],['any','Anyone']].map(([k,l])=>`<button data-a="f" data-v="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div><div class="scr">${body||'<div class="grp">Nothing here</div>'}</div><button class="fab" data-a="sheet" data-v="chore" aria-label="Add a chore">${ic('plus',{size:24,w:2})}</button>`}
+
+const LIC={shopping:'cart',todo:'todo',packing:'bag'};
+const doneWord={shopping:'In the basket',todo:'Done',packing:'Packed'};
+function listsScr(me){return sb()+backBtn(me,'home','Home')+head('Lists','Shared with '+P[other(me)].n)+`<div class="scr"><div class="box">${D.lists.map(l=>{const n=l.items.filter(i=>!i.done).length;return `<button class="lrow" data-a="list" data-v="${l.id}"><span class="lead">${ic(LIC[l.kind],{size:20,w:1.75})}</span><span>${esc(l.n)}<small>${l.kind==='packing'?`${l.items.length-n} of ${l.items.length} packed`:`${n} ${l.kind==='shopping'?'to get':'to do'}`}</small></span><span class="chev">${ic('chev',{size:16,w:2})}</span></button>`}).join('')}</div><button class="manage" data-a="nyi" data-v="New list: name it, then pick shopping, to-do or packing">${ic('plus',{size:18,w:2})}New list</button></div>`}
+function listScr(me){const v=V[me];const l=D.lists.find(x=>x.id===v.list);const open=l.items.filter(i=>!i.done),done=l.items.filter(i=>i.done);
+ const row=i=>`<div class="row${i.done?' done':''}${i.id===v.fresh?' new':''}"><button class="ck${i.done?' on':''}" data-a="item" data-v="${i.id}" aria-label="${esc(i.t)}" aria-pressed="${!!i.done}">${i.done?ic('check',{size:16,w:2.5}):''}</button><div><span class="t">${esc(i.t)}</span></div>${av(i.by)}</div>`;
+ return sb()+`<div style="flex:none"><button class="back" data-a="go" data-v="lists">${ic('back',{size:18,w:2})}Lists</button></div>`+head(esc(l.n),`${open.length} ${l.kind==='shopping'?'to get':l.kind==='packing'?'to pack':'to do'}`)+`<form class="addi" data-form="add"><input type="text" name="t" placeholder="Add an item" aria-label="Add an item to ${esc(l.n)}" maxlength="200" autocomplete="off"><button type="submit" aria-label="Add">${ic('plus',{size:20,w:2})}</button></form><div class="scr">${open.length?`<div class="box">${open.map(row).join('')}</div>`:'<div class="grp">All done</div>'}${done.length?`<div class="grp">${doneWord[l.kind]} · ${done.length}${l.kind!=='packing'?'<button data-a="clear">Clear</button>':''}</div><div class="box">${done.map(row).join('')}</div>`:''}</div>`}
+
+function shiftsScr(me){const s=D.shift;const t=shiftTonight();const span=8;
+ const bar=t.map(x=>`<div style="flex:${x.to-x.from};background:${P[x.who].c}"><b>${P[x.who].n}</b>${hh(x.from)}–${hh(x.to)}</div>`).join('');
+ const wk=weekNights().map((n,i)=>`<div><span class="${i===4?'now':''}">${n.d}</span><span class="bar">${n.seg.map(([w,x])=>`<i style="flex:${x};background:${P[w].c}" title="${P[w].n}"></i>`).join('')}</span></div>`).join('');
+ const mine=t.find(x=>x.who===me);
+ return sb()+backBtn(me,'home','Home')+head('Night shifts',mine?`You're on ${hh(mine.from)}–${hh(mine.to)} tonight`:'You\'re off tonight')+`<div class="scr">
+ <div class="card"><h4>Tonight, Friday</h4><p class="s">Only the parent on duty gets alerts. The other phone stays quiet.</p><div class="tlbar">${bar}</div><div class="ax"><span>22:00</span><span>02:00</span><span>06:00</span></div><div style="display:flex;gap:6px;margin-top:10px"><button class="btn q" data-a="swap" style="flex:1">${s.swap?'Undo the swap':'Swap tonight'}</button></div></div>
+ <div class="card opt"><label>How you share nights</label><div class="mini">${[['split','Split each night'],['alt','Alternate nights']].map(([k,l])=>`<button data-a="mode" data-v="${k}" aria-pressed="${s.mode===k}">${l}</button>`).join('')}</div>
+ <label>${s.mode==='split'?'Who takes the first half':'Who starts on Monday'}</label><div class="mini">${['S','A'].map(k=>`<button data-a="first" data-v="${k}" aria-pressed="${s.first===k}">${P[k].n}</button>`).join('')}</div>
+ ${s.mode==='split'?`<label>Handover at</label><div class="mini">${[1,2,3].map(h=>`<button data-a="hand" data-v="${h}" aria-pressed="${s.hand===h}">0${h}:00</button>`).join('')}</div>`:''}</div>
+ <div class="card"><h4>This week</h4><p class="s">${s.mode==='split'?`Each night 22:00–06:00, handover at 0${s.hand}:00`:'Whole nights, 22:00–06:00'}</p><div class="wk">${wk}</div></div>
+ <p style="font-size:12px;color:var(--p-mut);margin:2px 4px">At handover, the one going off duty is asked to send the brief (see the Baby design).</p></div>`}
+
+function fairScr(me){const o=other(me);
+ if(!fairOn()){const waiting=D.fair[me];
+  return sb()+backBtn(me,'home','Home')+head('Fair Share','Off')+`<div class="scr"><div class="card offv"><b style="font-size:16px">A weekly look at who did what</b><span>Nights, baby care, chores and the invisible work: booking, planning, remembering.</span><ul><li>Only you and ${P[o].n} ever see it.</li><li>No scores or rankings, and at most one gentle suggestion a week.</li><li>Cycle and pregnancy data never count.</li><li>It's on only if you both turn it on. Either of you can turn it off.</li></ul>
+  ${waiting?`<div class="gentle"><b>Waiting for ${P[o].n}</b>${P[o].n} sees one quiet card on Home. No notification, no reminders.</div><button class="btn q" data-a="fairoff">Cancel</button>`:D.fair.declined&&D.fair.ask===null&&D.fair.lastAsker===me?`<div class="gentle"><b>${P[o].n} said not now</b>That's fine. Ourfold won't ask again unless you do.</div><button class="btn" data-a="fairon">Ask again</button>`:`<button class="btn" data-a="fairon">Turn on for me</button>`}</div></div>`}
+ const f=fair();const even=Math.abs(f.sh.S-f.sh.A)<12;const hi=f.sh.S>f.sh.A?'S':'A';
+ const mostly=even?'':(()=>{const d=f.cats.map(([n,v,u,w])=>[n,(v[hi]-v[other(hi)])*w]).sort((a,b)=>b[1]-a[1]);return d[0][0]})();
+ const rows=f.cats.map(([n,v,u])=>`<div class="frow"><div class="h">${n}<span>Sam ${v.S}${u} · Alex ${v.A}${u}</span></div><div class="b"><i style="flex:${v.S||.01};background:${P.S.c}"></i><i style="flex:${v.A||.01};background:${P.A.c}"></i></div></div>`).join('');
+ return sb()+backBtn(me,'home','Home')+head('Fair Share','This week · only you two see this')+`<div class="scr"><div class="card"><div class="bal"><div style="flex:${f.sh.S};background:${P.S.c}">Sam ${f.sh.S}%</div><div style="flex:${f.sh.A};background:${P.A.c};justify-content:flex-end">${f.sh.A}% Alex</div></div><div style="font-size:11.5px;color:var(--p-mut)">Share of the week's work, weighted</div></div>
+ <div class="gentle">${even?'<b>Nicely balanced this week</b>Nothing to change. This card stays quiet.':`<b>${P[hi].n} carried more this week, mostly ${mostly.toLowerCase()}</b>${mostly==='Night shifts'?`<div class="acts" style="display:flex;margin-top:8px"><button class="btn q" data-a="open" data-v="handoff">Look at nights</button></div>`:'One idea: move a chore for next week.'}`}</div>
+ <div class="card" style="padding:2px 12px">${rows}</div><p style="font-size:12px;color:var(--p-mut);margin:2px 4px">Weights are in Settings and can be changed. Turning this off removes nothing: it's worked out from what you already log.</p><button class="btn q" data-a="fairoff">Turn off for both of us</button></div>`}
+
+function devScr(me){return sb()+backBtn(me,'home','Home')+head('Development','Robin · 7 weeks')+`<div class="scr"><div class="ph"><b>Current window</b>Placeholder title and text. Reviewed before launch, TODO(content-review).</div><div class="ph"><b>Things to try this week</b>Placeholder ideas, TODO(content-review).</div><div class="ph"><b>Milestones</b>A checklist by corrected age, placeholder, TODO(content-review). Unchecked items are never shown as "late".</div></div>`}
+function babyScr(me){return sb()+head('Robin','7 weeks · your pinned tab')+`<div class="scr"><div class="ph"><b>The Baby tab</b>This is Sam's pinned tab, as approved in the Baby design: summary, quick log, today's log and Notes.</div><button class="manage" data-a="tab" data-v="home">${ic('home',{size:18,w:1.75})}Back to Home</button></div>`}
+
+function sheetHtml(me){const v=V[me],d=v.draft,o=other(me);
+ return `<div class="dim" data-a="close"></div><div class="sheet" role="dialog" aria-label="New chore"><div class="grab"></div><h4>New chore<button data-a="close">Cancel</button></h4><input type="text" id="ct-${me}" placeholder="What needs doing?" value="${esc(d.t)}" maxlength="120" aria-label="Chore">${d.err?`<p class="err">${d.err}</p>`:''}
+ <div class="opt"><label>Who does it</label><div class="mini">${[['me','Me'],['other',P[o].n],['any','Anyone']].map(([k,l])=>`<button data-a="dw" data-v="${k}" aria-pressed="${d.who===k}">${l}</button>`).join('')}</div>
+ <label>When</label><div class="mini">${[['today','Today'],['week','This week']].map(([k,l])=>`<button data-a="dn" data-v="${k}" aria-pressed="${d.when===k}">${l}</button>`).join('')}</div>
+ <label>Effort, for Fair Share</label><div class="mini">${[[1,'Light'],[2,'Medium'],[3,'Heavy']].map(([k,l])=>`<button data-a="de" data-v="${k}" aria-pressed="${d.eff===k}">${l}</button>`).join('')}</div></div>
+ <p class="note">Repeat and reminders are in the same sheet as Calendar's new task.</p><button class="save" data-a="savechore">Add chore</button></div>`}
+
+function drawPhone(me){const el=document.getElementById(me==='S'?'pS':'pA');const v=V[me];
+ el.className='phone t-l'+(S.os==='android'?' and':'')+(v.undo&&!v.sheet?' hasundo':'');
+ const scr={home:homeScr,chores:choresScr,lists:listsScr,list:listScr,handoff:shiftsScr,fairshare:fairScr,development:devScr,baby:babyScr}[v.scr](me);
+ const fab=v.scr==='chores';
+ el.innerHTML=scr+tabBar(me)+`<div class="homeb"></div>`+(v.undo&&!v.sheet?`<div class="undo" role="status"><span>${v.undo}</span><button data-a="undo">Undo</button></div>`:'')+(v.sheet?sheetHtml(me):'');
+}
+const drawFeed=()=>{document.getElementById('feed').innerHTML=D.feed.length?D.feed.map(f=>`<li><b>${f.t}</b>${f.o?`<br><span class="q">${f.o}</span>`:''}</li>`).join(''):'<li class="q">Nothing yet. Tap either phone.</li>'};
+const drawAll=()=>{drawPhone('S');drawPhone('A');drawFeed()};
+
+function handle(me,a,v,b){const V1=V[me],o=other(me);
+ if(a==='open'){if(v===PIN[me]){V1.scr=v;V1.root=true}else{V1.scr=v;V1.root=false;V1.f='all'}drawPhone(me);return}
+ if(a==='tab'){V1.scr=v;V1.root=true;V1.sheet=null;drawPhone(me);return}
+ if(a==='go'){V1.scr=v;drawPhone(me);return}
+ if(a==='f'){V1.f=v;drawPhone(me);return}
+ if(a==='tick'){const c=D.chores.find(x=>x.id===v);V1.prev=snap();
+  if(c.done){c.done=null;say(`${P[me].n} un-ticked “${c.t}”.`,'');}
+  else{c.done={by:me,at:'14:00',fresh:true};V1.fresh=c.id;offer(me,`Done: ${c.t}`);say(`${P[me].n} ticked “${c.t}”.`,`${P[o].n}'s Chores and Home update.${fairOn()?` Fair Share gives ${P[me].n} ${c.eff} effort point${c.eff>1?'s':''}.`:''}${!c.who?' It was for anyone, so the first tick closes it.':''}`)}
+  drawAll();return}
+ if(a==='undo'){if(V1.prev){const p=JSON.parse(V1.prev);D.chores=p.chores;D.lists=p.lists;V1.prev=null;say(`${P[me].n} tapped Undo.`,'Both phones go back.')}V1.undo=null;drawAll();return}
+ if(a==='list'){V1.list=v;V1.scr='list';drawPhone(me);return}
+ if(a==='item'){const l=D.lists.find(x=>x.id===V1.list);const it=l.items.find(x=>x.id===v);V1.prev=snap();it.done=it.done?null:me;if(it.done){offer(me,`${doneWord[l.kind]}: ${it.t}`)}say(`${P[me].n} ${it.done?'ticked':'un-ticked'} “${it.t}” on ${l.n}.`,`${P[o].n}'s list updates at once.`);drawAll();return}
+ if(a==='clear'){const l=D.lists.find(x=>x.id===V1.list);V1.prev=snap();const n=l.items.filter(i=>i.done).length;l.items=l.items.filter(i=>!i.done);offer(me,`Cleared ${n}`);say(`${P[me].n} cleared ${n} ticked item${n>1?'s':''}.`,'');drawAll();return}
+ if(a==='swap'){D.shift.swap=!D.shift.swap;say(D.shift.swap?`${P[me].n} swapped tonight: ${tonightTxt()}.`:`${P[me].n} undid tonight's swap.`,`${P[o].n}'s Night shifts and Home update. ${P[o].n} sees who's on in the Today header too.`);drawAll();return}
+ if(a==='mode'){D.shift.mode=v;D.shift.swap=false;say(`${P[me].n} chose ${v==='split'?'to split each night':'alternate nights'}.`,fairOn()?'Fair Share recounts the night hours.':'');drawAll();return}
+ if(a==='first'){D.shift.first=v;say(`${P[me].n} set ${P[v].n} to ${D.shift.mode==='split'?'take the first half':'start on Monday'}.`,'');drawAll();return}
+ if(a==='hand'){D.shift.hand=+v;say(`${P[me].n} moved the handover to 0${v}:00.`,fairOn()?'Fair Share recounts the night hours.':'');drawAll();return}
+ if(a==='fairon'){D.fair[me]=true;D.fair.ask=me;D.fair.lastAsker=me;D.fair.declined=false;say(`${P[me].n} turned Fair Share on for themself.`,`${P[o].n} sees one quiet card at the top of Home. No notification.`);drawAll();return}
+ if(a==='fairyes'){D.fair[me]=true;D.fair.ask=null;say(`${P[me].n} said yes. Fair Share is on for both.`,'');V1.scr='fairshare';V1.root=false;drawAll();return}
+ if(a==='fairno'){D.fair.ask=null;D.fair.declined=true;D.fair[o]=false;say(`${P[me].n} chose Not now.`,`${P[o].n} sees a calm line, and Ourfold won't ask again by itself.`);drawAll();return}
+ if(a==='fairoff'){D.fair={S:false,A:false,ask:null,declined:false};say(`${P[me].n} turned Fair Share off.`,'Off for both, at once. Nothing to delete: it was never stored.');drawAll();return}
+ if(a==='sheet'){V1.sheet=v;V1.draft={t:'',who:'me',when:'today',eff:1,err:null};drawPhone(me);setTimeout(()=>{const x=document.getElementById('ct-'+me);if(x)x.focus()},30);return}
+ if(a==='close'){V1.sheet=null;drawPhone(me);return}
+ if(a==='dw'||a==='dn'||a==='de'){const x=document.getElementById('ct-'+me);if(x)V1.draft.t=x.value;V1.draft[{dw:'who',dn:'when',de:'eff'}[a]]=a==='de'?+v:v;drawPhone(me);return}
+ if(a==='savechore'){const x=document.getElementById('ct-'+me);const t=(x?x.value:'').trim();if(!t){V1.draft.err='Name the chore first.';drawPhone(me);return}
+  const d=V1.draft;const c={id:uid(),t,who:d.who==='me'?me:d.who==='other'?o:null,due:d.when,eff:d.eff,rep:'',when:d.when==='week'?'this week':'',done:null};V1.prev=snap();D.chores.push(c);V1.sheet=null;V1.fresh=c.id;V1.f='all';offer(me,'Chore added');
+  say(`${P[me].n} added “${t}” for ${c.who?P[c.who].n:'anyone'}.`,c.who===o?`${P[o].n} sees it in Chores and on Today; a reminder only if one was set.`:'');drawAll();return}
+ if(a==='nyi'){say(`${P[me].n} tapped: ${v}.`,'Not drawn in this prototype.');drawFeed();return}
+}
+['S','A'].forEach(me=>{const el=document.getElementById(me==='S'?'pS':'pA');
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!el.contains(b))return;handle(me,b.dataset.a,b.dataset.v,b)});
+ el.addEventListener('submit',e=>{e.preventDefault();const f=e.target;const t=f.t.value.trim();if(!t)return;const l=D.lists.find(x=>x.id===V[me].list);V[me].prev=snap();const it={id:uid(),t,by:me,done:null};l.items.unshift(it);V[me].fresh=it.id;say(`${P[me].n} added “${t}” to ${l.n}.`,`It appears on ${P[other(me)].n}'s phone straight away.`);drawAll();const inp=document.querySelector(`#${me==='S'?'pS':'pA'} .addi input`);if(inp)inp.focus()});
+});
+const segs=(id,opts,key)=>{const el=document.getElementById(id);el.innerHTML=opts.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S[key]===k}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b||S[key]===b.dataset.v)return;S[key]=b.dataset.v;if(key==='fair')reset();draw()}};
+const draw=()=>{segs('cFair',[['on','On for both'],['off','Not on yet']],'fair');segs('cOs',[['ios','iPhone'],['android','Android']],'os');drawAll()};
+document.getElementById('reset').onclick=()=>{reset();draw()};
+
+document.getElementById('modsec').innerHTML=[
+ ['chores','Chores',['<b>Whose:</b> a person, or Anyone. The first tick on an Anyone chore closes it, and credit goes to whoever ticked.','<b>Groups:</b> Overdue, Today, This week, Done today. Overdue is terracotta text only, never a red badge.','<b>Effort:</b> light, medium or heavy, shown as three small dots. It feeds Fair Share.','<b>Repeats:</b> a missed repeat stays as one row. "Skip this time" moves it on.','<b>Adding:</b> the same task sheet as Calendar, so reminders and "tell me when it\'s done" work the same.']],
+ ['lists','Lists',['<b>Three kinds:</b> shopping, to-do and packing. They differ only in words: "In the basket", "Done", "Packed".','<b>Add from the keyboard:</b> type, press return, type the next one. The field stays open.','<b>Ticked items</b> drop below with a count. Shopping and to-do have Clear; packing keeps them so you can unpack.','<b>No assignee by default.</b> Each item shows who added it, which is usually enough.','<b>Also from anywhere:</b> "Add to list" in the + menu.']],
+ ['onDuty','Night shifts',['<b>Tonight first:</b> a bar from 22:00 to 06:00 in member colours, and "Swap tonight" for a one-off change.','<b>Two patterns:</b> split each night (choose who goes first and when to hand over) or alternate nights.','<b>One phone wakes:</b> only the parent on duty gets alerts; the other phone stays quiet.','<b>Handover:</b> at shift change, the one going off duty is asked to send the brief (Baby design).','<b>Feeds:</b> the night look, the Today header and Fair Share all read from here.']],
+ ['fairshare','Fair Share',['<b>Opt-in by both.</b> One parent turns it on, the other sees one quiet card on Home. "Not now" is respected and never repeated by the app.','<b>No score or ranking.</b> One balance bar, four rows: night shifts, baby care, chores, planning and appointments.','<b>One gentle line a week.</b> "Nicely balanced" or "Sam carried more, mostly nights" with one useful action.','<b>Private:</b> only the two adults see it. Cycle and pregnancy never count.','<b>Nothing stored.</b> It\'s worked out from existing data; turning it off deletes nothing because there\'s nothing to delete.']]
+].map(([i,t,L])=>`<div><h3>${ic(i,{size:24,w:1.75})}${t}</h3><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+
+reset();draw();
+}
+</script>
+</body>
+</html>

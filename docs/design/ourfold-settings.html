@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold Settings, privacy and family design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product work: calm, exact, warm; plain words about privacy, never legalese
+   IDEA Settings is short and grouped by what you're trying to do; every change shows its effect
+   PICTURE Sam's Settings on the left, a live preview of what the change does on the right
+   COLOUR approved palette; danger red only on the final delete button
+   TYPE Figtree 700 titles, 400/600 text
+   LAYOUT olive band: title, controls, phone + preview + what just happened; then structure, privacy promises, family rules, states, build notes */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16180f);--ink:light-dark(#22241a,#efecdf);--mute:light-dark(#67665a,#aba892);--line:light-dark(#e3dccb,#3a3f2e);--card:light-dark(#efeadd,#202419);--ol:light-dark(#5f6d2f,#b3c27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:#262a19;color:#efecdf}
+.hero .lede{color:#c9c6b0}
+.ctl{display:grid;gap:10px;margin:22px 0 24px}
+.ctl>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ctl label{font-size:14px;color:#c9c6b0;width:92px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#363b26;border-radius:22px;padding:4px;gap:2px}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:#efecdf;min-height:40px;padding:0 14px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#efecdf;color:#262a19;font-weight:700}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid #5a6040;color:#efecdf;border-radius:99px;min-height:40px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid #e8916b;outline-offset:2px}
+.stage{display:grid;grid-template-columns:300px 300px minmax(0,1fr);gap:28px;justify-content:center;align-items:start}
+.cap{font-size:14px;color:#c9c6b0;text-align:center;margin-top:10px;max-width:300px}
+.cap b{color:#fff;display:block}
+.feed{font-size:14px;color:#ddd9c6;display:grid;gap:22px;align-content:start}
+.feed h3{color:#fff;font-size:16px}
+.feed ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.feed li{border-left:2px solid #5a6040;padding-left:10px}
+.feed li b{color:#fff}
+.feed .q{color:#9c9984}
+.feed ul{margin:6px 0 0;padding-left:18px;display:grid;gap:6px}
+/* phone */
+.phone{width:300px;height:640px;border-radius:44px;border:9px solid #0c0d08;overflow:hidden;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-ink);box-shadow:0 0 0 1px #3d4224;position:relative;--knock:var(--p-surf)}
+.phone.and{border-radius:30px}
+.t-l{--p-bg:#f7f3ea;--p-surf:#fff;--p-mut:#67665a;--p-ink:#22241a;--p-line:#e3dccb;--p-ol:#5f6d2f;--p-olsoft:#e8ecd6;--p-oltext:#fff;--p-tc:#b5562f;--p-tcsoft:#f6e3d8;--p-tctext:#8f3f1f;--p-danger:#B3261E}
+.t-d{--p-bg:#16180f;--p-surf:#202419;--p-mut:#aba892;--p-ink:#efecdf;--p-line:#3a3f2e;--p-ol:#b3c27a;--p-olsoft:#2f3522;--p-oltext:#1a1e0e;--p-tc:#e8916b;--p-tcsoft:#3a2418;--p-tctext:#f0a580;--p-danger:#F2B8B5}
+.t-k{--p-bg:#1d2114;--p-surf:rgba(255,255,255,.14);--p-mut:#c9c6b0;--p-ink:#f4efe4;--p-line:rgba(255,255,255,.2)}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 4px;font-size:13px;font-weight:600;position:relative;min-height:34px;flex:none;font-variant-numeric:tabular-nums}
+.sb .isl{position:absolute;left:50%;top:9px;width:84px;height:23px;margin-left:-42px;border-radius:99px;background:#000}
+.and .sb{padding:10px 18px 4px}
+.and .sb .isl{width:11px;height:11px;margin-left:-5px;top:11px}
+.sb .ind{display:flex;gap:4px;align-items:center}
+.sb .ind i{display:block;width:16px;height:9px;border:1.5px solid currentColor;border-radius:3px;position:relative}
+.sb .ind i::after{content:"";position:absolute;inset:1px 4px 1px 1px;background:currentColor;border-radius:1px}
+.homeb{height:18px;display:grid;place-items:center;flex:none}
+.homeb::after{content:"";width:110px;height:4px;border-radius:9px;background:var(--p-ink);opacity:.45}
+.and .homeb::after{width:80px;height:3px}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.phone button{font-family:inherit;line-height:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.phone button:focus-visible{outline:3px solid var(--p-ol);outline-offset:1px}
+.av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:10.5px;font-weight:700;flex:none}
+.back{border:0;background:none;color:var(--p-ol)!important;font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center;gap:2px;padding:0 8px}
+.hd{padding:2px 14px 8px;flex:none}
+.hd b{font-size:24px;line-height:1.1;letter-spacing:-.01em;display:block}
+.hd small{display:block;color:var(--p-mut);font-size:12.5px}
+.scr{flex:1;overflow-y:auto;padding:0 12px 14px;display:grid;grid-auto-rows:max-content;gap:8px;align-content:start;scrollbar-width:thin}
+.grp{font-size:11px;font-weight:700;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;margin:6px 4px -2px}
+.box{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;overflow:hidden}
+.it{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;min-height:52px;width:100%;border:0;background:none;text-align:left;font-size:14.5px}
+.it+.it,.box>*+*{border-top:1px solid var(--p-line)}
+.it .lead{width:30px;height:30px;border-radius:9px;background:var(--p-olsoft);color:var(--p-ol);display:grid;place-items:center}
+.it small{display:block;color:var(--p-mut);font-size:12px;line-height:1.3}
+.it .chev{color:var(--p-mut)}
+.it.nol{grid-template-columns:minmax(0,1fr) auto}
+.it.danger{color:var(--p-danger);font-weight:600;grid-template-columns:1fr}
+.it.link{color:var(--p-ol);font-weight:600;grid-template-columns:1fr}
+.me{display:grid;grid-template-columns:52px minmax(0,1fr) 16px;gap:12px;align-items:center;padding:12px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:18px;width:100%;text-align:left}
+.me .big{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:21px}
+.me b{font-size:17px;display:block}
+.me small{color:var(--p-mut);font-size:12px}
+.sw{width:46px;height:28px;border-radius:99px;background:var(--p-line);border:0;position:relative;padding:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw[aria-checked=true]{background:var(--p-ol)}
+.sw[aria-checked=true]::after{left:21px}
+.sw:disabled{opacity:.5}
+.mini{display:flex;gap:4px;background:var(--p-olsoft);border-radius:12px;padding:3px;margin:0}
+.mini button{flex:1;border:0;background:none;border-radius:9px;min-height:36px;font-size:12.5px;font-weight:600;color:var(--p-mut)}
+.mini button[aria-pressed=true]{background:var(--p-surf);color:var(--p-ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.field{padding:9px 12px;display:grid;gap:6px;font-size:12px;color:var(--p-mut);font-weight:600}
+.field input{font:inherit;font-size:15px;font-weight:500;border:1px solid var(--p-line);border-radius:10px;padding:0 10px;min-height:42px;background:var(--p-bg);color:var(--p-ink)}
+.field input:focus{outline:2px solid var(--p-ol)}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;font-size:14px;gap:10px}
+.kv span{color:var(--p-mut)}
+.kv b{font-weight:600;text-align:right}
+.note{font-size:12px;color:var(--p-mut);line-height:1.45;margin:0 4px}
+.sws{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px 12px}
+.sws button{aspect-ratio:1;border-radius:50%;border:0;position:relative;display:grid;place-items:center;color:#fff}
+.sws button[aria-pressed=true]{box-shadow:0 0 0 3px var(--p-surf),0 0 0 5px var(--p-ink)}
+.sws button:disabled{opacity:.35;cursor:not-allowed}
+.sws small{position:absolute;bottom:-15px;font-size:9.5px;color:var(--p-mut);font-weight:600}
+.code{display:grid;justify-items:center;gap:6px;padding:16px 12px;text-align:center}
+.code b{font-size:34px;letter-spacing:.18em;font-variant-numeric:tabular-nums;font-family:ui-monospace,Menlo,monospace}
+.code small{color:var(--p-mut);font-size:12px}
+.btn{border:0;border-radius:14px;min-height:48px;padding:0 16px;font-weight:700;font-size:15px;background:var(--p-ol);color:var(--p-oltext)!important;width:100%}
+.btn.q{background:none;box-shadow:inset 0 0 0 1.5px var(--p-ol);color:var(--p-ol)!important}
+.btn.danger{background:var(--p-danger);color:#fff!important}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.list{margin:0;padding:10px 12px 10px 30px;font-size:13px;line-height:1.45;display:grid;gap:5px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;font-size:13.5px;line-height:1.4;border:0;background:none;text-align:left;width:100%}
+.cb{width:22px;height:22px;border-radius:6px;border:1.8px solid var(--p-mut);flex:none;display:grid;place-items:center}
+.cb.on{background:var(--p-ol);border-color:var(--p-ol);color:var(--p-oltext)}
+.done{flex:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:10px;font-size:14px;color:var(--p-mut)}
+.done b{font-size:21px;color:var(--p-ink)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--p-line);background:var(--p-surf);padding:6px 2px 0;--knock:var(--p-surf);flex:none}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--p-mut);font-weight:500;min-height:44px}
+.tabs .on{color:var(--p-ol);font-weight:700}
+.tabs .pill{padding:2px 12px;border-radius:99px}
+.tabs .on .pill{background:var(--p-olsoft);--knock:var(--p-olsoft)}
+.and .tabs{padding-top:10px}
+.and .tabs .pill{padding:4px 18px}
+/* preview bits */
+.pv{flex:1;overflow:hidden;padding:0 12px 12px;display:grid;grid-auto-rows:max-content;gap:8px;align-content:start}
+.ev{display:grid;grid-template-columns:4px 40px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--p-surf);border:1px solid var(--p-line);border-radius:12px;padding:8px 10px 8px 0;font-size:13px;overflow:hidden}
+.ev i{align-self:stretch;border-radius:0 3px 3px 0}
+.ev .t{font-variant-numeric:tabular-nums;color:var(--p-mut);font-size:12px;padding-left:4px}
+.lock{flex:1;display:flex;flex-direction:column;align-items:center;padding:12px 10px 0;color:var(--p-ink)}
+.lock .date{font-size:14px;font-weight:600;margin-top:6px;opacity:.9}
+.lock .clock{font-size:72px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.and .lock{align-items:flex-start;padding-left:18px}
+.and .lock .clock{font-size:62px;font-weight:500;margin-top:10px}
+.ntf{width:100%;background:rgba(255,255,255,.88);color:#22241a;border-radius:18px;padding:10px 12px;display:grid;grid-template-columns:28px 1fr;gap:2px 10px;font-size:12.5px;line-height:1.35;margin-top:8px}
+.ntf .mk{grid-row:span 2;width:28px;height:28px}
+.ntf b{font-size:13px;display:flex;justify-content:space-between}
+.ntf b span{font-weight:500;color:#67665a;font-size:11.5px}
+.and .ntf{border-radius:14px;background:#2c3020;color:#f4efe4}
+.and .ntf b span{color:#c9c6b0}
+.locked{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;color:var(--p-mut);font-size:13.5px}
+.locked b{color:var(--p-ink);font-size:19px}
+.fid{width:64px;height:64px;border-radius:18px;border:2px solid var(--p-ol);display:grid;place-items:center;color:var(--p-ol)}
+.day24{position:relative;height:40px;border-radius:10px;background:var(--p-olsoft);overflow:hidden;margin-top:6px}
+.day24 i{position:absolute;top:0;bottom:0;background:#1b1611}
+.ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--p-mut);margin-top:4px;font-variant-numeric:tabular-nums}
+.card{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;padding:12px;font-size:13px;line-height:1.45}
+.card b{display:block;font-size:15px}
+.bal{display:flex;height:30px;border-radius:9px;overflow:hidden;gap:2px;margin:8px 0 2px}
+.bal div{display:flex;align-items:center;padding:0 9px;color:#fff;font-weight:700;font-size:12.5px;transition:flex .3s}
+.quiet{background:var(--p-olsoft);border-radius:14px;padding:11px 12px;font-size:13px;line-height:1.4}
+.quiet b{display:block;font-size:14px}
+.fam{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pending{border:1.5px dashed var(--p-mut);color:var(--p-mut);background:none!important}
+.joinf{display:grid;gap:10px;padding:0 4px}
+.joinf .codein{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.joinf .codein span{height:46px;border:1px solid var(--p-line);border-radius:10px;background:var(--p-surf);display:grid;place-items:center;font-size:21px;font-weight:700;font-family:ui-monospace,Menlo,monospace}
+/* sections */
+.tree{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.tree div{background:var(--card);border-radius:16px;padding:14px 16px;font-size:14.5px}
+.tree b{display:block;font-size:16px;margin-bottom:6px}
+.tree ul{margin:0;padding-left:18px;color:var(--mute);display:grid;gap:3px}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-top:20px}
+.rules div{border-top:2px solid var(--ink);padding-top:12px}
+.rules p{font-size:15px;color:var(--mute);margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td b{font-weight:600}
+.flag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:0 8px;background:light-dark(#f6e3d8,#3a2418);color:light-dark(#8f3f1f,#f0a580);white-space:nowrap}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1060px){.stage{grid-template-columns:300px 300px}.feed{grid-column:1/-1;grid-template-columns:1fr 1fr}.tree{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.stage{grid-template-columns:300px}.feed,.rules,.tree{grid-template-columns:1fr}.ctl label{width:100%}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";color:var(--mute)}}
+@media(max-width:340px){.phone{width:280px}.stage{grid-template-columns:280px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Settings, privacy and family</h1>
+    <p class="lede" style="margin-top:12px">Approved 4 December 2026. A working prototype. Move around Sam's Settings on the left. The right-hand phone shows what each change does, often on Alex's phone.</p>
+    <div class="ctl">
+      <div><label>Family</label><span class="seg" id="cFam"></span></div>
+      <div><label>Phone</label><span class="seg" id="cOs"></span></div>
+      <div><label></label><button class="reset" id="reset">Start again</button></div>
+    </div>
+    <div class="stage">
+      <div><div class="phone t-l" id="pS"></div><div class="cap"><b>Sam's Settings</b>Tap anything</div></div>
+      <div><div class="phone t-l" id="pP"></div><div class="cap" id="capP"></div></div>
+      <div class="feed">
+        <div><h3>What just happened</h3><ol id="feed"></ol></div>
+        <div><h3>Try this</h3><ul>
+          <li>Your profile: pick another colour. Sam's events change colour on Alex's calendar.</li>
+          <li>Notifications: turn on “Hide details on the lock screen”.</li>
+          <li>Appearance: switch to pounds, or to dark.</li>
+          <li>Set Family to “Alex hasn't joined”, then open Family to see the invite code.</li>
+          <li>Privacy: try Delete my account, and see what Alex is left with.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>What's in Settings</h2>
+    <p class="lede">Six groups, in the order people look for them. Nothing important is more than two taps deep.</p>
+    <div class="tree">
+      <div><b>You</b><ul><li>Name and colour</li><li>How you sign in</li></ul></div>
+      <div><b>Family</b><ul><li>Family name, home time zone</li><li>Adults and invites</li><li>Children and due dates</li><li>Leave the family</li><li>Modules (approved in navigation)</li></ul></div>
+      <div><b>Your day</b><ul><li>Notifications and lock-screen wording</li><li>Night look hours</li><li>Fair Share and its weights</li></ul></div>
+      <div><b>Privacy and security</b><ul><li>App lock</li><li>What Ourfold stores</li><li>Your permissions</li><li>Cycle privacy (designed in step 8)</li><li>Download your data</li><li>Delete your account</li></ul></div>
+      <div><b>Appearance and units</b><ul><li>System, light or dark</li><li>kg or lb, ml or fl oz</li><li>Week starts on</li><li>Language and 24-hour time follow the phone</li></ul></div>
+      <div><b>Help and about</b><ul><li>"Not medical advice", in full</li><li>Privacy policy and terms</li><li>Version</li></ul></div>
+      <div><b>Sign out</b><ul><li>Last, on its own</li><li>Logs saved offline are sent first; if they can't be, you're told</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>Privacy promises the screens keep</h2>
+    <div class="rules">
+      <div><h3>Plain words</h3><p>"What Ourfold stores" is one screen of short sentences, not a policy. The full policy is linked under it.</p></div>
+      <div><h3>No ads, no tracking, no analytics</h3><p>Stated once, at the top of Privacy, because it's true by design (plan rule R31).</p></div>
+      <div><h3>Your private data stays yours</h3><p>Cycle data and anything marked private never become family data. Leaving the family or deleting it doesn't touch them unless you delete your account.</p></div>
+      <div><h3>Every permission can be taken back</h3><p>Each one shows when you gave it and what stops working if you withdraw it. Withdrawing never deletes data by itself.</p></div>
+      <div><h3>Delete means delete</h3><p>Your account and personal data are deleted. Shared family logs stay for your partner, shown as "a former member". You're told exactly this before you confirm.</p></div>
+      <div><h3>Calm, even here</h3><p>Red appears once in the whole of Settings: the final Delete button. Leaving the family uses ordinary buttons and says what happens.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>States and edge cases</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Case</th><th>What you see</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Case"><b>Partner hasn't joined</b></td><td data-l="What you see">Family shows a dashed "Waiting for your partner" row and the invite code, valid for 72 hours. "New code" cancels the old one.</td></tr>
+        <tr><td data-l="Case"><b>Colour already taken</b></td><td data-l="What you see">Greyed out with the other person's name under it. Two adults never share a colour.</td></tr>
+        <tr><td data-l="Case"><b>Offline</b></td><td data-l="What you see">Name, colour, units and notifications save on the phone. Family changes (invite, leave, delete) need a connection; their buttons say "Needs a connection" until one is back.</td></tr>
+        <tr><td data-l="Case"><b>The owner leaves</b></td><td data-l="What you see">The other adult becomes owner automatically. If you're the last adult, Leave becomes "Delete this family", with its own confirmation.</td></tr>
+        <tr><td data-l="Case"><b>Born early</b></td><td data-l="What you see">Adding a due date more than 3 weeks after the birth date (born before 37 weeks) shows a line: "Ourfold will also show Robin's corrected age". That rule is from the plan's date spec.</td></tr>
+        <tr><td data-l="Case"><b>Something difficult has happened</b></td><td data-l="What you see">A quiet link at the bottom of a child's page and of Pregnancy. It opens the gentle path designed in step 8, never a plain "Delete child".</td></tr>
+        <tr><td data-l="Case"><b>Withdraw health-data permission</b></td><td data-l="What you see">Baby, Pregnancy and Cycle switch off for you. Nothing is deleted; you're told how to delete it if you want to.</td></tr>
+        <tr><td data-l="Case"><b>Sign out with unsent logs</b></td><td data-l="What you see">"3 logs haven't reached the family yet." Options: Wait and sign out, or Sign out anyway (they're lost, and it says so).</td></tr>
+        <tr><td data-l="Case"><b>Largest text and screen readers</b></td><td data-l="What you see">Rows grow, values move under their labels, nothing is cut off. Switches read as "Hide details on the lock screen, off".</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>What the build would need</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Change</th><th>Where</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Change"><b>Settings tab replaces the Family tab</b></td><td data-l="Where">Today's (tabs)/family.tsx content moves into Settings › Family; settings/account.tsx and modules.tsx are reused</td><td data-l="Status">Part of the navigation ADR</td></tr>
+        <tr><td data-l="Change"><b>Name, colour, children, invites</b></td><td data-l="Where">profiles, family_members.color, children, family_invites (72-hour codes) all exist</td><td data-l="Status">Ready</td></tr>
+        <tr><td data-l="Change"><b>Units, week start, theme, night hours, app lock</b></td><td data-l="Where">Per person, in module_settings config (user scope) or on the device</td><td data-l="Status">No migration</td></tr>
+        <tr><td data-l="Change"><b>Hide details on the lock screen</b></td><td data-l="Where">Per person setting read by notify-family; Cycle and Pregnancy are discreet by default (R33)</td><td data-l="Status">Phase 12 function</td></tr>
+        <tr><td data-l="Change"><b>Fair Share weights in the app</b></td><td data-l="Where">Family-scope config on top of content/weights.json defaults</td><td data-l="Status"><span class="flag">plan change</span> (plan has file-only weights)</td></tr>
+        <tr><td data-l="Change"><b>App lock</b></td><td data-l="Where">expo-local-authentication</td><td data-l="Status"><span class="flag">check stack</span> before building</td></tr>
+        <tr><td data-l="Change"><b>Download your data, delete your account</b></td><td data-l="Where">Phase 14 export and delete-account Edge Function</td><td data-l="Status">Phase 14 as planned</td></tr>
+        <tr><td data-l="Change"><b>"A former member"</b></td><td data-l="Where">Shared rows keep created_by; the app shows "A former member" when no profile is readable</td><td data-l="Status">Small app change</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:18px">Sample data only. The disclaimer wording is the plan's; the privacy policy is a placeholder link.</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+home:{d:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V15h4v5.5"/>'},
+calendar:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>'},
+today:{d:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>'},
+settings:{d:'<path d="M4 7h8M16 7h4M4 17h3M11 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',f:'<rect x="3" y="3" width="18" height="18" rx="5" opacity="0"/>'},
+baby:{d:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><circle class="dot" cx="9.3" cy="12.3" r="1"/><circle class="dot" cx="14.7" cy="12.3" r="1"/><path d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/>'},
+family:{d:'<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19.5a5 5 0 0 1 10 0M13 19.5a4 4 0 0 1 8 0"/>'},
+modules:{d:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'},
+bell:{d:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5h4"/>'},
+onDuty:{d:'<path d="M17.5 15.5A7.5 7.5 0 1 1 8.5 5a6 6 0 0 0 9 10.5z"/><circle class="dot" cx="18.5" cy="6" r="2.3"/>'},
+fairshare:{d:'<path d="M3 14.5h18"/><path d="M12 14.5 9 20h6z"/><circle cx="6.5" cy="11.5" r="2.5"/><circle cx="17.5" cy="11.5" r="2.5"/>'},
+shield:{d:'<path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path d="m9 12 2 2 4-4"/>'},
+palette:{d:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.6 0-.9.7-1.5 1.7-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.3-3.8-7.7-8.5-7.7z"/><circle class="dot" cx="8" cy="11" r="1.2"/><circle class="dot" cx="11" cy="7.5" r="1.2"/><circle class="dot" cx="15.5" cy="8" r="1.2"/>'},
+help:{d:'<circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 0 1 4.4.8c0 1.6-2.2 2-2.2 3.4"/><circle class="dot" cx="12" cy="16.7" r="1.1"/>'},
+lock:{d:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'},
+face:{d:'<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.5 1 3.5 1 5 0"/>'},
+download:{d:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'},
+doc:{d:'<path d="M6 3.5h8.5L18 7v13.5H6z"/><path d="M9 11h6M9 15h4"/>'},
+plus:{d:'<path d="M12 5v14M5 12h14"/>'},
+chev:{d:'<path d="m9 6 6 6-6 6"/>'},
+back:{d:'<path d="m15 5-7 7 7 7"/>'},
+check:{d:'<path d="m5.5 12.5 4 4L18.5 7.5"/>'},
+share:{d:'<path d="M12 15V4M8 7.5 12 4l4 3.5"/><path d="M7 11H5.5v9h13v-9H17"/>'},
+chores:{d:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="m8 9 1.6 1.6L13 7.2M8 15.5h8"/>'}
+};
+const ic=(n,o={})=>{const g=I[n];const s=o.size||24,w=o.w||1.5;return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${g.d}</svg>`};
+const mark=()=>`<svg class="mk" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#f4efe4"/><circle cx="12" cy="15" r="7" fill="#6f7d3c"/><circle cx="18" cy="15" r="7" fill="#c9673f"/><path d="M15 9.3a7 7 0 0 1 0 11.4 7 7 0 0 1 0-11.4z" fill="#3d4224"/></svg>`;
+const COLS=[['teal','#3E8E7E'],['blue','#5B7FC9'],['violet','#9B6BC2'],['ochre','#C2A23A'],['rose','#C26B8E'],['slate','#607D8B']];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+let S={fam:'both',os:'ios'},D;
+function reset(){D={scr:'root',stack:[],name:'Sam',col:'#9B6BC2',alexCol:'#3E8E7E',joined:S.fam==='both',code:'K7QM4X',famName:'Sam and Alex',child:{name:'Robin',born:'2026-10-15',due:'2026-10-18',sex:'unset'},
+ n:{tasks:true,rem:true,brief:true,partner:false,hide:false},night:'shifts',from:22,to:6,fair:{nights:'normal',care:'normal',chores:'normal',plan:'normal'},
+ lock:false,lockAfter:'1',nightOpen:true,theme:'system',wt:'kg',vol:'ml',week:'mon',consent:{health:true},exp:null,del:{ok:false,done:false},left:false,feed:[]}}
+const say=(t,o)=>{D.feed.unshift({t,o});D.feed=D.feed.slice(0,6)};
+const go=s=>{D.stack.push(D.scr);D.scr=s;draw()};
+const back=()=>{D.scr=D.stack.pop()||'root';draw()};
+const sb=t=>`<div class="sb"><span>${t||'14:00'}</span><span class="isl"></span><span class="ind"><i></i></span></div>`;
+const tabs=()=>`<div class="tabs">${[['home','Home'],['calendar','Calendar'],['today','Today'],['baby','Baby'],['settings','Settings']].map(([k,l])=>`<div class="${k==='settings'?'on':''}"><span class="pill">${ic(k,{size:22})}</span>${l}</div>`).join('')}</div>`;
+const bk=(l)=>`<div style="flex:none"><button class="back" data-a="back">${ic('back',{size:18,w:2})}${l}</button></div>`;
+const head=(t,s)=>`<div class="hd"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`;
+const row=(a,v,icn,t,sub)=>`<button class="it" data-a="${a}" data-v="${v}">${icn?`<span class="lead">${ic(icn,{size:18,w:1.75})}</span>`:'<span></span>'}<span>${t}${sub?`<small>${sub}</small>`:''}</span><span class="chev">${ic('chev',{size:16,w:2})}</span></button>`;
+const tog=(key,t,sub,dis)=>{const on=key.split('.').reduce((o,k)=>o[k],D);return `<div class="it nol"><span>${t}${sub?`<small>${sub}</small>`:''}</span><button class="sw" role="switch" aria-checked="${!!on}" aria-label="${t}" data-a="tog" data-v="${key}" ${dis?'disabled':''}></button></div>`};
+const seg=(key,opts)=>`<div class="mini" role="group">${opts.map(([v,l])=>`<button data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${String(key.split('.').reduce((o,k)=>o[k],D))===String(v)}">${l}</button>`).join('')}</div>`;
+const segRow=(label,key,opts)=>`<div class="field">${label}${seg(key,opts)}</div>`;
+const age=()=>'7 weeks';
+const fmtDate=s=>{const [y,m,d]=s.split('-');return `${+d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]} ${y}`};
+const early=()=>(new Date(D.child.due)-new Date(D.child.born))/864e5>21;
+
+const SCR={
+root:()=>head('Settings')+`<div class="scr"><button class="me" data-a="go" data-v="profile"><span class="big" style="background:${D.col}">${esc(D.name[0]||'?')}</span><span><b>${esc(D.name)}</b><small>Name and colour · sam@example.com</small></span><span>${ic('chev',{size:16,w:2})}</span></button>
+ <div class="grp">Family</div><div class="box">${row('go','family','family','Family',D.left?'You left Sam and Alex':D.joined?`${esc(D.famName)} · ${esc(D.child.name)}`:'Waiting for your partner')}${row('go','modules','modules','Modules','6 on · Baby pinned')}</div>
+ <div class="grp">Your day</div><div class="box">${row('go','notif','bell','Notifications',D.n.hide?'Details hidden on the lock screen':'Tasks, reminders, handover')}${row('go','night','onDuty','Night look',{shifts:'During your night shifts',window:`Every night ${String(D.from).padStart(2,'0')}:00–${String(D.to).padStart(2,'0')}:00`,off:'Off'}[D.night])}${row('go','fair','fairshare','Fair Share','On for both of you')}</div>
+ <div class="grp">Privacy and security</div><div class="box">${row('go','privacy','shield','Privacy and security',D.lock?'App lock on':'App lock off')}</div>
+ <div class="grp">App</div><div class="box">${row('go','look','palette','Appearance and units',`${{system:'System',light:'Light',dark:'Dark'}[D.theme]} · ${D.wt}, ${D.vol}`)}${row('go','about','help','Help and about','')}</div>
+ <div class="box"><button class="it link" data-a="say" data-v="Sign out: logs saved on this phone are sent first.">Sign out</button></div></div>`,
+profile:()=>bk('Settings')+head('You')+`<div class="scr"><div class="box"><label class="field">Your name<input id="nm" value="${esc(D.name)}" maxlength="50" autocomplete="nickname"></label></div>
+ <div class="grp">Your colour</div><div class="box"><div class="sws" role="radiogroup" aria-label="Your colour">${COLS.map(([n,c])=>{const taken=c===D.alexCol;return `<button role="radio" aria-label="${n}${taken?', Alex':''}" aria-pressed="${D.col===c}" ${taken?'disabled':''} data-a="col" data-v="${c}" style="background:${c}">${D.col===c?ic('check',{size:18,w:2.5}):''}${taken?'<small>Alex</small>':''}</button>`}).join('')}</div><div style="height:12px"></div></div>
+ <p class="note">Your colour marks your events, tasks and logs for everyone in the family.</p>
+ <div class="grp">Signing in</div><div class="box"><div class="kv"><span>Email</span><b>sam@example.com</b></div><div class="kv"><span>How</span><b>A code by email, no password</b></div></div></div>`,
+family:()=>bk('Settings')+head('Family',D.left?'You are no longer in this family':'Home time zone: Berlin')+`<div class="scr">
+ <div class="box"><label class="field">Family name<input id="fn" value="${esc(D.famName)}" maxlength="60"></label></div>
+ <div class="grp">Adults</div><div class="box"><div class="it nol"><span style="display:flex;gap:10px;align-items:center"><span class="av" style="background:${D.col}">${esc(D.name[0])}</span><span>${esc(D.name)} (you)<small>Owner</small></span></span></div>
+ ${D.joined?`<div class="it nol"><span style="display:flex;gap:10px;align-items:center"><span class="av" style="background:${D.alexCol}">A</span><span>Alex<small>Joined 3 Oct 2026</small></span></span></div>`:`<button class="it nol" data-a="go" data-v="invite"><span style="display:flex;gap:10px;align-items:center"><span class="av pending">?</span><span>Waiting for your partner<small>Code ${D.code} · show or share</small></span></span><span>${ic('chev',{size:16,w:2})}</span></button>`}</div>
+ <p class="note">Grandparents and other caregivers come in a later version.</p>
+ <div class="grp">Children</div><div class="box">${row('go','child','baby',esc(D.child.name),`Born ${fmtDate(D.child.born)} · ${age()}`)}<button class="it link" data-a="say" data-v="Add a child or a due date: born already, or on the way (the way-on part belongs to Pregnancy, step 8).">+ Add a child or a due date</button></div>
+ <div class="box"><button class="it link" data-a="go" data-v="leave">Leave this family</button></div></div>`,
+invite:()=>bk('Family')+head('Invite your partner','They join on their own phone')+`<div class="scr"><div class="box"><div class="code"><small>Your family code</small><b>${D.code}</b><small>Valid for 72 hours · works once</small></div></div>
+ <button class="btn" data-a="say" data-v="Share sheet opens with: “Join our family on Ourfold: ourfold://join/${D.code}”.">${ic('share',{size:18,w:2})} Share the invite</button>
+ <button class="btn q" data-a="newcode">New code</button><p class="note">They'll choose their own name and colour. Nothing private of yours is shared: only family things like the calendar, chores and baby logs.</p>
+ <button class="btn q" data-a="join">Pretend Alex joins now</button></div>`,
+child:()=>{const c=D.child;return bk('Family')+head(esc(c.name),`${age()}${early()?' · corrected age shown too':''}`)+`<div class="scr"><div class="box"><label class="field">Name<input id="cn" value="${esc(c.name)}" maxlength="60"></label><label class="field">Birth date<input id="cb" type="date" value="${c.born}"></label><label class="field">Due date<input id="cd" type="date" value="${c.due}"></label></div>
+ <p class="note">${early()?`Born more than 3 weeks before the due date, so Ourfold also shows ${esc(c.name)}'s corrected age. Development and growth use it.`:'If the birth was more than 3 weeks before the due date, Ourfold also shows a corrected age.'}</p>
+ <div class="box">${segRow('Sex, only for growth charts (optional)','child.sex',[['unset','Not set'],['female','Female'],['male','Male']])}</div>
+ <div class="box"><button class="it link" data-a="say" data-v="Something difficult has happened: opens the gentle path designed in step 8.">Something difficult has happened</button><button class="it link" data-a="say" data-v="Remove ${esc(c.name)}'s profile: asks once, says what's deleted (logs, notes, growth), needs a connection.">Remove ${esc(c.name)}'s profile</button></div></div>`},
+leave:()=>bk('Family')+head('Leave this family')+`<div class="scr"><div class="box"><ul class="list"><li>You'll lose access to the family calendar, chores, lists and baby logs.</li><li>What you logged stays for Alex, shown as “a former member”.</li><li>Your open chores become “for anyone”.</li><li>Your private data, like Cycle, stays with your account.</li><li>Alex becomes the owner.</li></ul></div>
+ <p class="note">You can join again later with a new code from Alex.</p><button class="btn" data-a="leave">Leave the family</button><button class="btn q" data-a="back">Stay</button></div>`,
+modules:()=>bk('Settings')+head('Modules','Designed and approved in the navigation step')+`<div class="scr"><div class="box">${['Baby · pinned','Chores','Lists','Night shifts','Fair Share','Development'].map(t=>`<div class="it nol"><span>${t}</span><button class="sw" role="switch" aria-checked="true" aria-label="${t}" data-a="say" data-v="Module switches work as in the approved navigation prototype."></button></div>`).join('')}${['Pregnancy','Cycle'].map(t=>`<div class="it nol"><span>${t}</span><button class="sw" role="switch" aria-checked="false" aria-label="${t}" data-a="say" data-v="Module switches work as in the approved navigation prototype."></button></div>`).join('')}</div></div>`,
+notif:()=>bk('Settings')+head('Notifications','Only the parent on duty is woken at night')+`<div class="scr"><div class="grp">For you</div><div class="box">${tog('n.tasks','Tasks given to you','From Alex, with any reminders they set')}${tog('n.rem','Your own reminders','')}${tog('n.brief','Handover brief','When a night shift passes to you')}</div>
+ <div class="grp">About Alex</div><div class="box">${tog('n.partner','When Alex logs for the baby','Off by default: logs sync quietly')}</div>
+ <div class="grp">Lock screen</div><div class="box">${tog('n.hide','Hide details on the lock screen','Shows “You have an update in Ourfold”')}</div><p class="note">Cycle and Pregnancy always start hidden. They're designed in step 8.</p></div>`,
+night:()=>bk('Settings')+head('Night look','Dim, one thing at a time, no white light')+`<div class="scr"><div class="box">${segRow('Turn it on','night',[['shifts','My shifts'],['window','Every night'],['off','Off']])}
+ ${D.night==='window'?`<div class="kv"><span>From</span><span style="display:flex;gap:6px;align-items:center"><button class="btn q" style="width:40px;min-height:36px;padding:0" data-a="hr" data-k="from" data-v="-1" aria-label="Earlier">−</button><b>${String(D.from).padStart(2,'0')}:00</b><button class="btn q" style="width:40px;min-height:36px;padding:0" data-a="hr" data-k="from" data-v="1" aria-label="Later">+</button></span></div><div class="kv"><span>Until</span><span style="display:flex;gap:6px;align-items:center"><button class="btn q" style="width:40px;min-height:36px;padding:0" data-a="hr" data-k="to" data-v="-1" aria-label="Earlier">−</button><b>${String(D.to).padStart(2,'0')}:00</b><button class="btn q" style="width:40px;min-height:36px;padding:0" data-a="hr" data-k="to" data-v="1" aria-label="Later">+</button></span></div>`:''}</div>
+ <p class="note">${{shifts:'Follows Night shifts: on for whoever is on duty, off for the other phone.',window:'The same hours on your phone every night, whoever is on duty.',off:'You can still open it from the Night button on the Baby tab.'}[D.night]}</p></div>`,
+fair:()=>bk('Settings')+head('Fair Share','On for both · only you two see it')+`<div class="scr"><div class="grp">How much each kind counts</div><div class="box">${[['nights','Night shifts'],['care','Baby care'],['chores','Chores'],['plan','Planning and appointments']].map(([k,l])=>segRow(l,'fair.'+k,[['less','Less'],['normal','Normal'],['more','More']])).join('')}</div>
+ <p class="note">You both see the same weights. If either of you changes them, Fair Share says so once that week.</p><div class="box"><button class="it link" data-a="say" data-v="Turn off for both: off at once for Sam and Alex, nothing to delete.">Turn off for both of us</button></div></div>`,
+privacy:()=>bk('Settings')+head('Privacy and security')+`<div class="scr"><div class="quiet"><b>No ads, no tracking, no analytics.</b>Your health data is encrypted on this phone and only shared with your family.</div>
+ <div class="grp">This phone</div><div class="box">${tog('lock',(S.os==='ios'?'Lock with Face ID':'Lock with fingerprint or face'),'Asks when Ourfold opens')}${D.lock?segRow('Lock after','lockAfter',[['0','At once'],['1','1 min'],['5','5 min']])+tog('nightOpen','Night look opens without the lock','During your night shift, so logging stays two taps'):''}</div>
+ <div class="grp">Your data</div><div class="box">${row('go','stores','doc','What Ourfold stores','In plain words')}${row('go','consents','shield','Your permissions',D.consent.health?'Health data: given':'Health data: withdrawn')}${row('say','Cycle privacy (local-only or synced, what your partner sees) is designed in step 8.','lock','Cycle privacy','Designed in step 8')}${row('go','export','download','Download your data','')}</div>
+ <div class="box"><button class="it link" data-a="go" data-v="delete" style="color:var(--p-danger)">Delete my account</button></div></div>`,
+stores:()=>bk('Privacy')+head('What Ourfold stores')+`<div class="scr"><div class="box"><ul class="list"><li><b>Your account:</b> your email, name and colour.</li><li><b>Family things:</b> calendar, chores, lists, children, baby logs and notes. Everyone in the family can see these.</li><li><b>Private things:</b> Cycle, and anything you mark private. Only you can see these.</li><li><b>On this phone:</b> a copy of all of it, encrypted, so it works offline.</li><li><b>Never:</b> ads, tracking, analytics, or selling your data. Error reports contain codes, never names, notes or health data.</li></ul></div><div class="box"><button class="it link" data-a="say" data-v="Opens the full privacy policy (placeholder link).">Read the full privacy policy</button></div></div>`,
+consents:()=>bk('Privacy')+head('Your permissions')+`<div class="scr"><div class="box"><div class="it nol"><span>Health data<small>${D.consent.health?'Given 3 Oct 2026 · policy 1.0. Needed for Baby, Pregnancy and Cycle.':'Withdrawn today. Baby, Pregnancy and Cycle are off for you. Nothing was deleted.'}</small></span><button class="btn q" style="width:auto;min-height:36px;font-size:13px" data-a="consent">${D.consent.health?'Withdraw':'Give again'}</button></div><div class="it nol"><span>Notifications<small>Set in your phone's settings</small></span><button class="btn q" style="width:auto;min-height:36px;font-size:13px" data-a="say" data-v="Opens the phone's own notification settings for Ourfold.">Open</button></div></div></div>`,
+export:()=>bk('Privacy')+head('Download your data','Yours, and the family data you can see')+`<div class="scr"><div class="box"><ul class="list"><li>A JSON file you can open in any text editor.</li><li>Includes your profile, your private data, and everything in the family you can see.</li><li>Shared with the share sheet. Ourfold doesn't email it.</li></ul></div>
+ ${D.exp?`<div class="box"><div class="kv"><span>${D.exp}</span><b>184 KB</b></div></div><button class="btn" data-a="say" data-v="Share sheet opens with the file.">${ic('share',{size:18,w:2})} Share the file</button>`:`<button class="btn" data-a="export">Prepare the file</button>`}</div>`,
+delete:()=>bk('Privacy')+head('Delete my account')+`<div class="scr"><div class="box"><ul class="list"><li>Your account, name, colour and private data (like Cycle) are deleted for good.</li><li>Shared family logs stay for Alex, shown as “a former member”.</li><li>You leave the family; Alex becomes the owner.</li><li>This needs a connection and can't be undone.</li></ul></div>
+ <div class="box"><button class="check" data-a="delok" role="checkbox" aria-checked="${D.del.ok}"><span class="cb ${D.del.ok?'on':''}">${D.del.ok?ic('check',{size:14,w:3}):''}</span><span>I understand this can't be undone.</span></button></div>
+ <p class="note">Want a copy first? <button data-a="go" data-v="export" style="border:0;background:none;color:var(--p-ol);font-weight:700;padding:0;font-size:12px">Download your data</button></p>
+ <button class="btn danger" data-a="del" ${D.del.ok?'':'disabled'}>Delete my account</button><button class="btn q" data-a="back">Keep my account</button></div>`,
+look:()=>bk('Settings')+head('Appearance and units')+`<div class="scr"><div class="box">${segRow('Look','theme',[['system','System'],['light','Light'],['dark','Dark']])}</div><div class="box">${segRow('Weight and length','wt',[['kg','kg, cm'],['lb','lb, in']])}${segRow('Bottles','vol',[['ml','ml'],['oz','fl oz']])}${segRow('Week starts on','week',[['mon','Monday'],['sun','Sunday']])}</div>
+ <div class="box"><div class="kv"><span>Language</span><b>Follows your phone</b></div><div class="kv"><span>24-hour time</span><b>Follows your phone</b></div><div class="kv"><span>Text size</span><b>Follows your phone</b></div></div></div>`,
+about:()=>bk('Settings')+head('Help and about')+`<div class="scr"><div class="quiet"><b>Not medical advice</b>Estimates for information only. Not medical advice. Not a method of contraception.</div><div class="box">${row('say','Opens the privacy policy (placeholder link).','doc','Privacy policy','')}${row('say','Opens the terms (placeholder link).','doc','Terms','')}<div class="kv"><span>Version</span><b>1.0 (12)</b></div></div></div>`,
+deleted:()=>`<div class="done">${ic('check',{size:40,w:2})}<b>Your account is deleted</b><span>Thank you for using Ourfold. Alex's family data is unchanged.</span><button class="btn q" data-a="restart" style="width:auto">Start again</button></div>`
+};
+
+// preview phone
+const kgTxt=()=>D.wt==='kg'?'4.9 kg · 56 cm':'10 lb 13 oz · 22 in';
+const mlTxt=()=>D.vol==='ml'?'120 ml':'4 fl oz';
+function preview(){const s=D.scr;let cap='',body='',theme='t-l';
+ const alexHome=(line)=>sb()+head('Home','Alex\'s phone')+`<div class="pv">${line?`<div class="quiet">${line}</div>`:''}<div class="card"><span class="fam">${D.left||D.del.done?'':`<span class="av" style="background:${D.col}">${esc(D.name[0])}</span>`}<span class="av" style="background:${D.alexCol}">A</span><span class="av" style="background:#C2A23A">${esc(D.child.name[0])}</span></span><b style="margin-top:6px">${D.left||D.del.done?`Alex and ${esc(D.child.name)}`:`${esc(D.famName)}`}</b>${D.left||D.del.done?'One adult in this family':'Two adults, one child'}</div>
+  <div class="card"><b>Chores</b>${D.left||D.del.done?'“Bins out” and “Change the bedsheets” are now for anyone':'1 overdue · 3 today'}</div><div class="card"><b>Baby</b>Last feed 2 h 10 ago · logged by ${D.left||D.del.done?'a former member':esc(D.name)}</div></div>`;
+ if(s==='profile'){cap='Alex\'s calendar: Sam\'s things in Sam\'s colour';body=sb()+head('Friday','Alex\'s calendar')+`<div class="pv">${[['09:30','Robin\'s check-up','S'],['12:00','Lunch with Mia','A'],['17:00','Buy nappies','S'],['19:30','Bath and bed','F']].map(([t,n,w])=>`<div class="ev"><i style="background:${w==='S'?D.col:w==='A'?D.alexCol:'#6f7d3c'}"></i><span class="t">${t}</span><span>${n}</span><span class="av" style="background:${w==='S'?D.col:w==='A'?D.alexCol:'#6f7d3c'}">${w==='S'?esc(D.name[0]):w==='A'?'A':'F'}</span></div>`).join('')}</div>`}
+ else if(s==='notif'){theme='t-k';cap=D.n.hide?'Details hidden: only “an update”':'Sam\'s lock screen, details shown';const N=[];if(D.n.tasks)N.push(['now',D.n.hide?'You have an update in Ourfold':'Alex asked you: Buy nappies by 18:00']);if(D.n.rem)N.push(['13:30',D.n.hide?'You have an update in Ourfold':'Reminder: Book Robin\'s check-up']);if(D.n.partner)N.push(['13:10',D.n.hide?'You have an update in Ourfold':'Alex logged a feed · right · 14 min']);
+  body=sb('')+`<div class="lock"><div class="date">Friday 4 December</div><div class="clock">14:00</div><div style="flex:1"></div>${N.map(([t,x])=>`<div class="ntf">${mark()}<b>Ourfold<span>${t}</span></b><span>${x}</span></div>`).join('')||'<div class="ntf" style="opacity:.6">'+mark()+'<b>Nothing</b><span>All notifications are off</span></div>'}<div style="height:20px"></div></div>`}
+ else if(s==='night'){cap='When Sam\'s phone turns dim';const segs=D.night==='window'?(D.from>D.to?[[D.from,24],[0,D.to]]:[[D.from,D.to]]):D.night==='shifts'?[[22,24],[0,2]]:[];
+  body=sb()+head('Sam\'s night','The night look, across a day')+`<div class="pv"><div class="card"><b>${{shifts:'Your shift tonight: 22:00–02:00',window:`Every night, ${String(D.from).padStart(2,'0')}:00–${String(D.to).padStart(2,'0')}:00`,off:'Never on its own'}[D.night]}</b><div class="day24">${segs.map(([a,b])=>`<i style="left:${a/24*100}%;width:${(b-a)/24*100}%"></i>`).join('')}</div><div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div><div class="quiet">${D.night==='shifts'?'After 02:00 Alex is on duty: Sam\'s phone goes back to normal and stays quiet.':D.night==='window'?'Alerts still go only to whoever is on duty.':'Alerts still go only to whoever is on duty.'}</div></div>`}
+ else if(s==='fair'){cap='Fair Share with these weights';const W={less:.5,normal:1,more:1.5};const f=D.fair;const sp=28*2*W[f.nights]+34*.5*W[f.care]+9*3*W[f.chores]+5*2*W[f.plan],ap=28*2*W[f.nights]+29*.5*W[f.care]+8*3*W[f.chores]+2*2*W[f.plan];const sh=Math.round(sp/(sp+ap)*100);
+  body=sb()+head('Fair Share','This week')+`<div class="pv"><div class="card"><div class="bal"><div style="flex:${sh};background:${D.col}">${esc(D.name)} ${sh}%</div><div style="flex:${100-sh};background:${D.alexCol};justify-content:flex-end">${100-sh}% Alex</div></div><span style="font-size:11.5px;color:var(--p-mut)">Share of the week's work, weighted</span></div><div class="quiet"><b>${Math.abs(sh-(100-sh))<12?'Nicely balanced this week':esc(D.name)+' carried more this week'}</b>Weights changed by ${esc(D.name)} today.</div></div>`}
+ else if(s==='privacy'||s==='consents'||s==='stores'){cap=D.lock?'Opening Ourfold with app lock on':'App lock off: Ourfold opens straight away';body=D.lock?sb()+`<div class="locked"><span class="fid">${ic('face',{size:36,w:1.75})}</span><b>Ourfold is locked</b><span>${S.os==='ios'?'Use Face ID to open':'Use your fingerprint or face'}</span><span style="font-size:12px">${D.nightOpen?'During a night shift, the night look opens without the lock. Everything else stays locked.':'The night look is locked too.'}</span></div>`:alexHome('');if(!D.lock)cap='App lock off: Ourfold opens straight away'}
+ else if(s==='look'){theme=D.theme==='dark'?'t-d':'t-l';cap='Units and look, everywhere';body=sb()+head('Robin','7 weeks')+`<div class="pv"><div class="card"><b>${kgTxt()}</b>Last weight · 27 Nov</div><div class="card"><b>Bottle · ${mlTxt()}</b>09:40 · formula</div><div class="card"><b>Week of ${D.week==='mon'?'Monday 30 Nov':'Sunday 29 Nov'}</b>${D.week==='mon'?'Mon Tue Wed Thu Fri Sat Sun':'Sun Mon Tue Wed Thu Fri Sat'}</div></div>`}
+ else if(s==='invite'){cap='Alex, joining on their own phone';body=sb()+head('Join a family','Alex\'s phone')+`<div class="pv"><div class="joinf"><span style="font-size:13px;color:var(--p-mut)">Enter the code ${esc(D.name)} shared, or tap the link.</span><div class="codein">${D.code.split('').map(c=>`<span>${c}</span>`).join('')}</div><button class="btn" data-a="join">Join ${esc(D.name)}'s family</button><span style="font-size:12px;color:var(--p-mut)">Next, Alex picks a name and a colour. Onboarding is the next design step.</span></div></div>`}
+ else if(s==='child'){cap='The Baby tab header, live';body=sb()+head(esc(D.child.name),`${age()}${early()?' · 3 weeks corrected':''}`)+`<div class="pv"><div class="card"><b>Born ${fmtDate(D.child.born)}</b>Due date ${fmtDate(D.child.due)}</div><div class="quiet">${early()?'Development and growth use the corrected age.':'No corrected age: born near the due date.'}</div></div>`}
+ else if(s==='leave'||(s==='family'&&D.left)){cap=D.left?'Alex\'s Home after Sam left':'Alex\'s Home now';body=alexHome(D.left?`${esc(D.name)} left the family. Their open chores are now for anyone.`:'')}
+ else if(s==='deleted'||s==='delete'){cap=D.del.done?'Alex\'s Home after the deletion':'Alex\'s Home now';body=alexHome(D.del.done?'A member deleted their account. Their logs stay, shown as “a former member”.':'')}
+ else if(s==='export'){cap='Sam\'s share sheet';body=sb()+`<div class="pv" style="align-content:end;padding-bottom:20px"><div class="card"><b>${D.exp||'Nothing prepared yet'}</b>${D.exp?'JSON · 184 KB':'Tap “Prepare the file”'}</div><div class="card" style="opacity:${D.exp?1:.4}"><b>Share</b>Files · Mail · AirDrop · Save to device</div></div>`}
+ else {cap=D.joined?'Alex\'s Home':'Alex\'s Home, before joining';body=D.joined?alexHome(''):sb()+`<div class="locked"><b>Alex hasn't joined yet</b><span>Open Family › Waiting for your partner</span></div>`}
+ const el=document.getElementById('pP');el.className=`phone ${theme}${S.os==='android'?' and':''}`;el.innerHTML=body+(theme==='t-k'?'':'')+`<div class="homeb"></div>`;document.getElementById('capP').innerHTML=`<b>Preview</b>${cap}`;
+}
+function draw(){const el=document.getElementById('pS');const dark=D.theme==='dark';
+ el.className=`phone ${dark?'t-d':'t-l'}${S.os==='android'?' and':''}`;
+ el.innerHTML=sb()+SCR[D.scr]()+(D.scr==='deleted'?'':tabs())+`<div class="homeb"></div>`;
+ preview();document.getElementById('feed').innerHTML=D.feed.length?D.feed.map(f=>`<li><b>${f.t}</b>${f.o?`<br><span class="q">${f.o}</span>`:''}</li>`).join(''):'<li class="q">Nothing yet. Tap Sam\'s phone.</li>';
+ ['cFam','cOs'].forEach(id=>{const key=id==='cFam'?'fam':'os';document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',S[key]===b.dataset.v))});
+}
+const get=k=>k.split('.').reduce((o,x)=>o[x],D);
+const put=(k,v)=>{const p=k.split('.');const last=p.pop();p.reduce((o,x)=>o[x],D)[last]=v};
+const L={'n.tasks':'Tasks given to you','n.rem':'Your own reminders','n.brief':'Handover brief','n.partner':'When Alex logs for the baby','n.hide':'Hide details on the lock screen','lock':'App lock','nightOpen':'Night look opens without the lock'};
+function onClick(e){const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,k=b.dataset.k;
+ if(a==='go')return go(v);
+ if(a==='back')return back();
+ if(a==='say'){say(v,'');return draw()}
+ if(a==='tog'){put(v,!get(v));say(`${L[v]}: ${get(v)?'on':'off'}.`,v==='n.hide'?'Applies to every Ourfold notification on Sam\'s phone.':v==='lock'?'Only on this phone. Alex\'s phone is unaffected.':'');return draw()}
+ if(a==='set'){put(k,k==='child.sex'?v:v);say(`${k==='theme'?'Look':k==='wt'?'Weight units':k==='vol'?'Bottle units':k==='week'?'Week start':k==='night'?'Night look':k.startsWith('fair')?'Fair Share weight':k==='lockAfter'?'Lock after':'Sex'} set.`,k==='wt'||k==='vol'?'Only for Sam: Alex keeps their own units. Stored values never change.':k.startsWith('fair')?'Alex sees the same weights and one line about the change.':k==='night'?'Only Sam\'s phone.':'');return draw()}
+ if(a==='col'){D.col=v;say('Sam picked a new colour.','Alex sees Sam\'s events, tasks and logs in it right away.');return draw()}
+ if(a==='hr'){D[k]=(D[k]+ +v+24)%24;return draw()}
+ if(a==='newcode'){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';D.code=Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('');say('New code made. The old one stops working.','');return draw()}
+ if(a==='join'){D.joined=true;D.scr='family';D.stack=['root'];say('Alex joined with the code.','Sam\'s Family shows Alex; both phones sync.');return draw()}
+ if(a==='leave'){D.left=true;D.scr='family';D.stack=['root'];say('Sam left the family.','Alex becomes owner; Sam\'s open chores become for anyone; Sam\'s logs show as “a former member”.');return draw()}
+ if(a==='consent'){D.consent.health=!D.consent.health;say(D.consent.health?'Health data permission given again.':'Health data permission withdrawn.',D.consent.health?'Baby can be turned back on.':'Baby, Pregnancy and Cycle switch off for Sam. Nothing is deleted.');return draw()}
+ if(a==='export'){D.exp='ourfold-data-2026-12-04.json';say('Sam prepared a data file.','It opens in the share sheet; Ourfold never emails it.');return draw()}
+ if(a==='delok'){D.del.ok=!D.del.ok;return draw()}
+ if(a==='del'){D.del.done=true;D.scr='deleted';say('Sam deleted their account.','Alex keeps the family data; Sam\'s logs show as “a former member”.');return draw()}
+ if(a==='restart'){reset();return draw()}
+}
+function onInput(e){const t=e.target;if(t.id==='nm'){D.name=t.value||'';preview()}if(t.id==='fn'){D.famName=t.value;preview()}if(t.id==='cn'){D.child.name=t.value||'Robin';preview()}if(t.id==='cb'&&t.value){D.child.born=t.value;preview()}if(t.id==='cd'&&t.value){D.child.due=t.value;preview()}}
+['pS','pP'].forEach(id=>{document.getElementById(id).addEventListener('click',onClick);});
+document.getElementById('pS').addEventListener('input',onInput);
+document.getElementById('pS').addEventListener('change',e=>{if(['nm','fn','cn','cb','cd'].includes(e.target.id)){const m={nm:'Name',fn:'Family name',cn:'Child\'s name',cb:'Birth date',cd:'Due date'}[e.target.id];say(`${m} changed.`,'Saved at once; Alex sees it.');draw()}});
+const segs=(id,opts,key)=>{const el=document.getElementById(id);el.innerHTML=opts.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S[key]===k}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b||S[key]===b.dataset.v)return;S[key]=b.dataset.v;if(key==='fam')reset();draw()}};
+segs('cFam',[['both','Both joined'],['wait','Alex hasn\'t joined']],'fam');segs('cOs',[['ios','iPhone'],['android','Android']],'os');
+document.getElementById('reset').onclick=()=>{reset();draw()};
+reset();draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold icon proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and tender: calm, few hues, fine detail, lots of air
+   IDEA an icon specimen sheet, opened on the two moments the brief designs for: 3 a.m. and Sunday evening
+   PICTURE two phones drawn with the real glyphs: the night quick-log sheet and the Today tab with its tab bar
+   COLOUR night plum #1d1422 field, soft peach #ffb38f accent, white; member colours teal and lilac
+   TYPE Figtree throughout, 600/700 for titles
+   LAYOUT plum band: title across, then phones and notes in three columns; stacks below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141016);--ink:light-dark(#1d1720,#f1ebf0);--mute:light-dark(#6b6070,#b0a5b3);--line:light-dark(#e9e3ea,#2d2531);--card:light-dark(#f7f3f7,#1d1722);--plum:#1d1422;--plum2:#2b1f33;--peach:#ffb38f;--accent:light-dark(#6e3f86,#d9b3ee);--alex:#3e9f9b;--sam:#b48ad0;--knock:var(--bg)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+code{font:13px/1.3 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:var(--plum);color:#f3eaf0}
+.hero .lede{color:#cdbfd0}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:end;margin-bottom:32px}
+.rec{background:var(--plum2);border-radius:18px;padding:18px 20px}
+.rec b{color:var(--peach)}
+.rec p{margin:0;font-size:15px}
+.stage{display:grid;grid-template-columns:300px 300px minmax(0,1fr);gap:28px;align-items:start;justify-content:center}
+.notes{display:grid;gap:16px;font-size:15px;color:#ddd0de}
+.notes h3{color:#fff}
+.notes p{margin:0}
+.phone{width:300px;height:620px;border-radius:44px;border:9px solid #0b080d;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 0 0 1px #3c2e44}
+.cap{font-size:14px;color:#cdbfd0;text-align:center;margin-top:10px}
+.sb{display:flex;justify-content:space-between;padding:12px 22px 4px;font-size:13px;font-weight:600}
+.night{background:#120c15;color:#efdcd2;--knock:#120c15}
+.night .mut{color:#9c8790}
+.nh{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 8px}
+.nh b{font-size:20px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #3a2a37;border-radius:99px;padding:5px 11px;font-size:14px}
+.duty{margin:0 12px 10px;display:flex;align-items:center;gap:8px;font-size:13px;background:#1e1420;border-radius:12px;padding:8px 10px}
+.run{margin:0 12px 10px;background:#2a1a22;border-radius:18px;padding:12px 14px;color:var(--peach);--knock:#2a1a22}
+.run .row{display:flex;align-items:center;gap:10px}
+.run .t{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:auto;color:#ffd7c4}
+.run .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.run .btns span{background:#3a2430;border-radius:12px;text-align:center;padding:9px 0;font-weight:600;font-size:14px}
+.grid6{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+.tile{background:#1b1220;border-radius:18px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#f4c4ad;font-weight:600;font-size:14px;--knock:#1b1220}
+.toast{margin:auto 12px 14px;background:#2a2030;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:14px}
+.toast b{margin-left:auto;color:var(--peach)}
+.day{background:#fbf9fb;color:#1d1720;--knock:#fff}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:4px 16px 10px}
+.dh b{font-size:28px}
+.plus{width:40px;height:40px;border-radius:50%;background:#3b2448;color:#fff;display:grid;place-items:center}
+.cards{display:grid;gap:8px;padding:0 12px;flex:1;overflow:hidden;align-content:start}
+.c{background:#fff;border:1px solid #ece6ee;border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;font-size:13px;line-height:1.35}
+.c .lead{width:36px;height:36px;border-radius:50%;background:#f1e8f5;color:#5c3470;display:grid;place-items:center;--knock:#f1e8f5}
+.c b{display:block;font-size:14px}
+.c .m{color:#6b6070}
+.av{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;vertical-align:-3px;margin-left:3px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #ece6ee;background:#fff;padding:6px 2px 16px}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#7a6e80;font-weight:500}
+.tabs .on{color:#5c3470;font-weight:700;--knock:#fff}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.sel .i.dot{fill:var(--knock)}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+.rule{background:var(--card);border-radius:18px;padding:18px}
+.rule p{font-size:15px;margin:0;color:var(--mute)}
+.spec{display:flex;gap:14px;align-items:end;margin-bottom:12px;color:var(--accent);--knock:var(--card)}
+.spec small{display:block;font-size:13px;color:var(--mute);text-align:center;margin-top:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:22px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:6px 0 18px}
+.seg{display:inline-flex;background:var(--card);border-radius:99px;padding:4px}
+.seg button,.tog{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);min-height:44px;padding:0 16px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.tog{border:1px solid var(--line);display:inline-flex;align-items:center;gap:8px}
+.tog[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.group{margin-top:26px}
+.group h3{font-size:19px}
+.group>p{color:var(--mute);font-size:15px}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.it{background:var(--card);border-radius:16px;padding:14px 12px 12px;display:grid;gap:6px;justify-items:start;--knock:var(--card)}
+.it .g{color:var(--ink);height:40px;display:flex;align-items:center}
+.it b{font-size:15px;font-weight:600}
+.it span{font-size:13px;color:var(--mute);line-height:1.35}
+.it .tag{font-size:12px;border-radius:99px;padding:1px 8px;background:light-dark(#efe4f4,#33263b);color:var(--accent)}
+.pair{display:flex;gap:14px;align-items:center}
+.pair small{font-size:12px;color:var(--mute);display:block;text-align:center}
+.care{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px;margin-top:20px}
+.do{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.do .g{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--accent);--knock:var(--card)}
+.do p{margin:0;font-size:15px;color:var(--mute)}
+.do .none{font-size:12px;color:var(--mute);border:1px dashed var(--line)}
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.sw{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 22px}
+.sw div{display:flex;align-items:center;gap:8px;font-size:14px}
+.sw span{width:28px;height:28px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw code{color:var(--mute)}
+.app{background:var(--card);border-radius:20px;padding:20px}
+.app .row{display:flex;gap:14px;align-items:end;margin-bottom:14px;flex-wrap:wrap}
+.app small{font-size:12px;color:var(--mute);display:block;text-align:center;margin-top:4px}
+.app p{font-size:15px;color:var(--mute);margin:0}
+.pick{outline:2px solid var(--accent)}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.next div{border-top:2px solid var(--ink);padding-top:12px;font-size:15px}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1060px){.stage{grid-template-columns:300px 300px}.notes{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.top{grid-template-columns:1fr}.stage{grid-template-columns:300px}.notes{grid-template-columns:1fr}.care,.apps,.next{grid-template-columns:1fr}}
+@media(max-width:600px){.rules{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@media(max-width:340px){.phone{width:280px}.stage{grid-template-columns:280px}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Ourfold icons: a first proposal</h1>
+        <p class="lede" style="margin-top:14px">One set of about 45 glyphs, identical on iPhone and Android, drawn for a tired parent in a dark room first and for the Sunday planner second.</p>
+      </div>
+      <div class="rec"><p><b>Recommendation.</b> Use Phosphor Icons (MIT licence, 6 weights) as the base family, and draw the 14 baby- and family-specific glyphs it lacks on the same grid. Three weights do all the work: <b>regular</b> by day, <b>bold</b> in the night quick log, <b>fill</b> for the selected tab and anything running.</p></div>
+    </div>
+    <div class="stage">
+      <div><div class="phone night" id="pNight"></div><div class="cap">3:04 a.m. · night look, bold weight</div></div>
+      <div><div class="phone day" id="pDay"></div><div class="cap">Sunday 19:30 · regular weight, Today selected</div></div>
+      <div class="notes">
+        <div><h3>Same paths, heavier stroke</h3><p>The night tiles use the exact glyphs from the day screen at 2.25 instead of 1.5, so nothing has to be relearned at 3 a.m. Glyphs sit at 40 pt inside 92 pt tiles.</p></div>
+        <div><h3>Sides without bodies</h3><p>Feed left and right is a split circle with one half filled, plus the word. It reads in one glance, works for any parent and never relies on colour.</p></div>
+        <div><h3>Fill means "this one"</h3><p>Both platforms already switch a tab from outline to filled when it is selected (SF Symbols' .fill, Material 3's filled active icon). We do the same, and a running timer's icon is filled too.</p></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>The rules every glyph follows</h2>
+    <p class="lede">Engineering only ever names an <code>IconName</code>; these rules decide how it draws.</p>
+    <div class="rules">
+      <div class="rule"><div class="spec" id="specW"></div><h3>Grid and stroke</h3><p>24 × 24 grid, 2 units of padding, round caps and joins. Regular 1.5, bold 2.25. No hairlines, no sharp corners: the set should feel soft, not clinical.</p></div>
+      <div class="rule"><div class="spec" id="specS"></div><h3>Three states</h3><p>Outline at rest, filled when selected or running, bold in the night look. Inner details (eyes, a door, a keyhole) cut out of the fill so the shape still reads.</p></div>
+      <div class="rule"><div class="spec" id="specC"></div><h3>Colour is never the signal</h3><p>Glyphs take the text colour. Member colour only ever appears as a badge next to an initial or name, never as the only cue. Icon contrast at least 3:1.</p></div>
+      <div class="rule"><div class="spec" id="specL"></div><h3>Always labelled</h3><p>Tabs and quick-log tiles always show their word; the touchable carries the screen-reader label. Icon-only buttons are limited to back, close, more and "+".</p></div>
+    </div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Where</th><th>Glyph size</th><th>Target</th><th>Weight</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Where">Tab bar</td><td class="n" data-l="Glyph size">24 pt / dp</td><td class="n" data-l="Target">full tab</td><td data-l="Weight">regular, fill when selected</td><td data-l="Notes">Labels always visible, on both platforms</td></tr>
+          <tr><td data-l="Where">Header buttons (+, sync, back)</td><td class="n" data-l="Glyph size">24</td><td class="n" data-l="Target">44 pt / 48 dp</td><td data-l="Weight">regular</td><td data-l="Notes">"+" sits in a filled 40 pt circle</td></tr>
+          <tr><td data-l="Where">Today card lead</td><td class="n" data-l="Glyph size">20</td><td class="n" data-l="Target">36 circle</td><td data-l="Weight">regular</td><td data-l="Notes">Tinted circle, module glyph</td></tr>
+          <tr><td data-l="Where">List rows, history</td><td class="n" data-l="Glyph size">20</td><td class="n" data-l="Target">row</td><td data-l="Weight">regular</td><td data-l="Notes">Care-event glyph leads each history row</td></tr>
+          <tr><td data-l="Where">Quick-log tiles</td><td class="n" data-l="Glyph size">32 day · 40 night</td><td class="n" data-l="Target">≥ 88 pt</td><td data-l="Weight">regular · bold</td><td data-l="Notes">Scale with text size, capped at 1.5×</td></tr>
+          <tr><td data-l="Where">Android notification</td><td class="n" data-l="Glyph size">24 dp</td><td class="n" data-l="Target">n/a</td><td data-l="Weight">white silhouette</td><td data-l="Notes">Android needs a one-colour small icon; iOS uses the app icon</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>The full set</h2>
+    <div class="bar">
+      <p class="lede" style="margin:0">Each tile shows the proposed glyph, its <code>IconName</code> and the closest Phosphor icon (names to be checked when installing). "Drawn" means Phosphor has no good match.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="seg" role="group" aria-label="Weight"><button id="wReg" aria-pressed="true">Regular</button><button id="wBold" aria-pressed="false">Bold (night)</button></div>
+        <button class="tog" id="selT" aria-pressed="false">Selected (fill)</button>
+      </div>
+    </div>
+    <div id="inv"></div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap" style="--card:var(--bg)">
+    <h2>Sensitive moments get fewer pictures, not softer ones</h2>
+    <p class="lede">Trying to conceive, pregnancy, loss and postpartum are where an icon can hurt. The rule: when in doubt, use words.</p>
+    <div class="care" id="care"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>App icon in olive and terracotta</h2>
+    <p class="lede">Two directions in the same palette. Each is shown as the iOS rounded square, the iOS dark icon, the Android adaptive circle and the one-colour layer both platforms now ask for (iOS tinted icons, Android themed icons), then at home-screen, Spotlight and Settings sizes.</p>
+    <div class="apps" id="apps"></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>What I need from you to go on</h2>
+    <div class="next">
+      <div><h3>1 · The base family: approved</h3>Phosphor was approved on 4 December 2026. It brings in <code>phosphor-react-native</code> and <code>react-native-svg</code>, to be added to tech_stack.md §5 when the icons are built.</div>
+      <div><h3>2 · The drawn glyphs</h3>Feed sides, diaper, bottle, pump, cycle, pregnancy, fair share and family are drawn here. Say which feel wrong before I refine them.</div>
+      <div><h3>3 · App icon: chosen</h3>"Two circles" in olive and terracotta was chosen on 4 December 2026. Next comes the full design: tokens, components and the 11 flows in the brief.</div>
+    </div>
+    <p class="foot" style="margin-top:28px">Sample family names (Alex, Sam, Robin) and the development card text are placeholders from the brief. No medical content is shown.</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+today:{d:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>',f:'<path d="M6.5 19a5.5 5.5 0 0 1 11 0z"/>'},
+calendar:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>',f:'<path d="M3.5 8a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v2h-17z"/>'},
+track:{d:'<path d="M3.5 18.5 9 12.5l4 3.5 7.5-9"/><circle cx="9" cy="12.5" r="1.8"/><circle cx="13" cy="16" r="1.8"/><circle cx="20.5" cy="7" r="1.8"/>',f:'<circle cx="9" cy="12.5" r="1.8"/><circle cx="13" cy="16" r="1.8"/><circle cx="20.5" cy="7" r="1.8"/>'},
+home:{d:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path class="i" d="M10 20.5V15h4v5.5"/>',f:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/>'},
+family:{d:'<circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="1.9"/><path d="M3 19.5c0-3 2-5.5 4.5-5.5 1 0 1.8.3 2.5.8M21 19.5c0-3-2-5.5-4.5-5.5-1 0-1.8.3-2.5.8M9 20.5a3 3 0 0 1 6 0"/>',f:'<circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="7.5" r="2.5"/><circle cx="12" cy="13" r="1.9"/>'},
+plus:{d:'<path d="M12 5v14M5 12h14"/>'},
+settings:{d:'<path d="M4 7h8M16 7h4M4 17h3M11 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',f:'<circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'},
+baby:{d:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><path class="i" d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/><circle class="dot i" cx="9.3" cy="12.3" r="1"/><circle class="dot i" cx="14.7" cy="12.3" r="1"/>',f:'<circle cx="12" cy="13" r="7.5"/>'},
+cycle:{d:'<circle cx="12" cy="12" r="8" stroke-dasharray="0.01 3.59"/><circle class="dot" cx="12" cy="4" r="2.3"/>',f:'<circle cx="12" cy="12" r="3.5"/>'},
+pregnancy:{d:'<path d="M12 3c3.9 0 7 5.2 7 10.2A7 7 0 0 1 5 13.2C5 8.2 8.1 3 12 3z"/><circle class="i" cx="12" cy="14" r="2.6"/>',f:'<path d="M12 3c3.9 0 7 5.2 7 10.2A7 7 0 0 1 5 13.2C5 8.2 8.1 3 12 3z"/>'},
+development:{d:'<path d="M12 20.5V11"/><path d="M12 13c0-3.8-2.7-6.5-6.5-6.5 0 3.8 2.7 6.5 6.5 6.5zM12 11c0-3.3 2.3-5.5 6-5.5 0 3.3-2.3 5.5-6 5.5z"/><path d="M7.5 20.5h9"/>',f:'<path d="M12 13c0-3.8-2.7-6.5-6.5-6.5 0 3.8 2.7 6.5 6.5 6.5zM12 11c0-3.3 2.3-5.5 6-5.5 0 3.3-2.3 5.5-6 5.5z"/>'},
+handoff:{d:'<path d="M4 8.5h14.5M15 5l3.5 3.5L15 12M20 15.5H5.5M9 12l-3.5 3.5L9 19"/>'},
+fairshare:{d:'<path d="M3 14.5h18"/><path d="M12 14.5 9 20h6z"/><circle cx="6.5" cy="11.5" r="2.5"/><circle cx="17.5" cy="11.5" r="2.5"/>',f:'<circle cx="6.5" cy="11.5" r="2.5"/><circle cx="17.5" cy="11.5" r="2.5"/><path d="M12 14.5 9 20h6z"/>'},
+household:{d:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path class="i" d="m8 9 1.6 1.6L13 7.2M8 15.5h8"/>',f:'<rect x="4" y="3.5" width="16" height="17" rx="3"/>'},
+feed:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>'},
+feedLeft:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path class="dot" d="M12 4a8 8 0 0 0 0 16z"/>'},
+feedRight:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path class="dot" d="M12 4a8 8 0 0 1 0 16z"/>'},
+bottle:{d:'<path d="M8.5 9.5h7V19a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M7.5 9.5h9"/><path d="M10.5 9.5v-3a1.5 1.5 0 0 1 3 0v3"/><path class="i" d="M8.5 13.5h3M8.5 16.5h3"/>',f:'<path d="M8.5 9.5h7V19a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/>'},
+sleep:{d:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/><path d="M15 3.5h3l-3 3.5h3"/>',f:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>'},
+diaper:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path class="i" d="M7 7.5V11M17 7.5V11"/>',f:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/>'},
+diaperWet:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path class="i" d="M12 10.5c1.1 1.3 1.8 2.3 1.8 3.2a1.8 1.8 0 0 1-3.6 0c0-.9.7-1.9 1.8-3.2z"/>',f:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/>'},
+diaperDirty:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><circle class="dot i" cx="12" cy="12.8" r="1.9"/>',f:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/>'},
+medication:{d:'<g transform="rotate(-45 12 12)"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5"/><path d="M12 8.5v7"/></g>',f:'<g transform="rotate(-45 12 12)"><path d="M12 8.5H7a3.5 3.5 0 0 0 0 7h5z"/></g>'},
+temperature:{d:'<path d="M10 13.6V5.5a2 2 0 0 1 4 0v8.1a4 4 0 1 1-4 0z"/><path d="M12 9v6.5"/><circle class="dot" cx="12" cy="17" r="1.7"/>'},
+pump:{d:'<path d="M6 3.5h12l-3.5 5h-5z"/><path d="M12 8.5v2"/><path d="M9 10.5h6V19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/>',f:'<path d="M9 10.5h6V19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/>'},
+solids:{d:'<path d="M3.5 12.5h17a8.5 8 0 0 1-17 0z"/><path d="M13 12.5 16.5 6"/><ellipse cx="17.6" cy="4.2" rx="1.6" ry="2.2" transform="rotate(30 17.6 4.2)"/>',f:'<path d="M3.5 12.5h17a8.5 8 0 0 1-17 0z"/>'},
+bath:{d:'<path d="M3 12h18v1.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 13.5z"/><path d="M7 19l-1 2M17 19l1 2"/><circle cx="9" cy="7.5" r="1.6"/><circle cx="13" cy="5" r="1.1"/><circle cx="15.5" cy="8.5" r="1.8"/>',f:'<path d="M3 12h18v1.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 13.5z"/>'},
+note:{d:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path class="i" d="M9 8h6M9 12h6M9 16h3"/>',f:'<rect x="5" y="3" width="14" height="18" rx="2.5"/>'},
+growth:{d:'<g transform="rotate(-45 12 12)"><rect x="2.5" y="8.5" width="19" height="7" rx="1.5"/><path d="M7 8.5v3M10 8.5v2M13 8.5v3M16 8.5v2"/></g>'},
+timer:{d:'<circle cx="12" cy="13.5" r="7.5"/><path class="i" d="M12 13.5V10"/><path d="M9.5 3h5M12 3v3M18.5 7l1.3-1.3"/>',f:'<circle cx="12" cy="13.5" r="7.5"/>'},
+period:{d:'<path d="M12 3.5c3.3 3.9 5.5 7 5.5 9.8a5.5 5.5 0 0 1-11 0c0-2.8 2.2-5.9 5.5-9.8z"/>',f:'<path d="M12 3.5c3.3 3.9 5.5 7 5.5 9.8a5.5 5.5 0 0 1-11 0c0-2.8 2.2-5.9 5.5-9.8z"/>'},
+kicks:{d:'<path d="M11.5 21c-2.3 0-3.5-2.5-3.5-5.5s1.5-5 4-5 3.2 2.2 2.7 5.4c-.4 3-1 5.1-3.2 5.1z"/><circle class="dot" cx="9.7" cy="7.3" r="1.5"/><circle class="dot" cx="12.9" cy="6.9" r="1.2"/><circle class="dot" cx="15.4" cy="8.2" r="1"/>',f:'<path d="M11.5 21c-2.3 0-3.5-2.5-3.5-5.5s1.5-5 4-5 3.2 2.2 2.7 5.4c-.4 3-1 5.1-3.2 5.1z"/>'},
+contractions:{d:'<path d="M2.5 13c2.2 0 2.6-5.5 4.8-5.5S9.9 17 12 17s2.6-9.5 4.7-9.5 2.6 5.5 4.8 5.5"/>'},
+appointment:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>',f:'<path d="M3.5 8a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v2h-17z"/>'},
+arrived:{d:'<path d="M11 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z"/><path d="M18.5 15.5v5M16 18h5"/>',f:'<path d="M11 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z"/>'},
+onDuty:{d:'<path d="M17.5 15.5A7.5 7.5 0 1 1 8.5 5a6 6 0 0 0 9 10.5z"/><circle class="dot" cx="18.5" cy="6" r="2.3"/>',f:'<path d="M17.5 15.5A7.5 7.5 0 1 1 8.5 5a6 6 0 0 0 9 10.5z"/>'},
+sync:{d:'<path d="M19.5 10A7.5 7.5 0 0 0 6 7.2M4.5 14a7.5 7.5 0 0 0 13.5 2.8"/><path d="M6 3.5v3.7h3.7M18 20.5v-3.7h-3.7"/>'},
+offline:{d:'<path d="M7.5 18.5a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.3-1.6A4.1 4.1 0 0 1 17 18.5z"/><path d="M4 4l16 16"/>'},
+undo:{d:'<path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9h10a5 5 0 0 1 0 10H11"/>'},
+lock:{d:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle class="dot i" cx="12" cy="15.5" r="1.3"/>',f:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/>'},
+shared:{d:'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',f:'<path d="M12 7.4a5.5 5.5 0 0 1 0 9.2 5.5 5.5 0 0 1 0-9.2z"/>'},
+bell:{d:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/>',f:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/>'},
+invite:{d:'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>',f:'<circle cx="10" cy="8" r="3.5"/>'},
+both:{d:'<circle cx="8.5" cy="13.5" r="5"/><circle cx="15.5" cy="13.5" r="5"/><path d="M8.5 8.5c0-1.4.9-2.2 2.2-2.1M15.5 8.5c0-1.4.9-2.2 2.2-2.1"/>'},
+backIos:{d:'<path d="M15 4.5 7.5 12l7.5 7.5"/>'},
+backAndroid:{d:'<path d="M20 12H4.5M10.5 6l-6 6 6 6"/>'},
+moreIos:{d:'<circle class="dot" cx="5.5" cy="12" r="1.7"/><circle class="dot" cx="12" cy="12" r="1.7"/><circle class="dot" cx="18.5" cy="12" r="1.7"/>'},
+moreAndroid:{d:'<circle class="dot" cx="12" cy="5.5" r="1.7"/><circle class="dot" cx="12" cy="12" r="1.7"/><circle class="dot" cx="12" cy="18.5" r="1.7"/>'},
+shareIos:{d:'<path d="M12 3.5v11M8 7l4-3.5L16 7"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1.5"/>'},
+shareAndroid:{d:'<circle cx="17" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17" cy="18.5" r="2.5"/><path d="m8.7 10.7 6.1-3.9M8.7 13.3l6.1 3.9"/>'}
+};
+const ic=(n,o={})=>{const g=I[n];const s=o.size||24,w=o.w||1.5,sel=!!o.sel&&!!g.f;return `<svg class="ic${sel?' sel':''}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sel?`<g class="fl">${g.f}</g>`:''}${g.d}</svg>`};
+const av=(x,c)=>`<span class="av" style="background:var(--${c})">${x}</span>`;
+
+document.getElementById('pNight').innerHTML=`<div class="sb"><span>3:04</span><span class="mut">Night look</span></div>
+<div class="nh"><b>Quick log</b><span class="chip">${ic('baby',{size:16,w:2})}Robin</span></div>
+<div class="duty" style="color:#d9c6cf">${ic('onDuty',{size:20,w:2})}<span>Alex ${av('A','alex')} on duty until 06:00</span></div>
+<div class="run"><div class="row">${ic('feedLeft',{size:30,w:2.25})}<div><b style="font-size:15px">Feed · left</b><div style="font-size:12px;color:#c79a87">started by Alex</div></div><span class="t">12:40</span></div><div class="btns"><span>Switch side</span><span>Stop</span></div></div>
+<div class="grid6">${[['feedLeft','Feed left'],['feedRight','Feed right'],['sleep','Sleep'],['diaperWet','Wet diaper'],['diaperDirty','Dirty diaper'],['bottle','Bottle']].map(([n,l])=>`<div class="tile">${ic(n,{size:40,w:2.25})}${l}</div>`).join('')}</div>
+<div class="toast">${ic('undo',{size:20,w:2})}<span>Wet diaper logged</span><b>Undo</b></div>`;
+
+document.getElementById('pDay').innerHTML=`<div class="sb"><span>19:30</span><span style="color:#6b6070">Sunday</span></div>
+<div class="dh"><b>Today</b><span class="plus">${ic('plus',{size:22,w:2})}</span></div>
+<div class="cards">
+<div class="c"><span class="lead">${ic('baby',{size:20})}</span><div><b>Robin</b><span class="m">Last feed 2 h 10 min ago · next side right · 3 wet, 1 dirty today</span></div></div>
+<div class="c"><span class="lead">${ic('calendar',{size:20})}</span><div><b>Next up</b><span class="m">Baby swimming · Mon 10:00 ·</span>${av('A','alex')}</div></div>
+<div class="c"><span class="lead">${ic('household',{size:20})}</span><div><b>Chores due tomorrow</b><span class="m">Bins out ${av('S','sam')} · Bottle steriliser ${av('A','alex')}</span></div></div>
+<div class="c"><span class="lead">${ic('fairshare',{size:20})}</span><div><b>This week, together</b><span class="m">Nights covered: Sam 4 · Alex 3</span></div></div>
+<div class="c"><span class="lead">${ic('development',{size:20})}</span><div><b>Development</b><span class="m">Placeholder: a new window may start soon</span></div></div>
+</div>
+<div class="tabs">${[['today','Today',1],['calendar','Calendar'],['baby','Baby'],['home','Home'],['family','Family']].map(([n,l,on])=>`<div class="${on?'on':''}">${ic(n,{size:24,sel:on})}${l}</div>`).join('')}</div>`;
+
+document.getElementById('specW').innerHTML=[1.5,2.25].map(w=>`<div>${ic('bottle',{size:44,w})}<small>${w}</small></div>`).join('');
+document.getElementById('specS').innerHTML=[['outline',0],['filled',1]].map(([l,s])=>`<div>${ic('home',{size:44,sel:s})}<small>${l}</small></div>`).join('');
+document.getElementById('specC').innerHTML=`<div style="display:flex;align-items:center;gap:8px;color:var(--ink)">${ic('onDuty',{size:36})}<span style="font-size:15px">Sam ${av('S','sam')}</span></div>`;
+document.getElementById('specL').innerHTML=`<div style="display:grid;justify-items:center;gap:2px;color:var(--ink)">${ic('sleep',{size:36})}<span style="font-size:14px">Sleep</span></div>`;
+
+const G=[
+['Tabs and header','The five tabs from the brief. "Track" only appears with several tracking modules; with one, the tab borrows that module\'s glyph (for example Baby).',[['today','Today','SunHorizon'],['calendar','Calendar','CalendarBlank'],['track','Track (several modules)','Drawn'],['home','Home','House'],['family','Family','Drawn (2 adults + child)'],['plus','Quick log','Plus'],['settings','Settings','SlidersHorizontal']]],
+['Modules','One glyph per module, used in Settings → Life stage & modules, Today card leads and the Track tab.',[['baby','Baby','Baby'],['cycle','Cycle','Drawn (ring of days)'],['pregnancy','Pregnancy','Drawn (seed in a pod)'],['development','Development','Plant'],['household','Household','ListChecks'],['handoff','Shift handoff','ArrowsLeftRight'],['fairshare','Fair Share','Drawn (level seesaw)']]],
+['Care events','The quick-log and history glyphs. These carry the 3 a.m. load, so each has a distinct outline even at 20 pt.',[['feed','Feed (side not set)','Drawn'],['feedLeft','Feed left','Drawn'],['feedRight','Feed right','Drawn'],['bottle','Bottle','Drawn'],['sleep','Sleep','Moon + z'],['diaper','Diaper','Drawn'],['diaperWet','Wet diaper','Drawn'],['diaperDirty','Dirty diaper','Drawn'],['medication','Medication','Pill'],['temperature','Temperature','Thermometer'],['pump','Pump','Drawn'],['solids','Solids','BowlFood'],['bath','Bath','Bathtub'],['note','Note','Note'],['growth','Growth','Ruler'],['timer','Running timer','Timer']]],
+['Pregnancy and cycle','Used inside each owner\'s own screens. None of them appears on the lock screen.',[['period','Log period','Drop'],['kicks','Kick counter','Footprints'],['contractions','Contraction timer','Waveform'],['appointment','Appointment','CalendarCheck'],['arrived','Baby is here','Sparkle']]],
+['Together, sync and privacy','The two-parent glyphs. "Shared" is the same two circles as the app icon idea.',[['onDuty','On duty (with member badge)','Drawn'],['shared','Shared with partner','Drawn'],['lock','Private / app lock','Lock'],['invite','Invite partner','UserPlus'],['both','Log for both (twins)','Drawn'],['sync','Sync','ArrowsClockwise'],['offline','Offline','CloudSlash'],['undo','Undo','ArrowCounterClockwise'],['bell','Reminders','Bell']]]
+];
+const P=[['back','Back','CaretLeft / ArrowLeft'],['more','More','DotsThree / DotsThreeVertical'],['share','Share','Export / ShareNetwork']];
+let W=1.5,S=false;
+const drawInv=()=>{
+  const h=G.map(([t,p,items])=>`<div class="group"><h3>${t}</h3><p>${p}</p><div class="inv">${items.map(([k,l,src])=>`<div class="it"><div class="g">${ic(k,{size:32,w:W,sel:S})}</div><b>${l}</b><span><code>${k}</code></span><span class="tag">${src}</span></div>`).join('')}</div></div>`).join('');
+  const p=`<div class="group"><h3>Follows the platform on purpose</h3><p>Only these three differ, through <code>Platform.select</code> inside <code>src/ui/Icon</code>, so modules stay platform-neutral (rule R36). Everything else is the same glyph on both.</p><div class="inv">${P.map(([k,l,src])=>`<div class="it"><div class="pair"><div class="g">${ic(k+'Ios',{size:32,w:W})}<small>iOS</small></div><div class="g">${ic(k+'Android',{size:32,w:W})}<small>Android</small></div></div><b>${l}</b><span><code>${k}</code></span><span class="tag">${src}</span></div>`).join('')}</div></div>`;
+  document.getElementById('inv').innerHTML=h+p;
+};
+drawInv();
+const wR=document.getElementById('wReg'),wB=document.getElementById('wBold'),sT=document.getElementById('selT');
+wR.addEventListener('click',()=>{W=1.5;wR.setAttribute('aria-pressed','true');wB.setAttribute('aria-pressed','false');drawInv()});
+wB.addEventListener('click',()=>{W=2.25;wB.setAttribute('aria-pressed','true');wR.setAttribute('aria-pressed','false');drawInv()});
+sT.addEventListener('click',()=>{S=!S;sT.setAttribute('aria-pressed',String(S));drawInv()});
+
+const C=[
+[null,'Pregnancy loss: no glyph at all','The entry in Settings is a plain text row. No broken heart, angel, candle or rainbow. When the flow finishes, every pregnancy and baby glyph leaves Today, the Track tab and the "+" sheet at once.'],
+['pregnancy','Pregnancy is a seed, not a body','No belly or silhouette: it fits any parent, surrogacy and adoption, and it is not a picture of a body someone may be grieving.'],
+['cycle','Cycle is a ring of days','An abstract dotted ring, not a blood drop and never red. The drop for "Log period" lives only inside the owner\'s private screens, in plain ink.'],
+[null,'Trying to conceive: no fertility symbols','No eggs, sperm, storks or flames. The estimated fertile window is a soft band on the calendar with words, and contraception mode removes it.'],
+['baby','Children have one neutral face','No bows, colours or cues about gender. Twins are two faces ("Log for both"), and a child before birth uses the pregnancy seed, not the face.'],
+['bell','Discreet by default','Discreet notifications show only the app\'s mark and "You have an update in Ourfold". A module glyph never appears on the lock screen.'],
+['fairshare','Recovery Mode uses Fair Share\'s seesaw','After a birth there is no "patient" or medical glyph. Recovery shows as the same level seesaw: balance, not illness.'],
+['invite','Joining a family','The partner sees "invite", then the two-circles mark when they are in: you are part of this now. No crowns or "admin" badges between co-parents.']
+];
+document.getElementById('care').innerHTML=C.map(([n,h,p])=>`<div class="do"><span class="g${n?'':' none'}">${n?ic(n,{size:24}):'none'}</span><div><h3>${h}</h3><p>${p}</p></div></div>`).join('');
+
+const OL='#6f7d3c',TC='#c9673f',LT='#f4efe4',DK='#262a19',LENS='#3d4224';
+const art={
+circles:{a:d=>`<circle cx="40" cy="50" r="23" fill="${OL}"/><circle cx="60" cy="50" r="23" fill="${TC}"/><path d="M50 29.3a23 23 0 0 1 0 41.4 23 23 0 0 1 0-41.4z" fill="${d?LT:LENS}"/>`,mono:'<circle cx="40" cy="50" r="23" fill="none" stroke="#fff" stroke-width="5"/><circle cx="60" cy="50" r="23" fill="none" stroke="#fff" stroke-width="5"/>'},
+fold:{a:d=>`<path d="M25 52 50 29v47H25z" fill="${OL}"/><path d="M75 52 50 29v47h25z" fill="${TC}"/><path d="M44.5 76V64a5.5 5.5 0 0 1 11 0v12z" fill="${d?DK:LT}"/>`,mono:'<path d="M25 52 50 29l25 23v24H25z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M50 29v33" stroke="#fff" stroke-width="5"/><path d="M44.5 76V64a5.5 5.5 0 0 1 11 0v12" fill="none" stroke="#fff" stroke-width="5"/>'}
+};
+let tn=0;
+const tile=(k,shape,mode,s=76)=>{const a=art[k];const clip=shape==='circle'?'<circle cx="50" cy="50" r="50"/>':'<rect width="100" height="100" rx="22.4"/>';const id='t'+(tn++);const bg=mode==='mono'?'#5b5560':mode==='dark'?DK:LT;return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}">${clip}</clipPath><g clip-path="url(#${id})"><rect width="100" height="100" fill="${bg}"/>${mode==='mono'?a.mono:a.a(mode==='dark')}</g>${mode==='light'?`<${shape==='circle'?'circle cx="50" cy="50" r="49.5"':'rect x=".5" y=".5" width="99" height="99" rx="22"'} fill="none" stroke="#ddd5c6"/>`:''}</svg>`};
+const A=[['circles','Two circles','Olive and terracotta are the two co-parents; where they overlap is the family. By day the overlap is a deep olive; in the dark icon it turns to lit cream, like a lamp left on. It is the "Shared" glyph grown up, so the icon and the app speak the same language.'],['fold','The fold','A house folded from one sheet: olive on one side, terracotta on the other, meeting at the ridge, with a small arched door cut through the fold. It names the app directly and feels warm and earthy, but houses are a crowded corner of the App Store and Play.']];
+const sw=[[OL,'Olive'],[TC,'Terracotta'],[LT,'Cream ground'],[DK,'Deep olive ground'],[LENS,'Overlap, by day']];
+document.getElementById('apps').innerHTML=A.map(([k,n,p])=>`<div class="app${k==='circles'?' pick':''}"><div class="row"><div>${tile(k,'sq','light')}<small>iOS</small></div><div>${tile(k,'sq','dark')}<small>iOS dark</small></div><div>${tile(k,'circle','light')}<small>Android</small></div><div>${tile(k,'sq','mono')}<small>one colour</small></div></div><div class="row" style="align-items:center">${[60,40,29].map(s=>`<div>${tile(k,'sq','light',s)}<small>${s} pt</small></div>`).join('')}<div>${tile(k,'sq','dark',40)}<small>40 dark</small></div></div><h3>${n}${k==='circles'?' · chosen':''}</h3><p>${p}</p></div>`).join('')+`<div class="sw">${sw.map(([c,l])=>`<div><span style="background:${c}"></span><b>${l}</b><code>${c}</code></div>`).join('')}</div>`;
+}
+</script>
+</body>
+</html>

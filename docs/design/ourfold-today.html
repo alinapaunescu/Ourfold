@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold Today design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product work: calm, exact, warm
+   IDEA a working prototype: the same moment on both parents' phones, ranked for each of them
+   PICTURE two live phones (Sam, Alex) driven by three controls, with the ranking explained beside them
+   COLOUR approved palette: cream, deep olive band, olive for calm, terracotta only for live or overdue, dim terracotta at night
+   TYPE Figtree 700 titles, 400/600 text
+   LAYOUT olive band: title, controls, two phones and the "why this order" column; then tiers, rhythm of the day, card rules, states, build notes */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16180f);--ink:light-dark(#22241a,#efecdf);--mute:light-dark(#67665a,#aba892);--line:light-dark(#e3dccb,#3a3f2e);--card:light-dark(#efeadd,#202419);--ol:light-dark(#5f6d2f,#b3c27a);--olsoft:light-dark(#e8ecd6,#2f3522);--tc:light-dark(#b5562f,#e8916b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:#262a19;color:#efecdf}
+.hero .lede{color:#c9c6b0}
+.ctl{display:grid;gap:10px;margin:22px 0 24px}
+.ctl>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ctl label{font-size:14px;color:#c9c6b0;width:92px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#363b26;border-radius:22px;padding:4px;gap:2px}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:#efecdf;min-height:40px;padding:0 14px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#efecdf;color:#262a19;font-weight:700}
+button:focus-visible{outline:3px solid #e8916b;outline-offset:2px}
+.stage{display:grid;grid-template-columns:300px 300px minmax(0,1fr);gap:26px;align-items:start;justify-content:center}
+.cap{font-size:14px;color:#c9c6b0;text-align:center;margin-top:10px}
+.why{font-size:14px;color:#ddd9c6;display:grid;gap:18px}
+.why h3{color:#fff;font-size:16px}
+.why ol{margin:6px 0 0;padding-left:22px;display:grid;gap:4px}
+.why li span{font-size:12px;border-radius:99px;padding:0 7px;margin-left:4px;white-space:nowrap}
+.tg1{background:#7a3a1f;color:#ffd8c4}.tg2{background:#5a3423;color:#ffd8c4}.tg3{background:#4a5232;color:#e8ecd6}.tg4{background:#363b26;color:#d9d6c3}.tg5{background:#2c3020;color:#b9b6a2}
+.why .hid{color:#9c9984}
+.phone{width:300px;height:640px;border-radius:44px;border:9px solid #0c0d08;overflow:hidden;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-ink);box-shadow:0 0 0 1px #3d4224;position:relative;--knock:var(--p-surf)}
+.t-l{--p-bg:#f7f3ea;--p-surf:#fff;--p-mut:#67665a;--p-ink:#22241a;--p-line:#e3dccb;--p-ol:#5f6d2f;--p-olsoft:#e8ecd6;--p-oltext:#fff;--p-tc:#b5562f;--p-tcsoft:#f6e3d8;--p-tctext:#8f3f1f}
+.t-d{--p-bg:#16180f;--p-surf:#202419;--p-mut:#aba892;--p-ink:#efecdf;--p-line:#3a3f2e;--p-ol:#b3c27a;--p-olsoft:#2f3522;--p-oltext:#1a1e0e;--p-tc:#e8916b;--p-tcsoft:#3a2418;--p-tctext:#f0a580}
+.t-n{--p-bg:#0e0c08;--p-surf:#1b1611;--p-mut:#8c7a6b;--p-ink:#e9a27f;--p-line:#2a211a;--p-ol:#e9a27f;--p-olsoft:#2b1c14;--p-oltext:#0e0c08;--p-tc:#e9a27f;--p-tcsoft:#2b1c14;--p-tctext:#f3b896}
+.sb{display:flex;justify-content:space-between;padding:12px 22px 2px;font-size:13px;font-weight:600}
+.hd{padding:2px 14px 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hd b{font-size:22px;line-height:1.15;display:block;letter-spacing:-.01em}
+.hd small{color:var(--p-mut);font-size:13px}
+.fab{width:38px;height:38px;border-radius:50%;background:var(--p-tc);color:#fff;display:grid;place-items:center;flex:none}
+.t-d .fab{color:#2a160c}
+.duty{margin:0 12px 8px;display:flex;align-items:center;gap:8px;font-size:12px;background:var(--p-olsoft);color:var(--p-ink);border-radius:12px;padding:7px 10px;--knock:var(--p-olsoft)}
+.scr{flex:1;overflow-y:auto;padding:0 12px 12px;display:grid;gap:8px;align-content:start}
+.c{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;padding:10px 11px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:9px;font-size:12.5px;line-height:1.35}
+.c b{display:block;font-size:14px}
+.c .m{color:var(--p-mut)}
+.lead{width:34px;height:34px;border-radius:50%;background:var(--p-olsoft);color:var(--p-ol);display:grid;place-items:center;--knock:var(--p-olsoft)}
+.live{background:var(--p-tcsoft);border-color:transparent;color:var(--p-tctext);--knock:var(--p-tcsoft)}
+.live .lead{background:var(--p-tc);color:var(--p-tcsoft);--knock:var(--p-tc)}
+.live .m{color:var(--p-tctext)}
+.big{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;float:right;line-height:1}
+.acts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.acts span{border-radius:9px;padding:5px 10px;font-weight:600;font-size:12px;background:var(--p-olsoft);color:var(--p-ol)}
+.acts span.p{background:var(--p-ol);color:var(--p-oltext)}
+.live .acts span{background:var(--p-tc);color:#fff}
+.t-d .live .acts span{color:#2a160c}
+.live .acts span.q{background:transparent;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
+.ql{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.ql span{background:var(--p-bg);border-radius:10px;padding:6px 0;display:grid;justify-items:center;gap:2px;font-size:10.5px;font-weight:600;color:var(--p-ink)}
+.tl{display:grid;gap:4px;margin-top:5px}
+.tl div{display:flex;align-items:center;gap:7px}
+.bx{width:18px;height:18px;border-radius:50%;border:1.6px solid var(--p-mut);flex:none}
+.od{color:var(--p-tctext);font-weight:600}
+.av{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:9.5px;font-weight:700;flex:none;vertical-align:-4px}
+.calm{background:var(--p-olsoft);border:0;grid-template-columns:1fr;text-align:left;padding:16px 14px;--knock:var(--p-olsoft)}
+.calm b{font-size:18px}
+.ring{float:right;margin:-2px 0 0 6px}
+.more{border:1px dashed var(--p-line);background:none;border-radius:14px;padding:9px;font:inherit;font-size:13px;font-weight:600;color:var(--p-ol);cursor:pointer;min-height:40px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--p-line);background:var(--p-surf);padding:6px 2px 14px;--knock:var(--p-surf)}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--p-mut);font-weight:500}
+.tabs .on{color:var(--p-ol);font-weight:700}
+.tabs .pill{padding:2px 12px;border-radius:99px}
+.tabs .on .pill{background:var(--p-olsoft);--knock:var(--p-olsoft)}
+.ntiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ntiles span{background:var(--p-surf);border-radius:18px;height:86px;display:grid;place-content:center;justify-items:center;gap:6px;font-weight:600;font-size:14px}
+.off{flex:1;display:grid;place-content:center;text-align:center;padding:24px;gap:10px;color:var(--p-mut)}
+.off b{font-size:22px;color:var(--p-ink);line-height:1.2}
+.off .lk{color:var(--p-ol);font-weight:600;font-size:14px;margin-top:8px}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.sel .i.dot{fill:var(--knock)}
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:20px}
+.tiers div{border-radius:16px;padding:14px;background:var(--card);font-size:14px}
+.tiers b{display:block;font-size:16px;margin-bottom:4px}
+.tiers p{color:var(--mute);margin:0}
+.tiers .t1,.tiers .t2{background:light-dark(#f6e3d8,#3a2418)}
+.rhythm{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:20px;border-radius:18px;overflow:hidden}
+.rhythm div{padding:16px 14px;font-size:14px}
+.rhythm b{display:block;font-size:16px}
+.rhythm small{display:block;font-variant-numeric:tabular-nums;font-weight:700;margin-bottom:6px;opacity:.8}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-top:20px}
+.rules div{border-top:2px solid var(--ink);padding-top:12px}
+.rules p{font-size:15px;color:var(--mute);margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1060px){.stage{grid-template-columns:300px 300px}.why{grid-column:1/-1;grid-template-columns:1fr 1fr}.tiers,.rhythm{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.stage{grid-template-columns:300px}.why,.rules{grid-template-columns:1fr}.tiers,.rhythm{grid-template-columns:1fr 1fr}.ctl label{width:100%}}
+@media(max-width:600px){.tiers,.rhythm{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";color:var(--mute)}}
+@media(max-width:340px){.phone{width:280px}.stage{grid-template-columns:280px}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Today: what needs you now, ranked for each parent</h1>
+    <p class="lede" style="margin-top:12px">Approved 4 December 2026. A working prototype. Pick a life stage, a time of day and how busy the day is. Sam's and Alex's phones show the same moment, each ranked for its owner.</p>
+    <div class="ctl">
+      <div><label>Life stage</label><span class="seg" id="cStage"></span></div>
+      <div><label>Time</label><span class="seg" id="cTime"></span></div>
+      <div><label>The day is</label><span class="seg" id="cBusy"></span></div>
+    </div>
+    <div class="stage">
+      <div><div class="phone" id="pS"></div><div class="cap">Sam's phone</div></div>
+      <div><div class="phone" id="pA"></div><div class="cap">Alex's phone</div></div>
+      <div class="why" id="why"></div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Five tiers decide the order</h2>
+    <p class="lede">Every card has a tier. Within a tier, the one that matters soonest goes first. Six cards show, then "Show N more".</p>
+    <div class="tiers">
+      <div class="t1"><b>1 · Live now</b><p>A running timer, a handoff due now. Always first, on both phones.</p></div>
+      <div class="t2"><b>2 · Needs you</b><p>Overdue or due-soon tasks that are yours, a task handed back, tonight's shift in the evening.</p></div>
+      <div><b>3 · Coming up</b><p>The next event within a few hours, the baby summary with quick log, the week of pregnancy, your cycle.</p></div>
+      <div><b>4 · Good to know</b><p>What your partner did since you looked, tasks for anyone, later events, shared summaries.</p></div>
+      <div><b>5 · When you have a moment</b><p>Development windows, suggestions, gentle questions. Each can be dismissed with "Not now" or "Don't ask again".</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Today changes with the clock</h2>
+    <p class="lede">Same tab, different job across the day. No settings needed: it follows the time on the phone.</p>
+    <div class="rhythm">
+      <div style="background:#e8ecd6;color:#22241a"><small>06:00 to 11:00</small><b>Morning</b>A one-line plan for the day: "3 things today, 2 for you". The first event moves up as it gets close.</div>
+      <div style="background:#f4efe4;color:#22241a"><small>11:00 to 18:00</small><b>Day</b>Tasks due by a time rise as the time nears. The partner's activity appears so neither has to ask.</div>
+      <div style="background:#6f7d3c;color:#fff"><small>18:00 to 22:00</small><b>Evening</b>Tonight's shifts and tomorrow's first thing. Unfinished tasks offer "Move to tomorrow".</div>
+      <div style="background:#262a19;color:#efdcd2"><small>22:00 to 06:00</small><b>Night</b>With a baby: the on-duty parent sees the quick log, the off-duty phone stays quiet. Otherwise a calm dark screen.</div>
+      <div style="background:#c9673f;color:#fff"><small>Sunday 17:00 to 21:00</small><b>Sunday evening</b>The week ahead and, if both opted in, Fair Share's balance.</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Rules every card follows</h2>
+    <div class="rules">
+      <div><h3>What, then why now</h3><p>A short title and one line that says why it's here ("due by 18:00", "Alex logged 3 feeds"). Tap the card to open the module.</p></div>
+      <div><h3>One action at most</h3><p>One button you can use without leaving Today: Stop, Done, Log. Tasks tick right on the card, with Undo. Anything more opens the module.</p></div>
+      <div><h3>Personal, not just shared</h3><p>Your tasks rank above your partner's. Private Cycle cards appear only on their owner's phone; the partner sees a summary only if it's shared.</p></div>
+      <div><h3>Nothing shouts</h3><p>Terracotta is for live and overdue only. No red, no exclamation marks, no counts of how far behind you are.</p></div>
+      <div><h3>Quiet is a real state</h3><p>When nothing needs you, Today says so in one calm card and shows the next thing. It never fills the space with tips.</p></div>
+      <div><h3>Live from your partner</h3><p>When Alex logs a feed or ticks a task, Sam's Today updates within seconds, with a soft fade so nothing jumps under a thumb.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>States, and what this changes in the build</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Situation</th><th>What Today does</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Situation">First sync after joining</td><td data-l="What Today does">Shows the family's name and "Getting your family's things…" with real progress, then fades the cards in.</td></tr>
+        <tr><td data-l="Situation">Offline</td><td data-l="What Today does">Everything still works; a small line under the header says "Saved on this phone. It will sync when you're back online."</td></tr>
+        <tr><td data-l="Situation">Partner switches off a module</td><td data-l="What Today does">Its cards fade out with one quiet line: "Sam turned off Fair Share."</td></tr>
+        <tr><td data-l="Situation">More than one child, or twins</td><td data-l="What Today does">One baby card per child with their initial; quick log asks "Robin, Kit or both?" only when it can't tell.</td></tr>
+        <tr><td data-l="Situation">Largest text size</td><td data-l="What Today does">Cards stack their action under the text; quick-log tiles go to two per row.</td></tr>
+        <tr><td data-l="Situation">For engineering</td><td data-l="What Today does">Ranking needs each module's own data and the viewer (plan §5's open question on reactive priorities), the time-of-day bands, and the on-duty schedule. A decision record comes with the plan update.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:24px">Sample family: Alex and Sam with Robin, Friday 4 December 2026. Sam is the birthing parent in this sample. Pregnancy weeks, cycle estimates and development text are placeholders, not medical content.</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+today:{d:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>',f:'<path d="M6.5 19a5.5 5.5 0 0 1 11 0z"/>'},
+calendar:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>'},
+home:{d:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V15h4v5.5"/>'},
+settings:{d:'<path d="M4 7h8M16 7h4M4 17h3M11 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'},
+baby:{d:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><path class="i" d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/><circle class="dot i" cx="9.3" cy="12.3" r="1"/><circle class="dot i" cx="14.7" cy="12.3" r="1"/>'},
+plus:{d:'<path d="M12 5v14M5 12h14"/>'},
+feedLeft:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path class="dot" d="M12 4a8 8 0 0 0 0 16z"/>'},
+feedRight:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path class="dot" d="M12 4a8 8 0 0 1 0 16z"/>'},
+sleep:{d:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/><path d="M15 3.5h3l-3 3.5h3"/>'},
+diaper:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path d="M7 7.5V11M17 7.5V11"/>'},
+diaperWet:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path d="M12 10.5c1.1 1.3 1.8 2.3 1.8 3.2a1.8 1.8 0 0 1-3.6 0c0-.9.7-1.9 1.8-3.2z"/>'},
+diaperDirty:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><circle class="dot" cx="12" cy="12.8" r="1.9"/>'},
+bottle:{d:'<path d="M8.5 9.5h7V19a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M7.5 9.5h9"/><path d="M10.5 9.5v-3a1.5 1.5 0 0 1 3 0v3"/>'},
+chores:{d:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="m8 9 1.6 1.6L13 7.2M8 15.5h8"/>'},
+lists:{d:'<circle class="dot" cx="5.5" cy="7" r="1.4"/><circle class="dot" cx="5.5" cy="12" r="1.4"/><circle class="dot" cx="5.5" cy="17" r="1.4"/><path d="M9.5 7h10M9.5 12h10M9.5 17h7"/>'},
+handoff:{d:'<path d="M4 8.5h14.5M15 5l3.5 3.5L15 12M20 15.5H5.5M9 12l-3.5 3.5L9 19"/>'},
+onDuty:{d:'<path d="M17.5 15.5A7.5 7.5 0 1 1 8.5 5a6 6 0 0 0 9 10.5z"/><circle class="dot" cx="18.5" cy="6" r="2.3"/>'},
+development:{d:'<path d="M12 20.5V11"/><path d="M12 13c0-3.8-2.7-6.5-6.5-6.5 0 3.8 2.7 6.5 6.5 6.5zM12 11c0-3.3 2.3-5.5 6-5.5 0 3.3-2.3 5.5-6 5.5z"/><path d="M7.5 20.5h9"/>'},
+fairshare:{d:'<path d="M3 14.5h18"/><path d="M12 14.5 9 20h6z"/><circle cx="6.5" cy="11.5" r="2.5"/><circle cx="17.5" cy="11.5" r="2.5"/>'},
+cycle:{d:'<circle cx="12" cy="12" r="8" stroke-dasharray="0.01 3.59"/><circle class="dot" cx="12" cy="4" r="2.3"/>'},
+pregnancy:{d:'<path d="M12 3c3.9 0 7 5.2 7 10.2A7 7 0 0 1 5 13.2C5 8.2 8.1 3 12 3z"/><circle cx="12" cy="14" r="2.6"/>'},
+timer:{d:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10"/><path d="M9.5 3h5M12 3v3M18.5 7l1.3-1.3"/>'},
+medication:{d:'<g transform="rotate(-45 12 12)"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5"/><path d="M12 8.5v7"/></g>'},
+arrived:{d:'<path d="M11 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z"/><path d="M18.5 15.5v5M16 18h5"/>'},
+shared:{d:'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>'}
+};
+const ic=(n,o={})=>{const g=I[n];const s=o.size||24,w=o.w||1.5,sel=!!o.sel&&!!g.f;return `<svg class="ic${sel?' sel':''}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sel?`<g class="fl">${g.f}</g>`:''}${g.d}</svg>`};
+const P={A:{n:'Alex',c:'#3E8E7E'},S:{n:'Sam',c:'#9B6BC2'},R:{n:'Robin',c:'#C2A23A'}};
+const av=k=>`<span class="av" style="background:${P[k].c}">${k}</span>`;
+const STAGES=[['ttc','Trying to conceive'],['exp','Expecting'],['baby','New baby'],['kids','Family with kids']];
+const TIMES=[['morn','07:30'],['day','14:00'],['eve','21:30'],['night','03:04'],['sun','Sunday 19:30']];
+const BUSY=[['busy','Busy'],['quiet','Quiet']];
+let s={stage:'baby',time:'morn',busy:'busy',more:{S:0,A:0}};
+const clock={morn:'07:30',day:'14:00',eve:'21:30',night:'03:04',sun:'19:30'};
+const PIN={ttc:{S:'cycle',A:'lists'},exp:{S:'pregnancy',A:'pregnancy'},baby:{S:'baby',A:'baby'},kids:{S:'chores',A:'lists'}};
+const PINL={cycle:'Cycle',lists:'Lists',pregnancy:'Pregnancy',baby:'Baby',chores:'Chores'};
+const tasksHtml=rows=>`<div class="tl">${rows.map(([t,m,od])=>`<div><span class="bx"></span><span>${t}${m?` · <span class="${od?'od':'m'}">${m}</span>`:''}</span></div>`).join('')}</div>`;
+const ring=p=>{const r=15,c=2*Math.PI*r;return `<svg class="ring" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="${r}" fill="none" stroke="var(--p-olsoft)" stroke-width="5"/><circle cx="20" cy="20" r="${r}" fill="none" stroke="var(--p-ol)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 20 20)"/></svg>`};
+
+const build=me=>{const o=me==='S'?'A':'S',st=s.stage,t=s.time,busy=s.busy==='busy',C=[];
+ const add=(tier,score,k,lead,title,body,opt={})=>C.push(Object.assign({tier,score,k,lead,title,body},opt));
+ const sun=t==='sun';
+ // household and calendar, every stage
+ const mine={S:busy?[['Bins out','overdue since Thu',1]].concat(st==='exp'?[['Book a hospital tour','by Mon']]:[]):[],A:busy?[['Buy nappies','Sam asked · by 18:00'],['Bottle steriliser','20:00']].map(x=>st==='baby'?x:[x[0]==='Buy nappies'?'Pick up the dry cleaning':'Fix the shelf',x[0]==='Buy nappies'?'Sam asked · by 18:00':'any time']):[]}[me];
+ if(mine.length&&t!=='night')add(mine.some(x=>x[2])||t==='day'?2:3,mine.some(x=>x[2])?9:5,'tasks','chores','For you today',tasksHtml(mine)+`<span class="m" style="display:block;margin-top:4px">Tick to finish · Undo appears</span>`,{reason:mine.some(x=>x[2])?'overdue and yours':'due by a time today, yours'});
+ if(busy&&t!=='night'&&!sun)add(4,3,'anyone','chores','For anyone',tasksHtml([[st==='exp'?'Pack the hospital bag':'Water the plants','first to tick closes it']]),{reason:'family task, no one assigned'});
+ const next={ttc:{morn:["Yoga","08:15",'S'],day:["Dinner at Mia's","19:30",'F'],eve:["Dentist","tomorrow 09:00",'A']},exp:{morn:['Midwife appointment','11:00','SA'],day:['Antenatal class','18:00','SA'],eve:['Midwife appointment','Tue 11:00','SA']},baby:{morn:['Baby swimming','10:00','AR'],day:["Dinner at Mia's",'18:30','F'],eve:["Robin's check-up",'Mon 09:30','SR']},kids:{morn:['Daycare drop-off','08:30','SR'],day:['Daycare pickup','17:00','AR'],eve:['Swimming lesson','tomorrow 10:00','AR']}}[st][t];
+ if(next){const soon=t==='morn'||(t==='day'&&st!=='baby');const ks=next[2]==='F'?[]:next[2].split('');add(soon?3:4,soon?8:2,'next','calendar','Next up',`<span class="m">${next[0]} · ${next[1]} ${ks.length?ks.map(av).join(' '):'· whole family'}</span>`,{reason:soon?'starts within a few hours':'next thing, later'})}
+ if(sun)add(3,6,'week','calendar','Your week ahead',`<span class="m">6 events and 9 tasks · busiest Wednesday · you have 4 of the tasks</span>`,{act:['Plan the week'],reason:'Sunday evening'});
+ // stage cards
+ if(st==='baby'){
+  if(busy&&t!=='night'&&t!=='sun')add(1,10,'timer','feedLeft','Running now',`<span class="big">12:40</span><span class="m">Feed · left · started by ${P.A.n}</span>`,{live:1,act:['Stop','~Switch side'],reason:'timer running, shown to both'});
+  if(t!=='night')add(3,7,'robin','baby','Robin',`<span class="m">Last feed 2 h 10 min ago · next side right · 3 wet, 1 dirty today</span><div class="ql">${[['feedLeft','Left'],['feedRight','Right'],['sleep','Sleep'],['diaper','Diaper']].map(([i,l])=>`<span>${ic(i,{size:20})}${l}</span>`).join('')}</div>`,{reason:'baby summary with quick log'});
+  if(busy&&t==='day')add(3,6,'med','medication','Medicine',`<span class="m">Last dose 10:20 · your interval allows the next from 16:20</span>`,{reason:'a dose window opens soon'});
+  if(t==='eve')add(2,8,'shift','onDuty','Tonight',`<span class="m">${me==='S'?'You start: 22:00–02:00. Alex takes over at 02:00.':'Sam starts at 22:00. You take over at 02:00, and only your phone wakes after that.'}</span>`,{act:me==='S'?['Swap tonight']:['Swap tonight'],reason:'tonight\'s shift, evening'});
+  if(busy&&(t==='day'||t==='eve'))add(4,4,'since','shared',`Since ${t==='day'?'this morning':'14:00'}`,`<span class="m">${me==='S'?'Alex logged 3 feeds and a nap, and finished Laundry.':'Sam logged 2 feeds and added 3 things to Shopping.'}</span>`,{reason:'partner activity since you looked'});
+  if(t==='morn'||t==='day')add(5,3,'dev','development','Development',`<span class="m">Placeholder: a new window may start around next week.</span>`,{reason:'gentle, weekly'});
+  if(me==='S'&&t==='day')add(5,2,'auto','cycle','Just for you',`<span class="m">When you're ready, Ourfold can track your cycle again.</span>`,{act:['Not now','~Don\'t ask again'],reason:'private suggestion, only on Sam\'s phone'});
+ }
+ if(st==='ttc'){
+  if(me==='S'&&t!=='night')add(3,7,'cyc','cycle','Your cycle',`<span class="m">Day 12 · estimated fertile window around Thu to Sat. Estimates only.</span>`,{act:['Log today'],reason:'private to Sam'});
+  if(me==='A'&&t!=='night')add(4,4,'cycs','shared','Sam shared',`<span class="m">An estimated fertile window around now.</span>`,{reason:'only because Sam shares a summary'});
+ }
+ if(st==='exp'&&t!=='night'){
+  add(3,7,'week','pregnancy','31w 2d',`${ring(31/40)}<span class="m">61 days to go · third trimester<br>This week: placeholder text, reviewed before launch.</span>`,{reason:'pregnancy, shared with the family'});
+  if(t==='day'||t==='eve')add(3,5,'kick','timer','Kick counter',`<span class="m">Last count yesterday at 20:10</span>`,{act:['Start a count'],reason:'late pregnancy'});
+ }
+ if(st==='kids'){
+  if(t==='day'||t==='morn')add(4,3,'robin','baby','Robin, 2 years',`<span class="m">${t==='day'?'Nap 12:30–14:05 · daycare until 17:00':'Slept 19:40–06:50'}</span>`,{reason:'child summary'});
+  if(sun)add(4,5,'fair','fairshare','This week, together',`<span class="m">Nights: Sam 4 · Alex 3 · chores 9 · 8. Nicely balanced.</span>`,{reason:'Fair Share, both opted in'});
+ }
+ C.sort((a,b)=>a.tier-b.tier||b.score-a.score);
+ return C;
+};
+
+const tabs=me=>{const pin=PIN[s.stage][me];return `<div class="tabs">${[['home','Home'],['calendar','Calendar'],['today','Today'],[pin,PINL[pin]],['settings','Settings']].map(([k,l])=>`<div class="${k==='today'?'on':''}"><span class="pill">${ic(k,{size:22,sel:k==='today'})}</span>${l}</div>`).join('')}</div>`};
+const card=c=>`<div class="c${c.live?' live':''}"><span class="lead">${ic(c.lead,{size:18})}</span><div><b>${c.title}</b>${c.body}${c.act?`<div class="acts">${c.act.map((a,i)=>`<span class="${a[0]==='~'?'q':i===0&&!c.live?'p':''}">${a.replace('~','')}</span>`).join('')}</div>`:''}</div></div>`;
+const greet=()=>({morn:'Good morning',day:'Good afternoon',eve:'Good evening',night:'',sun:'Good evening'}[s.time]);
+
+const phone=me=>{const el=document.getElementById(me==='S'?'pS':'pA');const t=s.time,st=s.stage,name=P[me].n;
+ const sb=`<div class="sb"><span>${clock[t]}</span><span style="color:var(--p-mut)">${t==='sun'?'Sunday':'Friday'}</span></div>`;
+ if(t==='night'){
+  if(st==='baby'){
+   if(me==='S'){el.className='phone t-n';el.innerHTML=sb+`<div class="off">${ic('onDuty',{size:44,w:2})}<b>You're off duty until 06:00</b><span>Alex is on. Your phone stays quiet unless Alex asks for you.</span><span class="lk">Open Today anyway</span></div>${tabs(me)}`;return}
+   el.className='phone t-n';el.innerHTML=sb+`<div class="hd"><div><b>You're on duty</b><small>until 06:00 · Sam is asleep</small></div><span class="fab">${ic('plus',{size:20,w:2})}</span></div>
+   <div class="scr">${s.busy==='busy'?`<div class="c live"><span class="lead">${ic('feedLeft',{size:20,w:2.25})}</span><div><b>Feed · left</b><span class="big">8:12</span><span class="m">started by you at 02:56</span><div class="acts"><span>Stop</span><span class="q">Switch side</span></div></div></div>`:`<div class="c"><span class="lead">${ic('baby',{size:18,w:2})}</span><div><b>Robin is asleep</b><span class="m">Last feed 01:40 · next side right</span></div></div>`}
+   <div class="ntiles">${[['feedLeft','Feed left'],['feedRight','Feed right'],['sleep','Sleep'],['diaperWet','Wet'],['diaperDirty','Dirty'],['bottle','Bottle']].map(([i,l])=>`<span>${ic(i,{size:34,w:2.25})}${l}</span>`).join('')}</div></div>${tabs(me)}`;return}
+  el.className='phone t-d';el.innerHTML=sb+`<div class="off">${ic('sleep',{size:40,w:1.75})}<b>Nothing needs you tonight</b><span>First thing tomorrow: ${st==='kids'?'daycare drop-off at 08:30':st==='exp'?'midwife appointment at 11:00':'yoga at 08:15'}.</span></div>${tabs(me)}`;return}
+ el.className='phone t-l';
+ const C=build(me);const urgent=C.some(c=>c.tier<=2);
+ const shown=s.more[me]?C:C.slice(0,6);const hidden=C.length-shown.length;
+ const duty=st==='baby'&&t==='eve'?`<div class="duty">${ic('onDuty',{size:16,w:2})}<span>${me==='S'?'You':'Sam'} ${me==='S'?'are':'is'} on duty from 22:00</span></div>`:'';
+ const sum=t==='morn'&&s.busy==='busy'?`<small style="display:block">${C.length} things today · ${C.filter(c=>c.k==='tasks').length?'some are yours':'none are yours'}</small>`:'';
+ const calm=!urgent&&s.busy==='quiet'?`<div class="c calm"><div><b>Nothing needs you right now</b><span class="m">${me==='S'?'Alex has nothing overdue either.':'Sam has nothing overdue either.'} Enjoy the quiet.</span></div></div>`:'';
+ el.innerHTML=sb+`<div class="hd"><div><b>${greet()}, ${name}</b><small>${t==='sun'?'Sunday 6 December':'Friday 4 December'}</small>${sum}</div><span class="fab">${ic('plus',{size:20,w:2})}</span></div>${duty}<div class="scr">${calm}${shown.map(card).join('')}${hidden>0?`<button class="more" data-me="${me}">Show ${hidden} more</button>`:s.more[me]&&C.length>6?`<button class="more" data-me="${me}">Show fewer</button>`:''}</div>${tabs(me)}`;
+};
+const why=()=>{const box=document.getElementById('why');
+ if(s.time==='night'){box.innerHTML=`<div><h3>Why these screens</h3><p>${s.stage==='baby'?'Alex is on duty from 02:00 to 06:00, so only Alex\'s phone shows the night quick log and gets alerts. Sam\'s phone shows one line and stays silent.':'Without a baby there is nothing to log at night, so both phones show a calm dark screen and the first thing tomorrow.'}</p></div>`;return}
+ const L=me=>{const C=build(me);return `<div><h3>${P[me].n}'s order</h3><ol>${C.map((c,i)=>`<li class="${i>=6&&!s.more[me]?'hid':''}">${c.title}<span class="tg${c.tier}">tier ${c.tier}</span><br><small style="color:#aba892">${c.reason}</small></li>`).join('')}</ol>${C.length>6?`<small style="color:#aba892">Greyed: behind "Show more".</small>`:''}</div>`};
+ box.innerHTML=L('S')+L('A');};
+const segs=(id,opts,key)=>{const el=document.getElementById(id);el.innerHTML=opts.map(([k,l])=>`<button data-v="${k}" aria-pressed="${s[key]===k}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;s[key]=b.dataset.v;s.more={S:0,A:0};draw()}};
+const draw=()=>{segs('cStage',STAGES,'stage');segs('cTime',TIMES,'time');segs('cBusy',BUSY,'busy');phone('S');phone('A');why()};
+['pS','pA'].forEach(id=>document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('.more');if(!b)return;s.more[b.dataset.me]=!s.more[b.dataset.me];phone(b.dataset.me);why()}));
+draw();
+}
+</script>
+</body>
+</html>

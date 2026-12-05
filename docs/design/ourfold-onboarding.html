@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold onboarding, joining and the free trial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product work: calm, exact, warm; money stated as plainly as "free"
+   IDEA two phones that meet: Sam starts the family and the trial, Alex joins with Sam's code and pays nothing
+   PICTURE Sam on the left, Alex on the right, then the trial's life after setup
+   COLOUR approved palette; night look in the Baby step's warm dark
+   TYPE Figtree 700 titles, 400/600 text
+   LAYOUT olive band: title, controls, two phones + what just happened; then paths, payment promises, the open decision, states, build notes */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16180f);--ink:light-dark(#22241a,#efecdf);--mute:light-dark(#67665a,#aba892);--line:light-dark(#e3dccb,#3a3f2e);--card:light-dark(#efeadd,#202419);--ol:light-dark(#5f6d2f,#b3c27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:#262a19;color:#efecdf}
+.hero .lede{color:#c9c6b0}
+.ctl{display:grid;gap:10px;margin:22px 0 24px}
+.ctl>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ctl label{font-size:14px;color:#c9c6b0;width:92px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#363b26;border-radius:22px;padding:4px;gap:2px}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:#efecdf;min-height:40px;padding:0 14px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#efecdf;color:#262a19;font-weight:700}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid #5a6040;color:#efecdf;border-radius:99px;min-height:40px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid #e8916b;outline-offset:2px}
+.stage{display:grid;grid-template-columns:300px 300px minmax(0,1fr);gap:28px;justify-content:center;align-items:start}
+.cap{font-size:14px;color:#c9c6b0;text-align:center;margin-top:10px;max-width:300px}
+.cap b{color:#fff;display:block}
+.feed{font-size:14px;color:#ddd9c6;display:grid;gap:22px;align-content:start}
+.feed h3{color:#fff;font-size:16px}
+.feed ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.feed li{border-left:2px solid #5a6040;padding-left:10px}
+.feed li b{color:#fff}
+.feed .q{color:#9c9984}
+.feed ul{margin:6px 0 0;padding-left:18px;display:grid;gap:6px}
+/* phone */
+.phone{width:300px;height:640px;border-radius:44px;border:9px solid #0c0d08;overflow:hidden;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-ink);box-shadow:0 0 0 1px #3d4224;position:relative;--knock:var(--p-surf)}
+.phone.and{border-radius:30px}
+.t-l{--p-bg:#f7f3ea;--p-surf:#fff;--p-mut:#67665a;--p-ink:#22241a;--p-line:#e3dccb;--p-ol:#5f6d2f;--p-olsoft:#e8ecd6;--p-oltext:#fff;--p-tc:#b5562f;--p-tcsoft:#f6e3d8;--p-tctext:#8f3f1f;--p-danger:#B3261E}
+.t-d{--p-bg:#16180f;--p-surf:#202419;--p-mut:#aba892;--p-ink:#efecdf;--p-line:#3a3f2e;--p-ol:#b3c27a;--p-olsoft:#2f3522;--p-oltext:#1a1e0e;--p-tc:#e8916b;--p-tcsoft:#3a2418;--p-tctext:#f0a580;--p-danger:#F2B8B5}
+.t-k{--p-bg:#1d2114;--p-surf:rgba(255,255,255,.14);--p-mut:#c9c6b0;--p-ink:#f4efe4;--p-line:rgba(255,255,255,.2)}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 4px;font-size:13px;font-weight:600;position:relative;min-height:34px;flex:none;font-variant-numeric:tabular-nums}
+.sb .isl{position:absolute;left:50%;top:9px;width:84px;height:23px;margin-left:-42px;border-radius:99px;background:#000}
+.and .sb{padding:10px 18px 4px}
+.and .sb .isl{width:11px;height:11px;margin-left:-5px;top:11px}
+.sb .ind{display:flex;gap:4px;align-items:center}
+.sb .ind i{display:block;width:16px;height:9px;border:1.5px solid currentColor;border-radius:3px;position:relative}
+.sb .ind i::after{content:"";position:absolute;inset:1px 4px 1px 1px;background:currentColor;border-radius:1px}
+.homeb{height:18px;display:grid;place-items:center;flex:none}
+.homeb::after{content:"";width:110px;height:4px;border-radius:9px;background:var(--p-ink);opacity:.45}
+.and .homeb::after{width:80px;height:3px}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.phone button{font-family:inherit;line-height:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.phone button:focus-visible{outline:3px solid var(--p-ol);outline-offset:1px}
+.av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-size:10.5px;font-weight:700;flex:none}
+.back{border:0;background:none;color:var(--p-ol)!important;font-weight:600;font-size:14px;min-height:40px;display:flex;align-items:center;gap:2px;padding:0 8px}
+.hd{padding:2px 14px 8px;flex:none}
+.hd b{font-size:24px;line-height:1.1;letter-spacing:-.01em;display:block}
+.hd small{display:block;color:var(--p-mut);font-size:12.5px}
+.scr{flex:1;overflow-y:auto;padding:0 12px 14px;display:grid;grid-auto-rows:max-content;gap:8px;align-content:start;scrollbar-width:thin}
+.grp{font-size:11px;font-weight:700;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;margin:6px 4px -2px}
+.box{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;overflow:hidden}
+.it{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;min-height:52px;width:100%;border:0;background:none;text-align:left;font-size:14.5px}
+.it+.it,.box>*+*{border-top:1px solid var(--p-line)}
+.it .lead{width:30px;height:30px;border-radius:9px;background:var(--p-olsoft);color:var(--p-ol);display:grid;place-items:center}
+.it small{display:block;color:var(--p-mut);font-size:12px;line-height:1.3}
+.it .chev{color:var(--p-mut)}
+.it.nol{grid-template-columns:minmax(0,1fr) auto}
+.it.danger{color:var(--p-danger);font-weight:600;grid-template-columns:1fr}
+.it.link{color:var(--p-ol);font-weight:600;grid-template-columns:1fr}
+.me{display:grid;grid-template-columns:52px minmax(0,1fr) 16px;gap:12px;align-items:center;padding:12px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:18px;width:100%;text-align:left}
+.me .big{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:21px}
+.me b{font-size:17px;display:block}
+.me small{color:var(--p-mut);font-size:12px}
+.sw{width:46px;height:28px;border-radius:99px;background:var(--p-line);border:0;position:relative;padding:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw[aria-checked=true]{background:var(--p-ol)}
+.sw[aria-checked=true]::after{left:21px}
+.sw:disabled{opacity:.5}
+.mini{display:flex;gap:4px;background:var(--p-olsoft);border-radius:12px;padding:3px;margin:0}
+.mini button{flex:1;border:0;background:none;border-radius:9px;min-height:36px;font-size:12.5px;font-weight:600;color:var(--p-mut)}
+.mini button[aria-pressed=true]{background:var(--p-surf);color:var(--p-ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.field{padding:9px 12px;display:grid;gap:6px;font-size:12px;color:var(--p-mut);font-weight:600}
+.field input{font:inherit;font-size:15px;font-weight:500;border:1px solid var(--p-line);border-radius:10px;padding:0 10px;min-height:42px;background:var(--p-bg);color:var(--p-ink)}
+.field input:focus{outline:2px solid var(--p-ol)}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;font-size:14px;gap:10px}
+.kv span{color:var(--p-mut)}
+.kv b{font-weight:600;text-align:right}
+.note{font-size:12px;color:var(--p-mut);line-height:1.45;margin:0 4px}
+.sws{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px 12px}
+.sws button{aspect-ratio:1;border-radius:50%;border:0;position:relative;display:grid;place-items:center;color:#fff}
+.sws button[aria-pressed=true]{box-shadow:0 0 0 3px var(--p-surf),0 0 0 5px var(--p-ink)}
+.sws button:disabled{opacity:.35;cursor:not-allowed}
+.sws small{position:absolute;bottom:-15px;font-size:9.5px;color:var(--p-mut);font-weight:600}
+.code{display:grid;justify-items:center;gap:6px;padding:16px 12px;text-align:center}
+.code b{font-size:34px;letter-spacing:.18em;font-variant-numeric:tabular-nums;font-family:ui-monospace,Menlo,monospace}
+.code small{color:var(--p-mut);font-size:12px}
+.btn{border:0;border-radius:14px;min-height:48px;padding:0 16px;font-weight:700;font-size:15px;background:var(--p-ol);color:var(--p-oltext)!important;width:100%}
+.btn.q{background:none;box-shadow:inset 0 0 0 1.5px var(--p-ol);color:var(--p-ol)!important}
+.btn.danger{background:var(--p-danger);color:#fff!important}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.list{margin:0;padding:10px 12px 10px 30px;font-size:13px;line-height:1.45;display:grid;gap:5px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;font-size:13.5px;line-height:1.4;border:0;background:none;text-align:left;width:100%}
+.cb{width:22px;height:22px;border-radius:6px;border:1.8px solid var(--p-mut);flex:none;display:grid;place-items:center}
+.cb.on{background:var(--p-ol);border-color:var(--p-ol);color:var(--p-oltext)}
+.done{flex:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:10px;font-size:14px;color:var(--p-mut)}
+.done b{font-size:21px;color:var(--p-ink)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--p-line);background:var(--p-surf);padding:6px 2px 0;--knock:var(--p-surf);flex:none}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--p-mut);font-weight:500;min-height:44px}
+.tabs .on{color:var(--p-ol);font-weight:700}
+.tabs .pill{padding:2px 12px;border-radius:99px}
+.tabs .on .pill{background:var(--p-olsoft);--knock:var(--p-olsoft)}
+.and .tabs{padding-top:10px}
+.and .tabs .pill{padding:4px 18px}
+/* preview bits */
+.pv{flex:1;overflow:hidden;padding:0 12px 12px;display:grid;grid-auto-rows:max-content;gap:8px;align-content:start}
+.ev{display:grid;grid-template-columns:4px 40px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--p-surf);border:1px solid var(--p-line);border-radius:12px;padding:8px 10px 8px 0;font-size:13px;overflow:hidden}
+.ev i{align-self:stretch;border-radius:0 3px 3px 0}
+.ev .t{font-variant-numeric:tabular-nums;color:var(--p-mut);font-size:12px;padding-left:4px}
+.lock{flex:1;display:flex;flex-direction:column;align-items:center;padding:12px 10px 0;color:var(--p-ink)}
+.lock .date{font-size:14px;font-weight:600;margin-top:6px;opacity:.9}
+.lock .clock{font-size:72px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.and .lock{align-items:flex-start;padding-left:18px}
+.and .lock .clock{font-size:62px;font-weight:500;margin-top:10px}
+.ntf{width:100%;background:rgba(255,255,255,.88);color:#22241a;border-radius:18px;padding:10px 12px;display:grid;grid-template-columns:28px 1fr;gap:2px 10px;font-size:12.5px;line-height:1.35;margin-top:8px}
+.ntf .mk{grid-row:span 2;width:28px;height:28px}
+.ntf b{font-size:13px;display:flex;justify-content:space-between}
+.ntf b span{font-weight:500;color:#67665a;font-size:11.5px}
+.and .ntf{border-radius:14px;background:#2c3020;color:#f4efe4}
+.and .ntf b span{color:#c9c6b0}
+.locked{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;color:var(--p-mut);font-size:13.5px}
+.locked b{color:var(--p-ink);font-size:19px}
+.fid{width:64px;height:64px;border-radius:18px;border:2px solid var(--p-ol);display:grid;place-items:center;color:var(--p-ol)}
+.day24{position:relative;height:40px;border-radius:10px;background:var(--p-olsoft);overflow:hidden;margin-top:6px}
+.day24 i{position:absolute;top:0;bottom:0;background:#1b1611}
+.ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--p-mut);margin-top:4px;font-variant-numeric:tabular-nums}
+.card{background:var(--p-surf);border:1px solid var(--p-line);border-radius:16px;padding:12px;font-size:13px;line-height:1.45}
+.card b{display:block;font-size:15px}
+.bal{display:flex;height:30px;border-radius:9px;overflow:hidden;gap:2px;margin:8px 0 2px}
+.bal div{display:flex;align-items:center;padding:0 9px;color:#fff;font-weight:700;font-size:12.5px;transition:flex .3s}
+.quiet{background:var(--p-olsoft);border-radius:14px;padding:11px 12px;font-size:13px;line-height:1.4}
+.quiet b{display:block;font-size:14px}
+.fam{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pending{border:1.5px dashed var(--p-mut);color:var(--p-mut);background:none!important}
+.joinf{display:grid;gap:10px;padding:0 4px}
+.joinf .codein{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.joinf .codein span{height:46px;border:1px solid var(--p-line);border-radius:10px;background:var(--p-surf);display:grid;place-items:center;font-size:21px;font-weight:700;font-family:ui-monospace,Menlo,monospace}
+/* sections */
+.tree{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.tree div{background:var(--card);border-radius:16px;padding:14px 16px;font-size:14.5px}
+.tree b{display:block;font-size:16px;margin-bottom:6px}
+.tree ul{margin:0;padding-left:18px;color:var(--mute);display:grid;gap:3px}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-top:20px}
+.rules div{border-top:2px solid var(--ink);padding-top:12px}
+.rules p{font-size:15px;color:var(--mute);margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td b{font-weight:600}
+.flag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:0 8px;background:light-dark(#f6e3d8,#3a2418);color:light-dark(#8f3f1f,#f0a580);white-space:nowrap}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1060px){.stage{grid-template-columns:300px 300px}.feed{grid-column:1/-1;grid-template-columns:1fr 1fr}.tree{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.stage{grid-template-columns:300px}.feed,.rules,.tree{grid-template-columns:1fr}.ctl label{width:100%}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";color:var(--mute)}}
+@media(max-width:340px){.phone{width:280px}.stage{grid-template-columns:280px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.t-n{--p-bg:#0e0c08;--p-surf:#1b1611;--p-mut:#8c7a6b;--p-ink:#e9a27f;--p-line:#2a211a;--p-ol:#e9a27f;--p-olsoft:#2b1c14;--p-oltext:#0e0c08;--p-tc:#e9a27f;--p-danger:#F2B8B5}
+.wel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px 22px;gap:10px}
+.wel .t{font-size:30px;letter-spacing:-.02em}
+.wel .tag{color:var(--p-mut);font-size:14.5px;line-height:1.45}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px}
+.foot2{padding:6px 12px 10px;display:grid;gap:8px;flex:none}
+.legal{font-size:11.5px;color:var(--p-mut);line-height:1.45;text-align:center;margin:0 4px}
+.bkrow{display:flex;justify-content:space-between;align-items:center;flex:none;padding-right:16px;min-height:40px}
+.bkrow .stp{font-size:12px;color:var(--p-mut);font-weight:600}
+.prog{height:3px;background:var(--p-line);margin:0 16px 10px;border-radius:3px;overflow:hidden;flex:none}
+.prog i{display:block;height:100%;background:var(--p-ol);transition:width .3s}
+.sbtn{border:0;border-radius:14px;min-height:48px;font-weight:700;font-size:15px;width:100%}
+.sbtn.apple{background:#000;color:#fff!important}
+.t-d .sbtn.apple{background:#fff;color:#000!important}
+.sbtn.goog{background:var(--p-surf);border:1px solid var(--p-line)}
+.or{text-align:center;font-size:12px;color:var(--p-mut);margin:2px 0}
+.chip{justify-self:start;border:1px solid var(--p-line);background:var(--p-olsoft);border-radius:99px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:10px;align-items:center;padding:10px 12px;border:1.5px solid var(--p-line);background:var(--p-surf);border-radius:14px;text-align:left;width:100%;font-size:14.5px;font-weight:600;min-height:52px}
+.opt small{display:block;color:var(--p-mut);font-size:12px;font-weight:400;line-height:1.3}
+.opt[aria-checked=true]{border-color:var(--p-ol);background:var(--p-olsoft)}
+.rad{width:20px;height:20px;border-radius:50%;border:1.8px solid var(--p-mut);background:var(--p-surf)}
+.opt[aria-checked=true] .rad{border:6px solid var(--p-ol)}
+.opt .pr{font-weight:700;text-align:right}
+.opt.p{grid-template-columns:22px minmax(0,1fr) auto}
+.ph{font-size:23px;font-weight:700;line-height:1.2;letter-spacing:-.01em;margin:2px 4px 0}
+.tl{padding:6px 12px}
+.tl div{display:grid;grid-template-columns:12px 64px minmax(0,1fr);gap:8px;padding:6px 0;font-size:13px;line-height:1.35;align-items:start}
+.tl i{width:10px;height:10px;border-radius:50%;background:var(--p-ol);margin-top:4px}
+.tl span{color:var(--p-mut);font-variant-numeric:tabular-nums}
+.links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
+.links button{border:0;background:none;color:var(--p-ol);font-size:12px;font-weight:600;min-height:32px;padding:0}
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
+.store{background:var(--p-surf);flex:1;margin:0 8px 26px;border-radius:22px;padding:14px 14px 14px;display:grid;gap:6px;font-size:13px;box-shadow:0 -4px 24px rgba(0,0,0,.25)}
+.store.android{margin:0;border-radius:22px 22px 0 0;padding-bottom:30px}
+.store .stl{font-size:11px;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.store>b{font-size:17px}
+.store .kv{padding:6px 0;border-top:1px solid var(--p-line)}
+.msg{position:absolute;top:42px;left:8px;right:8px;background:rgba(255,255,255,.96);color:#22241a!important;border-radius:18px;padding:10px 12px;font-size:12.5px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:4;display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px;text-align:left;border:0}
+.msg .mi{grid-row:span 2;width:30px;height:30px;border-radius:8px;background:#5f9e57;color:#fff;display:grid;place-items:center}
+.msg b{display:flex;justify-content:space-between;font-size:13px}
+.msg b span{font-weight:500;color:#67665a;font-size:11.5px}
+.and .msg{border-radius:14px;background:#2c3020;color:#f4efe4!important}
+.and .msg b span{color:#c9c6b0}
+.codein input{font-family:ui-monospace,Menlo,monospace!important;font-size:24px!important;letter-spacing:.3em;text-transform:uppercase;text-align:center;font-weight:700!important;min-height:52px!important}
+.err{color:var(--p-danger);font-size:12.5px;line-height:1.4;margin:0 4px;font-weight:600}
+.err:empty{display:none}
+.big-ok{width:64px;height:64px;border-radius:50%;background:var(--p-olsoft);color:var(--p-ol);display:grid;place-items:center;justify-self:center;margin-top:10px}
+.center{text-align:center;justify-items:center}
+.qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.qa button{min-height:60px;border-radius:12px;border:1px solid var(--p-line);background:var(--p-surf);font-size:12px;font-weight:600;display:grid;place-items:center;align-content:center;gap:3px;padding:4px}
+.qa button.off{opacity:.42}
+.qa small{font-size:10px;font-weight:500;color:var(--p-mut);line-height:1}
+.card .acts{display:flex;gap:6px;margin-top:10px}
+.card .acts .btn{min-height:40px;font-size:13.5px;padding:0 10px}
+.x{float:right;border:0;background:none;color:var(--p-mut);font-size:12px;font-weight:600;min-height:28px;padding:0 0 0 8px}
+.nt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nt button{min-height:104px;border-radius:22px;background:var(--p-surf);border:1px solid var(--p-line);font-size:17px;font-weight:700;display:grid;place-items:center;align-content:center;gap:6px}
+.plink{border:0;background:none;color:var(--p-mut);font-size:12.5px;min-height:36px;display:flex;justify-content:center;gap:6px;align-items:center;width:100%}
+.plink b{color:var(--p-ol);font-weight:600}
+/* sections */
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:22px 36px;margin-top:22px}
+.paths ol{margin:8px 0 0;padding-left:22px;display:grid;gap:8px;color:var(--mute);font-size:15px}
+.paths li b{color:var(--ink);font-weight:600}
+.decide{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.decide div{background:var(--card);border-radius:16px;padding:16px 18px;font-size:15px}
+.decide div.rec{box-shadow:inset 0 0 0 2px var(--ol)}
+.decide p{color:var(--mute);margin:6px 0 0;font-size:14.5px}
+@media(max-width:1060px){.paths,.decide{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Onboarding, joining and the free trial</h1>
+    <p class="lede" style="margin-top:12px">A working prototype. Sam starts a family on the left and Alex joins on the right, on their own phone. Ourfold is paid: one plan covers the whole family, with 14 days free first. Prices are examples.</p>
+    <div class="ctl">
+      <div><label>Phones</label><span class="seg" id="cOs"></span></div>
+      <div><label>Trial</label><span class="seg" id="cTr"></span></div>
+      <div><label>After the trial</label><span class="seg" id="cAf"></span></div>
+      <div><label></label><button class="reset" id="reset">Start again</button></div>
+    </div>
+    <div class="stage">
+      <div><div class="phone t-l" id="pS"></div><div class="cap" id="capS"></div></div>
+      <div><div class="phone t-l" id="pA"></div><div class="cap" id="capA"></div></div>
+      <div class="feed">
+        <div><h3>What just happened</h3><ol id="feed"></ol></div>
+        <div><h3>Try this</h3><ul>
+          <li>Set Sam up. At "Where is your family right now?", try Expecting and Baby is here.</li>
+          <li>Start the free trial and see the phone's own purchase sheet.</li>
+          <li>Share the invite: Alex gets the link. Join on Alex's phone.</li>
+          <li>On Alex's phone, type a wrong code, or the letter O.</li>
+          <li>Set Phones to "Sam iPhone, Alex Android".</li>
+          <li>Set Trial to Day 12, then "Didn't subscribe", then "3 a.m.", and switch "After the trial".</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Two ways in</h2>
+    <p class="lede">Short, and in the order the server needs: an account first, then permission for health data, then the family. Nothing asks for notifications up front; that comes the first time a reminder or handover needs it.</p>
+    <div class="paths">
+      <div><h3>Starting a family (Sam)</h3><ol>
+        <li><b>Welcome.</b> What Ourfold is, in one line. Under Start: "14 days free, then one plan for the whole family."</li>
+        <li><b>Sign in.</b> Apple (iPhone only), Google, or a code by email. Never a password.</li>
+        <li><b>About you.</b> Name and colour.</li>
+        <li><b>Your data, in plain words.</b> "No ads, no tracking, no analytics", the health-data permission and "Not medical advice".</li>
+        <li><b>Where is your family right now?</b> Trying, Expecting, Baby is here, or Family with kids. Asks only what that stage needs: a due date, or a baby's name and birth date (twins and "born early" one tap away).</li>
+        <li><b>Your family.</b> Name and home time zone (from the phone).</li>
+        <li><b>The free trial.</b> 14 days free, then the price, in the same size. Starts with the phone's own purchase sheet.</li>
+        <li><b>Invite your partner.</b> Code and share link, or later.</li>
+      </ol></div>
+      <div><h3>Joining a family (Alex)</h3><ol>
+        <li><b>Tap Sam's link</b>, or open Ourfold and choose "I have an invite code".</li>
+        <li><b>Sign in.</b> Any phone, any method. With a link, the code is already filled in.</li>
+        <li><b>Enter the code</b> (skipped with a link). Six letters and numbers; never O, 0, I or 1.</li>
+        <li><b>"Join Sam's family?"</b> Shows who's in it and what is shared, before anything happens.</li>
+        <li><b>About you</b>, with Sam's colour taken, and <b>Your data</b>.</li>
+        <li><b>You're covered.</b> Sam's plan includes Alex on iPhone or Android. Alex is never asked to pay.</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>How paying works</h2>
+    <div class="rules">
+      <div><h3>One plan per family</h3><p>Whoever starts the family starts the trial. Everyone in the family is covered, on iPhone and Android, whichever store it was bought in.</p></div>
+      <div><h3>The price is as clear as "free"</h3><p>"14 days free, then €39.99 a year" is one headline. App Review rejects paywalls that make the trial louder than the price, and it's the honest way anyway.</p></div>
+      <div><h3>A reminder before you pay</h3><p>Two days before the trial ends, at 10:00, the person paying gets one calm card and one notification. Their partner isn't bothered.</p></div>
+      <div><h3>Never at 3 a.m.</h3><p>Nothing about plans or payment appears in the night look. If a plan ends overnight, logging works until morning; the card waits until 08:00.</p></div>
+      <div><h3>Your data is never held hostage</h3><p>Without a plan, everything stays readable and you can download it all. Nothing is deleted.</p></div>
+      <div><h3>Cancel where you pay</h3><p>"Manage in the App Store" or "in Google Play" opens the store's own page. No retention screens, no countdowns, no fake discounts.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>One decision for you: what still works without a plan</h2>
+    <p class="lede">The plan's research lists "paywalling basic logging" as something competitors get wrong. Use the "After the trial" control to see both.</p>
+    <div class="decide">
+      <div class="rec"><h3>Read and download (recommended)</h3><p>Everything stays readable and downloadable. Adding new things pauses until one of you picks a plan. It's the simplest to explain, and it's a paid app. Logging is never cut off in the middle of a night.</p></div>
+      <div><h3>Baby logs stay free</h3><p>Feeds, sleep and nappies can always be logged, which keeps the 3 a.m. promise for good. Calendar, chores, lists and the rest pause. Fewer people may subscribe.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>States and edge cases</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Case</th><th>What you see</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Case"><b>Wrong or expired code</b></td><td data-l="What you see">"That code didn't work. Check it with your partner, or ask them for a new one." The same words for wrong and expired, so codes can't be guessed. Sam's Settings › Family has "New code".</td></tr>
+        <tr><td data-l="Case"><b>Typing O, 0, I or 1</b></td><td data-l="What you see">Said straight away: "Codes never use O, 0, I or 1." Lower case is fine.</td></tr>
+        <tr><td data-l="Case"><b>The partner taps "Start a family" by mistake</b></td><td data-l="What you see">Before a second family is made: "Joining someone? Use the code they shared instead." Start a family stays one tap away.</td></tr>
+        <tr><td data-l="Case"><b>No connection</b></td><td data-l="What you see">Creating, joining and starting the trial need one. The button says "Needs a connection" and nothing typed is lost.</td></tr>
+        <tr><td data-l="Case"><b>Closing the purchase sheet</b></td><td data-l="What you see">Back on the trial screen; nothing bought. The family exists but can't be used until the trial starts. Sam can come back to it any time.</td></tr>
+        <tr><td data-l="Case"><b>The payer leaves or deletes their account</b></td><td data-l="What you see">The family stays covered until the paid period ends. Then the other adult sees "Sam's plan has ended" and can start their own. Delete my account adds one line: "Your plan is billed by the App Store. Deleting your account doesn't cancel it", with a button to the store.</td></tr>
+        <tr><td data-l="Case"><b>A payment fails</b></td><td data-l="What you see">The store keeps trying for a while. Ourfold keeps working, and only the payer sees a quiet line: "The App Store couldn't take this month's payment".</td></tr>
+        <tr><td data-l="Case"><b>Both try to pay</b></td><td data-l="What you see">Can't happen in the app: while the family has a plan, nobody is offered one. "Restore purchases" is on the plan screen for a new phone.</td></tr>
+        <tr><td data-l="Case"><b>Already used a free trial</b></td><td data-l="What you see">The stores give one trial per store account. The trial screen then says "Then €39.99 a year, starting today" instead of "14 days free".</td></tr>
+        <tr><td data-l="Case"><b>Largest text and screen readers</b></td><td data-l="What you see">Buttons stay at the bottom and the text above scrolls. Price and trial are read together: "14 days free, then 39.99 euros a year".</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>What the build would need</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Change</th><th>Where</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Change"><b>A paid app at all</b></td><td data-l="Where">Plan §1.3 lists "subscriptions/paywall" as a non-goal for v1</td><td data-l="Status"><span class="flag">plan change</span></td></tr>
+        <tr><td data-l="Change"><b>Store purchases and the trial</b></td><td data-l="Where">react-native-purchases (RevenueCat) is in stack §5.5, "later, separate approval"</td><td data-l="Status"><span class="flag">needs approval</span></td></tr>
+        <tr><td data-l="Change"><b>One plan for the family, across iPhone and Android</b></td><td data-l="Where">Not built into the stores or RevenueCat (Apple's Family Sharing is for iCloud families on Apple devices only). Needs a family_plans table, readable by members, kept up to date by an Edge Function that receives RevenueCat's events.</td><td data-l="Status">Migration and function</td></tr>
+        <tr><td data-l="Change"><b>Store setup</b></td><td data-l="Where">Owner: paid-apps agreement, tax and bank details; yearly and monthly subscriptions in App Store Connect and Play Console, each with a 2-week free trial; a RevenueCat project</td><td data-l="Status">Owner task (manual_tasks)</td></tr>
+        <tr><td data-l="Change"><b>Prices</b></td><td data-l="Where">€39.99 a year and €4.99 a month are examples. The app always shows the store's price in the person's currency.</td><td data-l="Status">Owner decides</td></tr>
+        <tr><td data-l="Change"><b>Onboarding screens, new order</b></td><td data-l="Where">welcome, sign-in, verify-code, consent, start, life-stage, create-family, join and join/[code] exist. Restyle them, ask for name and colour after sign-in, add the due date and baby fields to life stage, and add trial and "You're covered".</td><td data-l="Status">Small changes</td></tr>
+        <tr><td data-l="Change"><b>Sign in with Apple</b></td><td data-l="Where">Planned in Phase 3, waiting while Android comes first</td><td data-l="Status">Before the iPhone release</td></tr>
+        <tr><td data-l="Change"><b>Trial reminder</b></td><td data-l="Where">A local notification on day 12 at 10:00, from the trial's end date on the server</td><td data-l="Status">Small</td></tr>
+        <tr><td data-l="Change"><b>"Your plan" in Settings</b></td><td data-l="Where">A row in Settings › Family; one line on Delete my account</td><td data-l="Status">Addition to the approved Settings</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:18px">Sample people and data. Store sheets are simplified stand-ins for the phone's own; the real ones look like the App Store's and Google Play's. Privacy policy and terms are placeholder links.</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+home:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V15h4v5.5"/>',
+calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>',
+today:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>',
+settings:'<path d="M4 7h8M16 7h4M4 17h3M11 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+baby:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><circle class="dot" cx="9.3" cy="12.3" r="1"/><circle class="dot" cx="14.7" cy="12.3" r="1"/><path d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/>',
+bottle:'<path d="M10 3.5h4M10.5 3.5V6L9 8.5V19a1.5 1.5 0 0 0 1.5 1.5h3A1.5 1.5 0 0 0 15 19V8.5L13.5 6V3.5"/><path d="M9 12h6"/>',
+moon:'<path d="M18 15.5A7.5 7.5 0 1 1 8.5 5a6 6 0 0 0 9.5 10.5z"/>',
+nappy:'<path d="M4 7h16v3a8 8 0 0 1-16 0z"/><path d="M8 7v2M16 7v2"/>',
+pill:'<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m9.7 8.5 4.6 7"/>',
+chores:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="m8 9 1.6 1.6L13 7.2M8 15.5h8"/>',
+list:'<path d="M9 7h11M9 12h11M9 17h11"/><circle class="dot" cx="5" cy="7" r="1.2"/><circle class="dot" cx="5" cy="12" r="1.2"/><circle class="dot" cx="5" cy="17" r="1.2"/>',
+chev:'<path d="m9 6 6 6-6 6"/>',back:'<path d="m15 5-7 7 7 7"/>',check:'<path d="m5.5 12.5 4 4L18.5 7.5"/>',
+share:'<path d="M12 15V4M8 7.5 12 4l4 3.5"/><path d="M7 11H5.5v9h13v-9H17"/>',
+chat:'<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/>',
+download:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'
+};
+const ic=(n,o={})=>`<svg class="ic" width="${o.size||24}" height="${o.size||24}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${o.w||1.5}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const markBig=()=>`<svg width="84" height="84" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#f4efe4"/><circle cx="12" cy="15" r="7" fill="#6f7d3c"/><circle cx="18" cy="15" r="7" fill="#c9673f"/><path d="M15 9.3a7 7 0 0 1 0 11.4 7 7 0 0 1 0-11.4z" fill="#3d4224"/></svg>`;
+const COLS=[['teal','#3E8E7E'],['blue','#5B7FC9'],['violet','#9B6BC2'],['ochre','#C2A23A'],['rose','#C26B8E'],['slate','#607D8B']];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const P={year:{n:'Yearly',p:'€39.99 a year',sub:'Works out at €3.33 a month',renew:'18 Dec 2027'},month:{n:'Monthly',p:'€4.99 a month',sub:'',renew:'18 Jan 2027'}};
+const STAGES=[['ttc','Trying for a baby','Cycle, private to you'],['exp','Expecting','Pregnancy, week by week'],['baby','Baby is here','Baby log, night shifts, development'],['kids','Family with kids','Calendar, chores and lists']];
+const MODS={ttc:'Cycle, Calendar, Chores, Lists',exp:'Pregnancy, Calendar, Chores, Lists',baby:'Baby, Night shifts, Development, Calendar, Chores, Lists',kids:'Calendar, Chores, Lists'};
+const SQ={s:['you','consent','stage','family','trial','invite'],a:['join','confirm','you','consent','covered']};
+const CAN_BACK={s:['signin','otp','you','consent','stage','family','plan','plans'],a:['signin','otp','join','confirm','plan','plans']};
+let S={os:'ios',trial:'flow',after:'read'},D;
+const osOf=w=>w==='s'?(S.os==='android'?'android':'ios'):(S.os==='ios'?'ios':'android');
+const storeOf=w=>osOf(w)==='ios'?'App Store':'Google Play';
+const storeThe=w=>osOf(w)==='ios'?'the App Store':'Google Play';
+const who=w=>D[w].name.trim()||(w==='s'?'Sam':'Alex');
+const other=w=>w==='s'?'a':'s';
+
+function reset(){D={feed:[],famMade:false,codeLive:false,joined:false,code:'K7QM4X',plan:'year',trial:false,paid:false,payer:'s',sent:false,
+ s:{scr:'hello',stack:[],name:'Sam',col:'#9B6BC2',stage:'baby',child:'Robin',born:'2026-10-15',early:false,due:'2026-11-12',twin:false,child2:'Kit',expDue:'2027-03-20',fam:"Sam's family",email:'sam@example.com',otp:'',sheet:false,sheetFor:'trial',welcome:true,remind:true,thanks:true},
+ a:{scr:'hello',stack:[],name:'Alex',col:'#3E8E7E',code:'',err:'',viaLink:false,email:'alex@example.com',otp:'',sheet:false,sheetFor:'buy',signed:false,welcome:true}};
+ if(S.trial!=='flow'){D.famMade=D.codeLive=D.joined=D.trial=true;D.s.scr=D.a.scr='app';D.s.welcome=D.a.welcome=false;if(S.trial==='paid')D.paid=true}
+}
+const phase=()=>D.paid?'paid':S.trial==='flow'?(D.trial?'d1':'none'):S.trial;
+const clock=()=>({flow:'14:00',d1:'14:00',d12:'10:00',paid:'09:00',lapsed:'09:00',night:'03:04'})[S.trial];
+const dayName=()=>({flow:'Friday 4 December',d1:'Friday 4 December',d12:'Wednesday 16 December',paid:'Saturday 19 December',lapsed:'Saturday 19 December',night:'Saturday 19 December'})[S.trial];
+const say=(w,t,o)=>{D.feed.unshift({w,t,o});D.feed=D.feed.slice(0,7)};
+const go=(w,s)=>{const X=D[w];X.stack.push(X.scr);X.scr=s;if(w==='a'&&s==='you'&&X.col===D.s.col)X.col=COLS.find(c=>c[1]!==D.s.col)[1]};
+const next=w=>{const X=D[w];const q=SQ[w];const i=q.indexOf(X.scr);go(w,i<0?q[0]:(q[i+1]||'app'))};
+
+const sb=(w,t)=>`<div class="sb"><span>${t===undefined?clock():t}</span><span class="isl"></span><span class="ind"><i></i></span></div>`;
+const tabs=on=>`<div class="tabs">${[['home','Home'],['calendar','Calendar'],['today','Today'],['baby','Baby'],['settings','Settings']].map(([k,l])=>`<div class="${k===on?'on':''}"><span class="pill">${ic(k,{size:22})}</span>${l}</div>`).join('')}</div>`;
+const head=(t,s)=>`<div class="hd"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`;
+const top=w=>{const X=D[w];const q=SQ[w];const i=q.indexOf(X.scr);const cb=CAN_BACK[w].includes(X.scr);
+ return `<div class="bkrow">${cb?`<button class="back" data-a="back">${ic('back',{size:18,w:2})}Back</button>`:'<span></span>'}${i>=0?`<span class="stp">${i+1} of ${q.length}</span>`:''}</div>${i>=0?`<div class="prog"><i style="width:${(i+1)/q.length*100}%"></i></div>`:''}`};
+const foot=h=>`<div class="foot2">${h}</div>`;
+const field=(id,label,val,extra='')=>`<label class="field">${label}<input id="${id}" value="${esc(val)}" ${extra}></label>`;
+const fmt=s=>{const [y,m,d]=s.split('-');return `${+d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]} ${y}`};
+const early=X=>(new Date(X.due)-new Date(X.born))/864e5>21;
+
+const SCR={
+hello:w=>`<div class="wel">${markBig()}<b class="t">Ourfold</b><span class="tag">One calm place for your family: the calendar, the chores, and the baby at 3 a.m.</span></div>`+foot(`<button class="btn" data-a="start">Start a family</button><button class="btn q" data-a="havecode">I have an invite code</button><p class="legal">Starting a family: 14 days free, then one plan for the whole family. Joining is covered by the family's plan.</p>`),
+signin:w=>{const X=D[w];return top(w)+head(w==='a'&&X.viaLink?'Sign in to join':'Sign in','Ourfold never asks for a password')+`<div class="scr">${osOf(w)==='ios'?`<button class="sbtn apple" data-a="auth" data-v="Apple">Continue with Apple</button>`:''}<button class="sbtn goog" data-a="auth" data-v="Google">Continue with Google</button><div class="or">or</div><div class="box">${field(w+'em','Email',X.email,'type="email" autocomplete="email"')}</div><p class="err" id="${w}emerr"></p><button class="btn q" data-a="sendcode">Email me a code</button><p class="note">Use the same account on every phone. You can add another way to sign in later, in Settings › You.</p></div>`},
+otp:w=>{const X=D[w];return top(w)+head('Check your email',`We sent a 6-digit code to ${esc(X.email)}`)+`<div class="scr"><div class="box">${field(w+'otp','Code',X.otp,'inputmode="numeric" maxlength="6" autocomplete="one-time-code"')}</div><button class="chip" data-a="fillotp">From your email: 481205</button><button class="btn q" data-a="say" data-v="A new code is on its way. The old one stops working.">Send a new code</button></div>`+foot(`<button class="btn" data-a="verify" ${X.otp.length===6?'':'disabled'}>Continue</button>`)},
+you:w=>{const X=D[w];return top(w)+head('About you','Your family sees this')+`<div class="scr"><div class="box">${field(w+'nm','Your name',X.name,'maxlength="50" autocomplete="given-name"')}</div><div class="grp">Your colour</div><div class="box"><div class="sws" role="radiogroup" aria-label="Your colour">${COLS.map(([n,c])=>{const t=w==='a'&&c===D.s.col;return `<button role="radio" aria-label="${n}${t?', '+esc(who('s')):''}" aria-pressed="${X.col===c}" ${t?'disabled':''} data-a="col" data-v="${c}" style="background:${c}">${X.col===c?ic('check',{size:18,w:2.5}):''}${t?`<small>${esc(who('s'))}</small>`:''}</button>`}).join('')}</div><div style="height:12px"></div></div><p class="note">Your colour marks your events, chores and logs for everyone.</p></div>`+foot(`<button class="btn" data-a="next" id="${w}nmgo" ${X.name.trim()?'':'disabled'}>Continue</button>`)},
+consent:w=>top(w)+head('Your data, in plain words')+`<div class="scr"><div class="quiet"><b>No ads, no tracking, no analytics.</b>We never sell your data.</div><div class="box"><ul class="list"><li>What you log, including health details, is encrypted on your phone and synced so your family's phones stay in step.</li><li>Family things are shared with your family. Cycle stays private to you.</li><li>You can download or delete everything at any time, in Settings.</li></ul></div><div class="quiet"><b>Not medical advice</b>Estimates for information only. Not medical advice. Not a method of contraception.</div><div class="links"><button data-a="say" data-v="Opens the privacy policy (placeholder link).">Privacy policy</button><button data-a="say" data-v="Opens the terms (placeholder link).">Terms</button></div></div>`+foot(`<button class="btn" data-a="agree">I agree</button>`),
+stage:w=>{const X=D.s;let det='';
+ if(X.stage==='ttc')det=`<p class="note">Cycle is private to you. Your partner sees nothing unless you choose to share (designed in step 8).</p>`;
+ if(X.stage==='exp')det=`<div class="box">${field('sexp','Due date',X.expDue,'type="date"')}</div><p class="note">Weeks and the countdown use it. You can change it later.</p>`;
+ if(X.stage==='baby')det=`<div class="box">${field('schild',"Baby's name",X.child,'maxlength="60"')}${field('sborn','Birth date',X.born,'type="date"')}${X.early?field('sdue','Due date',X.due,'type="date"'):''}${X.twin?field('schild2',"Second baby's name",X.child2,'maxlength="60"'):''}</div>
+ ${X.early?`<p class="note">${early(X)?`Born more than 3 weeks early, so Ourfold also shows ${esc(X.child)}'s corrected age.`:'Born close to the due date: no corrected age needed.'}</p>`:''}
+ <div class="box">${X.early?'':`<button class="it link" data-a="early">Born early? Add the due date</button>`}${X.twin?'':`<button class="it link" data-a="twin">Twins? Add a second baby</button>`}</div>`;
+ if(X.stage==='kids')det=`<p class="note">Add children in Settings › Family whenever you like.</p>`;
+ return top(w)+head('Where is your family right now?','Picks what Ourfold shows. Change it any time.')+`<div class="scr">${STAGES.map(([k,l,s])=>`<button class="opt" role="radio" aria-checked="${X.stage===k}" data-a="stage" data-v="${k}"><span>${l}<small>${s}</small></span><span class="rad"></span></button>`).join('')}${det}<p class="note">Turns on: ${MODS[X.stage]}.</p></div>`+foot(`<button class="btn" data-a="next" id="sstgo" ${X.stage==='baby'&&!X.child.trim()?'disabled':''}>Continue</button>`)},
+family:w=>top(w)+head('Your family','Your partner joins it next')+`<div class="scr"><div class="box">${field('sfam','Family name',D.s.fam,'maxlength="60"')}<div class="kv"><span>Home time zone</span><b>Berlin</b></div></div><p class="note">From your phone. Reminders and the shared calendar use it, even when one of you travels. <button data-a="say" data-v="Time zone list opens. Most people never change it." style="border:0;background:none;color:var(--p-ol);font-weight:700;padding:0;font-size:12px">Change</button></p></div>`+foot(`<button class="btn" data-a="mkfam" id="sfamgo" ${D.s.fam.trim()?'':'disabled'}>Create the family</button>`),
+trial:w=>{const pl=P[D.plan];return top(w)+head('Try Ourfold free')+`<div class="scr"><div class="ph">14 days free,<br>then ${pl.p}</div><p class="note">One plan for your whole family: you and your partner, on iPhone or Android.</p>
+ ${['year','month'].map(k=>`<button class="opt p" role="radio" aria-checked="${D.plan===k}" data-a="plan" data-v="${k}"><span class="rad"></span><span>${P[k].n}${P[k].sub?`<small>${P[k].sub}</small>`:''}</span><span class="pr">${P[k].p.replace(' a ',' / ')}</span></button>`).join('')}
+ <div class="box tl"><div><i></i><span>Today</span>Everything, for both of you</div><div><i></i><span>16 Dec</span>We remind you, at 10:00</div><div><i></i><span>18 Dec</span>Your plan starts: ${pl.p}</div></div>
+ <p class="legal">Then ${pl.p}, renewing until you cancel. Cancel at least a day before 18 Dec and you pay nothing, in your ${storeOf(w)} subscriptions.</p><div class="links"><button data-a="say" data-v="Restore purchases: checks ${storeOf(w)} for a plan bought before.">Restore purchases</button><button data-a="say" data-v="Opens the terms (placeholder link).">Terms</button><button data-a="say" data-v="Opens the privacy policy (placeholder link).">Privacy</button></div></div>`+foot(`<button class="btn" data-a="trialgo">Start 14 free days</button>`)},
+invite:w=>top(w)+head('Invite your partner','They join on their own phone')+`<div class="scr">${D.joined?`<div class="quiet"><b>${esc(who('a'))} joined</b>You both see the same calendar, chores and baby logs now.</div>`:`<div class="box"><div class="code"><small>Your family code</small><b>${D.code}</b><small>Valid for 72 hours · works once</small></div></div><button class="btn" data-a="share">${ic('share',{size:18,w:2})} Share the invite</button>`}<p class="note">Your plan covers them, on iPhone or Android: no second trial, no second payment.</p></div>`+foot(`<button class="btn ${D.joined||D.sent?'':'q'}" data-a="next">${D.joined||D.sent?'Open Ourfold':'Do this later'}</button>`),
+join:w=>{const X=D.a;return top(w)+head('Enter your invite code','From your partner, or tap the link they sent')+`<div class="scr"><div class="box codein">${field('ajc','Invite code',X.code,'maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"')}</div><p class="err" id="ajcerr">${X.err}</p><p class="note">Six letters and numbers. Codes never use O, 0, I or 1, so there's nothing to mix up.</p>${D.codeLive?`<button class="chip" data-a="fillcode">Use the code ${esc(who('s'))} shared</button>`:''}</div>`+foot(`<button class="btn" data-a="checkcode" id="ajcgo" ${X.code.length===6?'':'disabled'}>Continue</button>`)},
+confirm:w=>{const s=D.s;const kids=s.stage==='baby'?[s.child].concat(s.twin?[s.child2]:[]):[];
+ return top(w)+head(`Join ${esc(s.fam)}?`,'Nothing happens until you tap Join')+`<div class="scr"><div class="card"><span class="fam"><span class="av" style="background:${s.col}">${esc(who('s')[0])}</span>${kids.map(k=>`<span class="av" style="background:#C2A23A">${esc(k[0]||'?')}</span>`).join('')}</span><b style="margin-top:6px">${esc(s.fam)}</b>${esc(who('s'))} · owner${kids.length?` · ${kids.map(esc).join(' and ')}, 7 weeks`:s.stage==='exp'?` · baby due ${fmt(s.expDue)}`:''}</div>
+ <div class="box"><ul class="list"><li>You'll share the calendar, chores and lists${kids.length?`, and ${esc(kids[0])}'s logs and notes`:''}.</li><li>${esc(who('s'))}'s private things, like Cycle, stay private.</li><li>Covered by ${esc(who('s'))}'s plan. Nothing to pay.</li></ul></div></div>`+foot(`<button class="btn" data-a="accept">Join</button><button class="btn q" data-a="back">Not my family</button>`)},
+covered:w=>top(w)+`<div class="scr center" style="flex:1"><span class="big-ok">${ic('check',{size:34,w:2.2})}</span>${head("You're covered")}<p class="note" style="font-size:14px">${esc(who('s'))}'s plan includes everyone in the family, on iPhone and Android. You'll never be asked to pay for it twice.</p><div class="box" style="width:100%"><div class="kv"><span>Free trial</span><b>Until 18 Dec</b></div><div class="kv"><span>Managed by</span><b>${esc(who('s'))}</b></div></div></div>`+foot(`<button class="btn" data-a="next">Open Ourfold</button>`),
+app:w=>appToday(w),
+plan:w=>planScr(w),
+plans:w=>{const pl=P[D.plan];return top(w)+head('Choose a plan','One plan covers the whole family')+`<div class="scr">${['year','month'].map(k=>`<button class="opt p" role="radio" aria-checked="${D.plan===k}" data-a="plan" data-v="${k}"><span class="rad"></span><span>${P[k].n}${P[k].sub?`<small>${P[k].sub}</small>`:''}</span><span class="pr">${P[k].p.replace(' a ',' / ')}</span></button>`).join('')}<p class="legal">${pl.p}, starting today and renewing until you cancel in your ${storeOf(w)} subscriptions. It covers ${esc(who(other(w)))} too.</p><div class="links"><button data-a="say" data-v="Restore purchases: checks ${storeOf(w)} for a plan bought before.">Restore purchases</button></div></div>`+foot(`<button class="btn" data-a="buygo">Subscribe</button>`)}
+};
+
+function appToday(w){const X=D[w];const ph=phase();const s=D.s;const lapsed=ph==='lapsed';const payer=D.payer===w;let c='';
+ const kid=s.stage==='baby'?esc(s.child):'Robin';
+ if(X.welcome&&S.trial==='flow'){const nx=w==='a'?`You're in ${esc(s.fam)}. Everything ${esc(who('s'))} adds shows up here.`:{ttc:'A good first step: log your last period in Cycle. Only you see it.',exp:'A good first step: add your next appointment to the calendar.',baby:`A good first step: log ${kid}'s next feed from the Baby tab.`,kids:'A good first step: add this week\'s chores.'}[s.stage];
+  c+=`<div class="card"><button class="x" data-a="unwelcome">Hide</button><b>Welcome, ${esc(who(w))}</b>${nx}</div>`}
+ if(w==='s'&&S.trial==='flow'&&!D.joined)c+=`<div class="card"><b>Waiting for your partner</b>Code ${D.code} · valid 72 hours<div class="acts"><button class="btn q" data-a="share">${ic('share',{size:16,w:2})} Share</button></div></div>`;
+ if(w==='s'&&S.trial==='flow'&&D.joined)c+=`<div class="quiet"><b>${esc(who('a'))} joined</b>You both see the same calendar, chores and baby logs.</div>`;
+ if(ph==='d12'&&payer&&X.remind)c+=`<div class="card"><b>Your free trial ends on Friday</b>Then ${P[D.plan].p}, from 18 Dec. Nothing to do if you'd like to keep Ourfold.<div class="acts"><button class="btn" data-a="keep">Good, keep it</button><button class="btn q" data-a="goplan">Your plan</button></div></div>`;
+ if(ph==='paid'&&payer&&X.thanks)c+=`<div class="quiet"><button class="x" data-a="unthanks">Hide</button><b>Your ${P[D.plan].n.toLowerCase()} plan has started</b>Thank you. Next payment ${P[D.plan].renew}.</div>`;
+ if(lapsed)c+=`<div class="card"><b>${w==='s'?'Your free trial has ended':'The free trial has ended'}</b>Everything you added is safe. You can read it all and download it. ${S.after==='read'?'Adding new things is paused until one of you picks a plan.':'Baby logs stay free. Calendar, chores and lists are paused until one of you picks a plan.'}${w==='a'?` It covers you both, whoever pays.`:''}<div class="acts"><button class="btn" data-a="goplans">See plans</button><button class="btn q" data-a="say" data-v="Download your data: the Settings export file, always available.">${ic('download',{size:16,w:2})} Download</button></div></div>`;
+ const off=k=>lapsed&&!(S.after==='baby'&&['bottle','moon','nappy'].includes(k));
+ const fresh=S.trial==='flow';const hasBaby=!fresh||s.stage==='baby';
+ if(hasBaby)c+=`<div class="card"><b>${kid}${s.twin&&fresh?' and '+esc(s.child2):''}</b>7 weeks · ${fresh?'nothing logged yet':`last feed 2 h 10 ago, by ${w==='s'?esc(who('a')):'you'}`}</div>`;
+ c+=`<div class="qa">${(hasBaby?[['bottle','Feed'],['moon','Sleep'],['nappy','Nappy']]:[]).concat([['chores','Chore'],['calendar','Event'],['list','List item']]).map(([k,l])=>`<button class="${off(k)?'off':''}" data-a="${off(k)?'paused':'log'}" data-v="${l}">${ic(k,{size:20})}${l}${off(k)?'<small>Paused</small>':''}</button>`).join('')}</div>
+ <div class="card"><b>Chores</b>Bins out · today · for anyone</div>
+ <button class="plink" data-a="goplan">Settings › <b>Your plan</b></button>`;
+ return head('Today',dayName())+`<div class="scr">${c}</div>`}
+
+function planScr(w){const ph=phase();const pl=P[D.plan];const payer=D.payer===w;const ps=storeThe(D.payer);let b='';
+ if(ph==='lapsed')b=`<div class="box"><div class="kv"><span>Plan</span><b>None</b></div><div class="kv"><span>Free trial</span><b>Ended 18 Dec</b></div></div><p class="note">Your data is safe and readable. Either of you can pick a plan; it covers you both.</p><button class="btn" data-a="goplans">See plans</button>`;
+ else{const paid=ph==='paid';b=`<div class="box"><div class="kv"><span>Plan</span><b>${paid?pl.n:'Free trial'}</b></div><div class="kv"><span>${paid?'Renews':'Trial ends'}</span><b>${paid?pl.renew:'18 Dec 2026'}</b></div><div class="kv"><span>${paid?'Price':'Then'}</span><b>${pl.p}</b></div><div class="kv"><span>Billed to</span><b>${payer?'You':esc(who(D.payer))}, through ${ps}</b></div></div>
+  ${payer?`<button class="btn q" data-a="say" data-v="Opens the store's own subscription page for Ourfold. Changing or cancelling happens there.">Manage in ${ps}</button>`:`<p class="note">Only ${esc(who(D.payer))} can change or cancel it. If it ends, either of you can start a new one.</p>`}`}
+ return top(w)+head('Your plan',`Covers everyone in ${esc(D.s.fam)}, on iPhone and Android`)+`<div class="scr">${b}<div class="links"><button data-a="say" data-v="Restore purchases: checks ${storeOf(w)} for a plan bought before, e.g. on a new phone.">Restore purchases</button></div></div>`}
+
+const sheetH=w=>{const X=D[w];const pl=P[D.plan];const t=X.sheetFor==='trial';return `<div class="ov"><div class="store ${osOf(w)}" role="dialog" aria-label="${storeOf(w)} purchase"><span class="stl">${storeOf(w)} · the phone's own sheet</span><b>Ourfold family plan</b><div class="kv"><span>${pl.n}</span><b>${t?'2 weeks free':pl.p}</b></div>${t?`<div class="kv"><span>Starting 18 Dec 2026</span><b>${pl.p}</b></div>`:''}<div class="kv"><span>Account</span><b>${esc(X.email)}</b></div><button class="btn" data-a="buy">${t?'Start free trial':'Subscribe'}</button><button class="btn q" data-a="nobuy">Cancel</button></div></div>`};
+const msgH=()=>`<button class="msg" data-a="openlink"><span class="mi">${ic('chat',{size:18,w:2})}</span><b>${esc(who('s'))}<span>now</span></b><span>Join our family on Ourfold: ourfold://join/${D.code}</span></button>`;
+const nightS=()=>head(D.s.stage==='baby'?esc(D.s.child):'Robin','Night · you\'re on duty')+`<div class="scr"><div class="nt">${[['bottle','Feed'],['moon','Sleep'],['nappy','Nappy'],['pill','Medicine']].map(([k,l])=>`<button data-a="nightlog" data-v="${l}">${ic(k,{size:30})}${l}</button>`).join('')}</div><div class="card">Last feed 00:50 · left · 2 h 14 ago</div></div>`;
+const lockA=()=>`<div class="lock"><div class="date">Saturday 19 December</div><div class="clock">03:04</div><div style="flex:1"></div><p style="font-size:12px;opacity:.7;margin:0 0 24px">No notifications</p></div>`;
+
+const CAPS={hello:'Welcome',signin:'Sign in',otp:'The code from the email',you:'Name and colour',consent:'Your data',stage:'Where your family is',family:'Naming the family',trial:'The free trial',invite:'Invite your partner',join:'Entering the code',confirm:'Checking before joining',covered:'Covered by the family plan',app:'Today',plan:'Settings › Your plan',plans:'Choosing a plan'};
+function drawP(w){const X=D[w];let theme='t-l',h,cap;
+ if(X.scr==='app'&&S.trial==='night'){if(w==='s'){theme='t-n';h=sb(w)+nightS();cap='Night look at 03:04: logging just works'}else{theme='t-k';h=sb(w,'')+lockA();cap='Off duty: nothing at all'}}
+ else{h=sb(w)+SCR[X.scr](w)+(['app','plan','plans'].includes(X.scr)?tabs(X.scr==='app'?'today':'settings'):'');cap=CAPS[X.scr]}
+ if(X.sheet)h+=sheetH(w);
+ if(w==='a'&&D.sent&&!X.viaLink&&!D.joined&&['hello','signin','otp','join'].includes(X.scr))h+=msgH();
+ const el=document.getElementById(w==='s'?'pS':'pA');el.className=`phone ${theme}${osOf(w)==='android'?' and':''}`;el.innerHTML=h+'<div class="homeb"></div>';
+ document.getElementById(w==='s'?'capS':'capA').innerHTML=`<b>${w==='s'?'Sam':'Alex'} · ${osOf(w)==='ios'?'iPhone':'Android'}</b>${cap}`}
+function draw(){drawP('s');drawP('a');
+ document.getElementById('feed').innerHTML=D.feed.length?D.feed.map(f=>`<li><b>${f.w==='s'?esc(who('s')):esc(who('a'))}: ${f.t}</b>${f.o?`<br><span class="q">${f.o}</span>`:''}</li>`).join(''):'<li class="q">Nothing yet. Tap either phone.</li>';
+ [['cOs','os'],['cTr','trial'],['cAf','after']].forEach(([id,k])=>document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',S[k]===b.dataset.v)))}
+
+function afterAuth(w,how){const X=D[w];X.signed=true;say(w,`Signed in with ${how}.`,'A new account; Ourfold makes a profile for it.');
+ if(w==='s')return go('s','you');
+ if(X.viaLink&&D.codeLive)return go('a','confirm');
+ go('a','join')}
+function onClick(e){const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const ph=b.closest('.phone');if(!ph)return;const w=ph.id==='pS'?'s':'a';const X=D[w];const a=b.dataset.a,v=b.dataset.v;
+ const run=()=>{
+ if(a==='back'){X.scr=X.stack.pop()||'hello';return}
+ if(a==='say')return say(w,v,'');
+ if(a==='start'){if(w==='s')return go('s','signin');return say('a','Tapped Start a family.','In this demo Alex joins. For real, Ourfold would ask first: “Joining someone? Use the code they shared instead.”')}
+ if(a==='havecode'){if(w==='a')return go('a','signin');return say('s','Tapped I have an invite code.','In this demo Sam starts the family; Alex joins on the right.')}
+ if(a==='auth')return afterAuth(w,v);
+ if(a==='sendcode'){if(!/^\S+@\S+\.\S+$/.test(X.email)){const er=document.getElementById(w+'emerr');er.textContent='That doesn’t look like an email address.';return 'keep'}say(w,'Asked for a sign-in code.','Email sent; the code works once, for a short time.');return go(w,'otp')}
+ if(a==='fillotp'){X.otp='481205';return}
+ if(a==='verify')return afterAuth(w,'a code by email');
+ if(a==='col'){X.col=v;return say(w,'Picked a colour.',w==='a'?`${who('s')}'s colour isn't available; two adults never share one.`:'')}
+ if(a==='next'){if(X.scr==='you')say(w,'Name and colour saved.','profiles and family colour.');return next(w)}
+ if(a==='agree'){say(w,'Agreed to how data is handled.','consents: health_data, policy 1.0, with the date.');return next(w)}
+ if(a==='stage'){X.stage=v;return}
+ if(a==='early'){X.early=true;return}
+ if(a==='twin'){X.twin=true;return}
+ if(a==='mkfam'){D.famMade=true;const st=STAGES.find(x=>x[0]===D.s.stage)[1];say('s','Created the family.',`create_family(“${D.s.fam}”, Europe/Berlin). “${st}” turns on ${MODS[D.s.stage]}${D.s.stage==='baby'?`; ${D.s.child}${D.s.twin?' and '+D.s.child2:''} added`:D.s.stage==='exp'?`; due ${fmt(D.s.expDue)}`:''}.`);return next('s')}
+ if(a==='plan'){D.plan=v;return}
+ if(a==='trialgo'){X.sheet=true;X.sheetFor='trial';return}
+ if(a==='buygo'){X.sheet=true;X.sheetFor='buy';return}
+ if(a==='nobuy'){X.sheet=false;return say(w,'Closed the purchase sheet.',X.sheetFor==='trial'?'Nothing bought. Sam stays on the trial screen and can start any time; nothing is charged for 14 days anyway.':'Nothing bought. Everything is still readable.')}
+ if(a==='buy'){X.sheet=false;if(X.sheetFor==='trial'){D.trial=true;D.codeLive=true;D.payer='s';say('s','Started the 14-day free trial.',`${storeOf('s')}: 2 weeks free on the ${P[D.plan].n.toLowerCase()} plan. The store tells Ourfold's server, which marks the whole family “trial until 18 Dec”. An invite code is made: ${D.code}, 72 hours.`);return next('s')}
+  D.paid=true;D.payer=w;D.s.thanks=D.a.thanks=true;say(w,`Subscribed: ${P[D.plan].n.toLowerCase()}.`,`${storeOf(w)} takes the payment. The server marks the family as paid; ${who(other(w))}'s phone unlocks too, with nothing to do.`);X.scr='app';X.stack=[];if(D[other(w)].scr==='plans'){D[other(w)].scr='app';D[other(w)].stack=[]}return}
+ if(a==='share'){D.sent=true;return say('s','Shared the invite link.',`${who('a')}'s phone gets a message with ourfold://join/${D.code}.`)}
+ if(a==='openlink'){X.viaLink=true;X.code=D.code;say('a','Tapped the invite link.','Ourfold opens with the code filled in.');if(!X.signed)return go('a','signin');return go('a','confirm')}
+ if(a==='fillcode'){X.code=D.code;X.err='';return}
+ if(a==='checkcode'){if(D.codeLive&&X.code===D.code){X.err='';return go('a','confirm')}X.err='That code didn’t work. Check it with your partner, or ask them for a new one.';return say('a','Tried a code that didn’t work.','Same words for wrong and expired codes, so codes can’t be guessed.')}
+ if(a==='accept'){D.joined=true;say('a',`Joined ${D.s.fam}.`,`accept_invite(${D.code}): Alex is an adult in the family; the code stops working.`);X.stack=[];return next('a')}
+ if(a==='unwelcome'){X.welcome=false;return}
+ if(a==='unthanks'){X.thanks=false;return}
+ if(a==='keep'){X.remind=false;return say(w,'Kept the plan.','Nothing else to do; the store starts it on 18 Dec.')}
+ if(a==='goplan')return go(w,'plan');
+ if(a==='goplans')return go(w,'plans');
+ if(a==='paused')return say(w,`${v}: paused without a plan.`,'Tapping it opens Choose a plan. What’s already there stays readable.');
+ if(a==='log')return say(w,`Logged: ${v} (demo).`,'');
+ if(a==='nightlog')return say(w,`${v} started at 03:04.`,'Logging works all night, plan or no plan. The “trial has ended” card waits until 08:00.');
+ };
+ if(run()!=='keep')draw()}
+function onInput(e){const t=e.target;const id=t.id;const w=id[0]==='s'?'s':'a';const X=D[w];
+ if(id===w+'em'){X.email=t.value.trim();const er=document.getElementById(w+'emerr');if(er)er.textContent=''}
+ if(id===w+'otp'){X.otp=t.value.replace(/\D/g,'').slice(0,6);t.value=X.otp;const b=t.closest('.phone').querySelector('[data-a=verify]');if(b)b.disabled=X.otp.length!==6}
+ if(id===w+'nm'){X.name=t.value;document.getElementById(w+'nmgo').disabled=!t.value.trim()}
+ if(id==='sfam'){D.s.fam=t.value;document.getElementById('sfamgo').disabled=!t.value.trim()}
+ if(id==='schild'){D.s.child=t.value;document.getElementById('sstgo').disabled=!t.value.trim()}
+ if(id==='schild2')D.s.child2=t.value||'Kit';
+ if(id==='sborn'&&t.value){D.s.born=t.value}
+ if(id==='sdue'&&t.value){D.s.due=t.value}
+ if(id==='sexp'&&t.value)D.s.expDue=t.value;
+ if(id==='ajc'){const raw=t.value.toUpperCase();const bad=/[O0I1]/.test(raw);X.code=raw.replace(/[^A-Z0-9]/g,'').slice(0,6);t.value=X.code;X.err=bad?'Codes never use O, 0, I or 1. Check that one with your partner.':'';document.getElementById('ajcerr').textContent=X.err;document.getElementById('ajcgo').disabled=X.code.length!==6}}
+function onChange(e){const id=e.target.id;if(['sborn','sdue'].includes(id))draw()}
+['pS','pA'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('click',onClick);el.addEventListener('input',onInput);el.addEventListener('change',onChange)});
+const segs=(id,opts,key)=>{const el=document.getElementById(id);el.innerHTML=opts.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S[key]===k}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b||S[key]===b.dataset.v)return;S[key]=b.dataset.v;if(key==='trial')reset();draw()}};
+segs('cOs',[['ios','Both iPhone'],['mix','Sam iPhone, Alex Android'],['android','Both Android']],'os');
+segs('cTr',[['flow','Setting up'],['d1','Day 1'],['d12','Day 12'],['paid','Subscribed'],['lapsed','Didn\'t subscribe'],['night','Didn\'t subscribe, 3 a.m.']],'trial');
+segs('cAf',[['read','Read and download'],['baby','Baby logs stay free']],'after');
+document.getElementById('reset').onclick=()=>{S.trial='flow';reset();draw()};
+reset();draw();
+}
+</script>
+</body>
+</html>

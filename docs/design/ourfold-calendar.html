@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ourfold calendar design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product work: calm, exact, warm
+   IDEA a working prototype: Sam's calendar, Sam assigning a task, and what lands on Alex's lock screen
+   PICTURE three live phones in a row; the sheet in the middle drives the other two
+   COLOUR approved palette: cream, deep olive band, olive for "on", terracotta only for overdue and live, member colours for whose
+   TYPE Figtree 700 titles, 400/600 text
+   LAYOUT olive band: title, then the three phones; below, the item language, the rules for who and reminders, notification copy, build changes */
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16180f);--ink:light-dark(#22241a,#efecdf);--mute:light-dark(#67665a,#aba892);--line:light-dark(#e3dccb,#3a3f2e);--card:light-dark(#efeadd,#202419);--ol:light-dark(#5f6d2f,#b3c27a);--olsoft:light-dark(#e8ecd6,#2f3522);--tc:light-dark(#b5562f,#e8916b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:#262a19;color:#efecdf}
+.hero .lede{color:#c9c6b0}
+.stage{display:grid;grid-template-columns:repeat(3,300px);gap:26px;justify-content:center;margin-top:28px}
+.cap{font-size:14px;color:#c9c6b0;text-align:center;margin-top:10px}
+.phone{width:300px;height:640px;border-radius:44px;border:9px solid #0c0d08;overflow:hidden;display:flex;flex-direction:column;background:#f7f3ea;color:#22241a;box-shadow:0 0 0 1px #3d4224;position:relative;--knock:#fff}
+.sb{display:flex;justify-content:space-between;padding:12px 22px 4px;font-size:13px;font-weight:600}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:2px 14px 6px}
+.ph b{font-size:24px;letter-spacing:-.01em}
+.fab{width:38px;height:38px;border-radius:50%;background:#b5562f;color:#fff;display:grid;place-items:center}
+.vseg{display:grid;grid-template-columns:repeat(3,1fr);margin:0 12px 6px;background:#efeadd;border-radius:10px;padding:3px}
+.vseg button,.chip,.opt{font:inherit;cursor:pointer}
+.vseg button{border:0;background:none;border-radius:8px;min-height:30px;font-size:13px;color:#22241a}
+.vseg button[aria-pressed=true]{background:#fff;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.chips{display:flex;gap:5px;padding:0 12px 6px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;border:1px solid #e3dccb;border-radius:99px;padding:3px 9px;font-size:12px;display:inline-flex;align-items:center;gap:4px;background:#fff;color:#22241a;min-height:28px}
+.chip[aria-pressed=true]{background:#e8ecd6;border-color:transparent;color:#4b5724;font-weight:700}
+.scr{flex:1;overflow-y:auto;padding:0 12px 12px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:2px 0 8px}
+.wk button{border:0;background:none;border-radius:12px;padding:4px 0;display:grid;justify-items:center;gap:1px;font:inherit;font-size:11px;color:#67665a;cursor:pointer;min-height:48px}
+.wk b{font-size:15px;color:#22241a;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.wk .sel b{background:#5f6d2f;color:#fff}
+.wk .td b{box-shadow:inset 0 0 0 1.5px #5f6d2f}
+.dots{display:flex;gap:2px;height:5px}
+.dots i{width:5px;height:5px;border-radius:50%}
+.lbl{font-size:12px;font-weight:700;color:#67665a;margin:10px 2px 5px;display:flex;justify-content:space-between}
+.allday{border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:4px;background:#e8ecd6;color:#3d4224}
+.task{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;background:#fff;border:1px solid #e3dccb;border-radius:12px;padding:7px 8px;margin-bottom:5px;font-size:13px;line-height:1.3}
+.task b{display:block;font-size:14px;font-weight:600}
+.task .m{color:#67665a;font-size:12px}
+.task.od .m{color:#8f3f1f;font-weight:600}
+.task.od{border-color:#efc9b6}
+.task.dn b{text-decoration:line-through;color:#8b897a;font-weight:500}
+.ck{width:26px;height:26px;border-radius:50%;border:2px solid #8b897a;background:#fff;display:grid;place-items:center;color:#fff;cursor:pointer;padding:0}
+.ck[aria-checked=true]{background:#5f6d2f;border-color:#5f6d2f}
+.ck:focus-visible,.wk button:focus-visible,.chip:focus-visible,.vseg button:focus-visible,.opt:focus-visible,.save:focus-visible,.mc:focus-visible{outline:3px solid #b5562f;outline-offset:1px}
+.whos{display:flex;align-items:center}
+.whos>*{margin-left:-4px;box-shadow:0 0 0 2px #fff;border-radius:50%}
+.av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;flex:none}
+.fam{width:20px;height:20px;border-radius:50%;background:#fff;display:inline-grid;place-items:center;flex:none}
+.baby{display:flex;align-items:center;gap:8px;background:#fbf2dc;border-radius:12px;padding:7px 10px;font-size:12px;color:#5c4a12;margin-bottom:6px;--knock:#fbf2dc}
+.baby b{font-size:13px}
+.ev{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;margin-bottom:6px}
+.ev .t{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;padding-top:7px;white-space:nowrap}
+.ev .t small{display:block;font-weight:400;color:#67665a;font-size:11px}
+.blk{background:#fff;border:1px solid #e3dccb;border-left:4px solid;border-radius:10px;padding:7px 9px;font-size:12px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.blk b{display:block;font-size:14px}
+.blk .m{color:#67665a}
+.empty{color:#67665a;font-size:13px;padding:8px 2px}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;background:#fff;border:1px solid #e3dccb;border-radius:14px;padding:6px}
+.mg .wd{color:#67665a;font-weight:700;padding:2px 0 4px}
+.mc{border:0;background:none;font:inherit;font-size:13px;height:44px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:5px;cursor:pointer;color:#22241a}
+.mc.out{color:#b5b2a3}
+.mc.td span:first-child{background:#5f6d2f;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-weight:700;margin-top:-3px}
+.mc.sel span:first-child{box-shadow:0 0 0 1.5px #5f6d2f;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;margin-top:-3px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #e3dccb;background:#fff;padding:6px 2px 14px}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#67665a;font-weight:500}
+.tabs .on{color:#5f6d2f;font-weight:700}
+.tabs .pill{padding:2px 12px;border-radius:99px}
+.tabs .on .pill{background:#e8ecd6;--knock:#e8ecd6}
+.toast{position:absolute;left:12px;right:12px;bottom:78px;background:#22241a;color:#f7f3ea;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13px}
+.toast button{margin-left:auto;font:inherit;font-weight:700;color:#e8ecd6;background:none;border:0;min-height:32px;cursor:pointer}
+.dim{background:#8a8778;flex:none;height:54px;opacity:.6}
+.sheet{flex:1;background:#fff;border-radius:22px 22px 0 0;margin-top:-14px;padding:8px 14px 14px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;--knock:#fff}
+.grab{width:36px;height:5px;border-radius:9px;background:#d6d0bf;margin:0 auto 2px}
+.sh{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.sh b{font-size:17px}
+.sh span{color:#5f6d2f;font-weight:600}
+.ttl{font:inherit;font-size:17px;font-weight:600;border:0;border-bottom:1.5px solid #5f6d2f;padding:6px 0;width:100%;background:none;color:#22241a;outline:none}
+.fl{font-size:12px;font-weight:700;color:#67665a;margin-bottom:-4px}
+.opts{display:flex;flex-wrap:wrap;gap:5px}
+.opt{border:1px solid #e3dccb;border-radius:10px;padding:5px 9px;font-size:13px;background:#fff;color:#22241a;display:inline-flex;align-items:center;gap:5px;min-height:34px}
+.opt[aria-pressed=true]{background:#e8ecd6;border-color:#5f6d2f;color:#3d4224;font-weight:700}
+.note{font-size:12px;color:#67665a;background:#f7f3ea;border-radius:10px;padding:7px 9px}
+.save{margin-top:auto;border:0;background:#5f6d2f;color:#fff;font:inherit;font-weight:700;border-radius:14px;min-height:46px;cursor:pointer}
+.lock{background:linear-gradient(170deg,#3d4224,#1a1d10);color:#fff}
+.lock .clock{text-align:center;margin:18px 0 14px}
+.lock .clock b{display:block;font-size:64px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.lock .clock span{font-size:15px;opacity:.85}
+.nots{padding:0 10px;display:grid;gap:8px;overflow-y:auto}
+.nt{background:rgba(247,243,234,.9);color:#22241a;border-radius:18px;padding:10px 12px;font-size:13px;line-height:1.35}
+.nt .top{display:flex;align-items:center;gap:6px;font-size:11px;color:#67665a;margin-bottom:3px}
+.nt .top em{margin-left:auto;font-style:normal}
+.nt b{display:block;font-size:14px}
+.nt .acts{display:flex;gap:6px;margin-top:8px}
+.nt .acts span{flex:1;text-align:center;background:#fff;border-radius:10px;padding:6px 0;font-weight:600;font-size:12px}
+.nt.later{opacity:.75}
+.lockcap{text-align:center;font-size:12px;opacity:.75;margin:6px 0 10px}
+.ic{flex:none;display:block}
+.ic .dot{fill:currentColor;stroke:none}
+.ic .fl *{fill:currentColor}
+.sel .i{stroke:var(--knock)}
+.sel .i.dot{fill:var(--knock)}
+.lang{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.lang>div{background:var(--card);border-radius:18px;padding:16px}
+.lang p{font-size:15px;color:var(--mute);margin:8px 0 0}
+.sample{background:#f7f3ea;border-radius:12px;padding:8px;color:#22241a;--knock:#fff}
+.sample .task,.sample .ev,.sample .baby,.sample .allday{margin:0}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px;margin-top:20px}
+.rules div{border-top:2px solid var(--ink);padding-top:12px}
+.rules p{font-size:15px;color:var(--mute);margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.w{white-space:nowrap;font-weight:600}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:1000px){.stage{grid-template-columns:repeat(2,300px)}.lang{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.stage{grid-template-columns:300px}.lang,.rules{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";color:var(--mute)}}
+@media(max-width:340px){.phone{width:280px}.stage{grid-template-columns:280px}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>Calendar: events, tasks and baby, for each person or the whole family</h1>
+    <p class="lede" style="margin-top:12px">A working prototype. On the left, Sam's calendar: switch views and filters, tick tasks. In the middle, Sam gives Alex a task with reminders. On the right, what Alex's phone shows.</p>
+    <div class="stage">
+      <div><div class="phone" id="pCal"></div><div class="cap">Sam's calendar · try views, filters, ticks</div></div>
+      <div><div class="phone" id="pNew"></div><div class="cap">Sam creates a task · change who and reminders</div></div>
+      <div><div class="phone lock" id="pLock"></div><div class="cap">Alex's lock screen, updating live</div></div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Three kinds of item, each with its own shape</h2>
+    <p class="lede">Shape tells you what it is, the person's colour and initial tell you whose it is. Colour is never the only signal.</p>
+    <div class="lang" id="lang"></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Who it's for, and who gets reminded</h2>
+    <div class="rules">
+      <div><h3>Every item has a "for"</h3><p>An event has the people going: Alex, Sam, Robin, or the whole family. A task has one person who does it, or "Anyone" for the family. Children can be attached to anything but never do a task.</p></div>
+      <div><h3>Giving someone a task</h3><p>They get one notification ("Sam asked you…") and the task appears on their Today. They can tick it, move it, or hand it back with one tap. No accept or decline step: that would add work, not remove it.</p></div>
+      <div><h3>Reminders go to the doer</h3><p>Up to two reminders per item: morning of, 1 hour before, at the time, or a set time. They go to whoever does it. For "Anyone" they go to both adults, and the first tick closes it and silences the other phone.</p></div>
+      <div><h3>The person who asked can let go</h3><p>Two optional switches for the creator: "Tell me when it's done" and "If it's not done by …, tell me". The planner stops carrying it in their head, without nagging the other person.</p></div>
+      <div><h3>Nights stay quiet</h3><p>Non-urgent reminders that would fire during the night wait until 07:00. Baby care tasks set to "Anyone" (like a dose at 02:00) go only to the parent on duty that night.</p></div>
+      <div><h3>It counts for Fair Share</h3><p>If Fair Share is on, the doer gets credit for the task and the person who planned it gets credit for the planning, so the invisible work shows. Private Cycle items never appear on the partner's calendar.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Notification wording</h2>
+    <p class="lede">Short, kind and specific. Each one can be acted on from the lock screen without opening the app.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>When</th><th>Who gets it</th><th>Text</th><th>Buttons</th></tr></thead>
+      <tbody>
+        <tr><td data-l="When">Someone gives you a task</td><td data-l="Who gets it">The doer</td><td data-l="Text">Sam asked you: Buy nappies · today by 18:00</td><td data-l="Buttons" class="w">Done · Hand back</td></tr>
+        <tr><td data-l="When">A reminder</td><td data-l="Who gets it">The doer (both, for Anyone)</td><td data-l="Text">Buy nappies · due by 18:00</td><td data-l="Buttons" class="w">Done · In 1 hour</td></tr>
+        <tr><td data-l="When">A task is done</td><td data-l="Who gets it">The creator, if they asked</td><td data-l="Text">Alex finished Buy nappies</td><td data-l="Buttons" class="w">none</td></tr>
+        <tr><td data-l="When">Not done by the set time</td><td data-l="Who gets it">The creator, if they asked</td><td data-l="Text">Buy nappies isn't done yet. It's Alex's.</td><td data-l="Buttons" class="w">I'll do it · Leave it</td></tr>
+        <tr><td data-l="When">A task is handed back</td><td data-l="Who gets it">The creator</td><td data-l="Text">Alex handed back Buy nappies</td><td data-l="Buttons" class="w">I'll do it · Anyone</td></tr>
+        <tr><td data-l="When">An event is coming up</td><td data-l="Who gets it">The people going</td><td data-l="Text">Baby swimming at 10:00 · with Robin</td><td data-l="Buttons" class="w">none</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>What this changes in the build</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Today</th><th>Proposed</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Today">Calendar views: Month, Week, Day, Agenda</td><td data-l="Proposed">Day (with a week strip on top), Month and List on phones. The 7-column Week timeline is too narrow for a phone; keep it for tablets later.</td></tr>
+        <tr><td data-l="Today">Events have one reminder for everyone going</td><td data-l="Proposed">Up to two reminders per item, sent to the people going or the doer.</td></tr>
+        <tr><td data-l="Today">Chores have an assignee but no reminders and no "asked by"</td><td data-l="Proposed">Tasks get reminders, "asked by", "tell me when done" and "tell me if not done by".</td></tr>
+        <tr><td data-l="Today">An event with no one added means nobody in particular</td><td data-l="Proposed">An explicit "Whole family" choice, shown with the two-circles mark.</td></tr>
+        <tr><td data-l="Today">Baby care is logged, not planned</td><td data-l="Proposed">Baby tasks (a repeating dose, a check-up) linked to a child, plus a daily summary of logs in the Day view.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot" style="margin-top:24px">Sample family: Alex and Sam with baby Robin, week of 30 November 2026, today Friday 4 December. "Vitamin drops" stands for any dose the parents set themselves; it is not advice.</p>
+  </div>
+</section>
+
+<script>
+{
+const I={
+today:{d:'<path d="M3 19h18"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5v2.5M5.3 9.8l1.7 1.7M18.7 9.8 17 11.5"/>'},
+calendar:{d:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="dot" cx="12" cy="15" r="1.3"/>',f:'<path d="M3.5 8a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v2h-17z"/>'},
+home:{d:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path class="i" d="M10 20.5V15h4v5.5"/>'},
+settings:{d:'<path d="M4 7h8M16 7h4M4 17h3M11 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'},
+baby:{d:'<circle cx="12" cy="13" r="7.5"/><path d="M12 5.5c0-1.7 1.2-2.7 2.8-2.5"/><path class="i" d="M9.5 16c1.4 1.1 3.6 1.1 5 0"/><circle class="dot i" cx="9.3" cy="12.3" r="1"/><circle class="dot i" cx="14.7" cy="12.3" r="1"/>'},
+plus:{d:'<path d="M12 5v14M5 12h14"/>'},
+check:{d:'<path d="M5 12.5 9.5 17 19 7.5"/>'},
+feed:{d:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>'},
+sleep:{d:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>'},
+diaper:{d:'<path d="M3.5 7.5h17V10a8.5 9 0 0 1-17 0z"/><path d="M7 7.5V11M17 7.5V11"/>'},
+bell:{d:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/>'}
+};
+const ic=(n,o={})=>{const g=I[n];const s=o.size||24,w=o.w||1.5,sel=!!o.sel&&!!g.f;return `<svg class="ic${sel?' sel':''}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sel?`<g class="fl">${g.f}</g>`:''}${g.d}</svg>`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={A:{n:'Alex',c:'#3E8E7E'},S:{n:'Sam',c:'#9B6BC2'},R:{n:'Robin',c:'#C2A23A'}};
+const FAMC='#5f6d2f';
+const famMark=s=>`<span class="fam" style="width:${s+4}px;height:${s}px;border-radius:99px"><svg width="${s+2}" height="${s}" viewBox="8 18 84 64"><circle cx="38" cy="50" r="28" fill="#6f7d3c"/><circle cx="62" cy="50" r="28" fill="#c9673f"/><path d="M50 24.7a28 28 0 0 1 0 50.6 28 28 0 0 1 0-50.6z" fill="#3d4224"/></svg></span>`;
+const av=(k,s=20)=>k==='F'?famMark(s):`<span class="av" style="background:${P[k].c};width:${s}px;height:${s}px">${k}</span>`;
+const whos=ks=>`<span class="whos" style="padding-left:4px">${ks.map(k=>av(k)).join('')}</span>`;
+const nameOf=k=>k==='F'?'Anyone':P[k].n;
+const col=k=>k==='F'?FAMC:P[k].c;
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const dLabel=d=>d===0?30:d>31?d-31:d;
+const dName=d=>`${DN[d%7]} ${dLabel(d)}${d===0?' Nov':d>31?' Jan':' Dec'}`;
+const TODAY=4,ME='S';
+
+let items=[
+{id:1,k:'event',d:4,t:'10:00',e:'11:00',ti:'Baby swimming',who:['A','R']},
+{id:2,k:'event',d:4,t:'18:30',e:'20:30',ti:"Dinner at Mia's",who:['F']},
+{id:3,k:'event',d:3,t:'14:00',e:'15:00',ti:'Dentist',who:['A']},
+{id:4,k:'event',d:2,t:'19:00',e:'20:00',ti:'Yoga',who:['S']},
+{id:5,k:'event',d:5,ti:'Grandma visits',who:['F'],allday:1},
+{id:6,k:'baby',d:7,t:'09:30',e:'10:15',ti:"Robin's check-up",who:['S','R']},
+{id:7,k:'task',d:3,ti:'Bins out',doer:'S'},
+{id:8,k:'task',d:4,t:'20:00',ti:'Bottle steriliser',doer:'A'},
+{id:9,k:'task',d:5,t:'09:00',ti:'Order birth certificate copy',doer:'A',by:'S'},
+{id:10,k:'baby',task:1,daily:1,t:'09:00',ti:'Vitamin drops',doer:'F',child:'R'},
+{id:11,k:'task',d:6,ti:'Water the plants',doer:'F'},
+{id:12,k:'task',d:1,ti:'Laundry',doer:'A'},
+{id:13,k:'event',d:6,t:'11:00',e:'12:00',ti:'Park with Robin',who:['F','R']}
+];
+const done={'12@1':'A','10@1':'S','10@2':'A','10@3':'S','10@4':'A'};
+const logs={4:'5 feeds · 2 naps · 4 diapers so far',3:'8 feeds · 4 naps · 7 diapers',2:'7 feeds · 4 naps · 6 diapers',1:'8 feeds · 3 naps · 7 diapers',0:'7 feeds · 4 naps · 6 diapers'};
+let v={view:'day',sel:TODAY,whose:'all',show:{event:1,task:1,baby:1},toast:'',undo:null};
+
+const isTask=it=>it.k==='task'||it.task;
+const onDay=(it,d)=>it.daily?d>=0:it.d===d;
+const people=it=>isTask(it)?[it.doer].concat(it.child?[it.child]:[]):it.who;
+const passWhose=it=>{const p=people(it);if(v.whose==='all')return true;if(v.whose==='F')return p.includes('F');if(v.whose==='me')return p.includes(ME)||(p.includes('F')&&isTask(it));return p.includes(v.whose)};
+const pass=it=>v.show[it.k]&&passWhose(it);
+const key=(it,d)=>it.id+'@'+d;
+const overdueOn=d=>d===TODAY?items.filter(it=>isTask(it)&&!it.daily&&it.d<TODAY&&!done[key(it,it.d)]&&pass(it)):[];
+
+const taskRow=(it,d,od)=>{const dd=od?it.d:d;const dn=done[key(it,dd)];const ks=[it.doer].concat(it.child?[it.child]:[]);
+ const meta=dn?`Done by ${P[dn].n}`:od?`Overdue since ${DN[it.d%7]}`:[it.t?(it.by?'by '+it.t:it.t):'Any time',it.by&&it.by!==it.doer?'asked by '+P[it.by].n:'',it.doer==='F'?'anyone':''].filter(Boolean).join(' · ');
+ return `<div class="task${od&&!dn?' od':''}${dn?' dn':''}"><button class="ck" role="checkbox" aria-checked="${dn?'true':'false'}" aria-label="${esc(it.ti)} done" data-id="${it.id}" data-d="${dd}">${dn?ic('check',{size:16,w:2.5}):''}</button><div><b>${esc(it.ti)}</b><span class="m">${meta}${it.rem&&it.rem.length&&!dn?` <span style="display:inline-block;vertical-align:-2px">${ic('bell',{size:12,w:2})}</span>`:''}</span></div>${whos(ks)}</div>`};
+const evRow=it=>{const c=it.who.includes('F')?FAMC:col(it.who.find(k=>k!=='R')||it.who[0]);return `<div class="ev"><div class="t">${it.t}<small>${it.e||''}</small></div><div class="blk" style="border-left-color:${c}"><div><b>${esc(it.ti)}</b><span class="m">${it.who.includes('F')?'Whole family':it.who.map(k=>P[k].n).join(' and ')}${it.k==='baby'?' · baby':''}</span></div>${whos(it.who)}</div></div>`};
+const dayDots=d=>{const s=new Set();items.filter(it=>onDay(it,d)&&pass(it)&&!it.daily).forEach(it=>people(it).forEach(k=>s.add(col(k))));return [...s].slice(0,3).map(c=>`<i style="background:${c}"></i>`).join('')};
+
+const dayView=()=>{const d=v.sel;const all=items.filter(it=>onDay(it,d)&&pass(it));
+ const ad=all.filter(it=>it.allday),ev=all.filter(it=>!isTask(it)&&!it.allday).sort((a,b)=>a.t.localeCompare(b.t)),tk=all.filter(isTask).sort((a,b)=>(a.t||'99').localeCompare(b.t||'99')),od=overdueOn(d);
+ const open=tk.filter(it=>!done[key(it,d)]).length+od.filter(it=>!done[key(it,it.d)]).length;
+ return `<div class="wk">${[0,1,2,3,4,5,6].map(x=>`<button class="${x===d?'sel':''}${x===TODAY?' td':''}" data-day="${x}" aria-label="${dName(x)}">${DN[x][0]}<b>${dLabel(x)}</b><span class="dots">${dayDots(x)}</span></button>`).join('')}</div>
+ ${ad.map(it=>`<div class="allday">${whos(it.who)} ${esc(it.ti)} · all day</div>`).join('')}
+ ${v.show.baby&&logs[d]&&(v.whose==='all'||v.whose==='R')?`<div class="baby">${ic('baby',{size:18})}<div><b>Robin ${d===TODAY?'today':'that day'}</b><br>${logs[d]}</div></div>`:''}
+ ${tk.length||od.length?`<div class="lbl"><span>To do</span><span>${open?open+' open':'all done'}</span></div>${od.map(it=>taskRow(it,d,1)).join('')}${tk.map(it=>taskRow(it,d)).join('')}`:''}
+ <div class="lbl"><span>${dName(d)}</span></div>${ev.length?ev.map(evRow).join(''):'<div class="empty">Nothing planned.</div>'}`};
+const monthView=()=>`<div class="mg">${DN.map(x=>`<div class="wd">${x[0]}</div>`).join('')}${Array.from({length:35},(_,d)=>`<button class="mc${d===0||d>31?' out':''}${d===TODAY?' td':''}${d===v.sel&&d!==TODAY?' sel':''}" data-day="${d}" aria-label="${dName(d)}"><span>${dLabel(d)}</span><span class="dots">${dayDots(d)}</span></button>`).join('')}</div><p class="empty">Dots show whose things are on each day. Tap a day to open it.</p>`;
+const listView=()=>[4,5,6,7,8].map(d=>{const its=items.filter(it=>onDay(it,d)&&pass(it)&&!it.daily);if(!its.length)return '';return `<div class="lbl"><span>${d===TODAY?'Today · ':''}${dName(d)}</span></div>${its.map(it=>it.allday?`<div class="allday">${whos(it.who)} ${esc(it.ti)} · all day</div>`:isTask(it)?taskRow(it,d):evRow(it)).join('')}`}).join('');
+
+const tabs=`<div class="tabs">${[['home','Home'],['calendar','Calendar'],['today','Today'],['baby','Baby'],['settings','Settings']].map(([k,l])=>`<div class="${k==='calendar'?'on':''}"><span class="pill">${ic(k,{size:22,sel:k==='calendar'})}</span>${l}</div>`).join('')}</div>`;
+const drawCal=()=>{const W=[['all','Everyone'],['me','Mine'],['A','Alex'],['R','Robin'],['F','Family']],S=[['event','Events'],['task','Tasks'],['baby','Baby']];
+ document.getElementById('pCal').innerHTML=`<div class="sb"><span>08:10</span><span></span></div><div class="ph"><b>${v.view==='month'?'December':v.view==='list'?'Coming up':'This week'}</b><span class="fab">${ic('plus',{size:22,w:2})}</span></div>
+ <div class="vseg" role="group" aria-label="View">${[['day','Day'],['month','Month'],['list','List']].map(([k,l])=>`<button data-view="${k}" aria-pressed="${v.view===k}">${l}</button>`).join('')}</div>
+ <div class="chips" role="group" aria-label="Whose">${W.map(([k,l])=>`<button class="chip" data-whose="${k}" aria-pressed="${v.whose===k}">${k==='A'||k==='R'?av(k,16):k==='F'?famMark(16):''}${l}</button>`).join('')}</div>
+ <div class="chips" role="group" aria-label="Show">${S.map(([k,l])=>`<button class="chip" data-show="${k}" aria-pressed="${!!v.show[k]}">${l}</button>`).join('')}</div>
+ <div class="scr">${v.view==='day'?dayView():v.view==='month'?monthView():listView()}</div>
+ ${v.toast?`<div class="toast" role="status"><span>${v.toast}</span>${v.undo?'<button id="undo">Undo</button>':''}</div>`:''}${tabs}`};
+
+document.getElementById('pCal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='undo'){v.undo();v.undo=null;v.toast='';drawCal();return}
+ if(b.dataset.view){v.view=b.dataset.view;v.toast=''}
+ else if(b.dataset.whose){v.whose=b.dataset.whose}
+ else if(b.dataset.show){const k=b.dataset.show;if(v.show[k])delete v.show[k];else v.show[k]=1}
+ else if(b.dataset.day){v.sel=+b.dataset.day;v.view='day';v.toast=''}
+ else if(b.classList.contains('ck')){const it=items.find(x=>x.id==b.dataset.id),k=key(it,+b.dataset.d);if(done[k]){const was=done[k];delete done[k];v.toast='';v.undo=null}else{done[k]=ME;v.toast=`${esc(it.ti)} done`;v.undo=()=>{delete done[k]}}}
+ drawCal();});
+
+let f={kind:'task',title:'Buy nappies',doer:'A',going:['A'],when:'today',rem:['morning'],tellDone:1,tellLate:1,saved:0};
+const REM=[['morning','Morning of, 09:00'],['hour','1 hour before'],['at','At the time']];
+const whenTxt=()=>f.when==='today'?'Today, Fri 4 Dec':f.when==='tom'?'Tomorrow, Sat 5 Dec':'Mon 7 Dec';
+const drawNew=()=>{const ev=f.kind==='event',bb=f.kind==='baby';
+ const whoOpts=ev?[['S','Sam (me)'],['A','Alex'],['R','Robin'],['F','Whole family']]:[['S','Me'],['A','Alex'],['F','Anyone']];
+ const recip=ev?(f.going.includes('F')?'both of you':f.going.filter(k=>k!=='R').map(k=>k===ME?'you':P[k].n).join(' and ')||'nobody yet'):(f.doer==='F'?'both of you; the first tick silences the other':f.doer===ME?'you':P[f.doer].n);
+ document.getElementById('pNew').innerHTML=`<div class="sb" style="color:#fff;background:#8a8778"><span>08:12</span><span></span></div><div class="dim"></div><div class="sheet">
+ <div class="grab"></div><div class="sh"><span>Cancel</span><b>New</b><span></span></div>
+ <div class="opts" role="group" aria-label="Kind">${[['event','Event'],['task','Task'],['baby','Baby']].map(([k,l])=>`<button class="opt" data-kind="${k}" aria-pressed="${f.kind===k}">${l}</button>`).join('')}</div>
+ <input class="ttl" id="ttl" value="${esc(f.title)}" aria-label="Title">
+ <div class="fl">When</div><div class="opts">${[['today','Today'],['tom','Tomorrow'],['mon','Mon 7']].map(([k,l])=>`<button class="opt" data-when="${k}" aria-pressed="${f.when===k}">${l}</button>`).join('')}<span class="opt" style="border-style:dashed">${ev?'10:00–11:00':'by 18:00'}</span></div>
+ ${bb?`<div class="fl">For</div><div class="opts"><span class="opt" aria-pressed="true">${av('R',18)} Robin</span></div>`:''}
+ <div class="fl">${ev?"Who's going":'Who does it'}</div><div class="opts" role="group">${whoOpts.map(([k,l])=>`<button class="opt" data-who="${k}" aria-pressed="${ev?f.going.includes(k):f.doer===k}">${k==='F'?famMark(18):av(k,18)}${l}</button>`).join('')}</div>
+ <div class="fl">Remind</div><div class="opts">${REM.map(([k,l])=>`<button class="opt" data-rem="${k}" aria-pressed="${f.rem.includes(k)}">${l}</button>`).join('')}</div>
+ <div class="note">Reminders go to ${recip}.${f.rem.length>=2?' Two is the most per item.':''}</div>
+ ${!ev&&f.doer!==ME?`<div class="fl">For me</div><div class="opts"><button class="opt" data-tell="tellDone" aria-pressed="${!!f.tellDone}">Tell me when it's done</button><button class="opt" data-tell="tellLate" aria-pressed="${!!f.tellLate}">If not done by 18:00, tell me</button></div>`:''}
+ <button class="save" id="save">${f.saved?'Saved · add another':'Save'}</button></div>`};
+const pNew=document.getElementById('pNew');
+pNew.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.kind){f.kind=b.dataset.kind;if(f.kind==='baby')f.title='Vitamin drops (evening)';else if(f.kind==='event')f.title='Swimming lesson';else f.title='Buy nappies'}
+ else if(b.dataset.when)f.when=b.dataset.when;
+ else if(b.dataset.who){const k=b.dataset.who;if(f.kind==='event'){if(k==='F')f.going=['F'];else{f.going=f.going.filter(x=>x!=='F');f.going=f.going.includes(k)?f.going.filter(x=>x!==k):f.going.concat(k)}}else f.doer=k}
+ else if(b.dataset.rem){const k=b.dataset.rem;if(f.rem.includes(k))f.rem=f.rem.filter(x=>x!==k);else{f.rem.push(k);if(f.rem.length>2)f.rem.shift()}}
+ else if(b.dataset.tell){f[b.dataset.tell]=!f[b.dataset.tell]}
+ else if(b.id==='save'){const d=f.when==='today'?4:f.when==='tom'?5:7;const id=Date.now();
+  const it=f.kind==='event'?{id,k:'event',d,t:'10:00',e:'11:00',ti:f.title,who:f.going.length?f.going:['S']}:{id,k:f.kind==='baby'?'baby':'task',task:f.kind==='baby'?1:0,d,t:'18:00',ti:f.title,doer:f.doer,by:ME,rem:f.rem.slice(),child:f.kind==='baby'?'R':undefined};
+  items.push(it);v.view='day';v.sel=d;v.toast=`Added for ${f.kind==='event'?(it.who.includes('F')?'the family':it.who.map(k=>P[k].n).join(' and ')):f.doer==='F'?'anyone':f.doer===ME?'you':P[f.doer].n}`;v.undo=()=>{items=items.filter(x=>x.id!==id)};f.saved=1;drawCal()}
+ drawNew();drawLock();const nb=pNew.querySelector(`button[data-${Object.keys(b.dataset)[0]}="${Object.values(b.dataset)[0]}"]`);if(nb)nb.focus();});
+pNew.addEventListener('input',e=>{if(e.target.id==='ttl'){f.title=e.target.value;drawLock()}});
+
+const drawLock=()=>{const t=esc(f.title||'Untitled'),ev=f.kind==='event';const N=[];
+ const forAlex=ev?(f.going.includes('A')||f.going.includes('F')):(f.doer==='A'||f.doer==='F');
+ const due=f.when==='today'?'today by 18:00':f.when==='tom'?'tomorrow by 18:00':'Mon by 18:00';
+ if(forAlex){
+  if(ev)N.push({h:`Sam added you to ${t}`,s:`${whenTxt()} · 10:00`,acts:[]});
+  else if(f.doer==='A')N.push({h:`Sam asked you: ${t}`,s:due,acts:['Done','Hand back']});
+  else N.push({h:`New for anyone: ${t}`,s:`${due} · from Sam`,acts:['I\'ll do it','Done']});
+  const tm={morning:'09:00',hour:ev?'09:00':'17:00',at:ev?'10:00':'18:00'};
+  f.rem.forEach(r=>N.push({later:1,when:(f.when==='today'?'':f.when==='tom'?'Sat ':'Mon ')+tm[r],h:t,s:ev?'starts at 10:00':`due by 18:00${f.doer==='F'?' · either of you':''}`,acts:ev?[]:['Done','In 1 hour']}));
+ }
+ document.getElementById('pLock').innerHTML=`<div class="sb"><span>Alex's phone</span><span></span></div><div class="clock"><b>08:12</b><span>Friday 4 December</span></div>
+ <div class="nots">${N.length?N.map(n=>`<div class="nt${n.later?' later':''}"><div class="top">${ic('bell',{size:12,w:2})}Ourfold<em>${n.later?'later, '+n.when:'now'}</em></div><b>${n.h}</b>${n.s}${n.acts.length?`<div class="acts">${n.acts.map(a=>`<span>${a}</span>`).join('')}</div>`:''}</div>`).join(''):`<div class="nt"><b>Nothing for Alex</b>${ev?'Alex is not going.':'Only you are reminded, on your own phone.'}</div>`}</div>
+ ${!ev&&f.doer==='A'&&(f.tellDone||f.tellLate)?`<p class="lockcap">On Sam's phone: ${[f.tellDone?'"Alex finished '+t+'"':'',f.tellLate?'at 18:00, "'+t+' isn\'t done yet"':''].filter(Boolean).join(', or ')}.</p>`:''}`};
+
+const L=[
+['Event','Has a time and a place. A block with the person\'s colour on the left edge and their initials. Whole-family events use the two-circles mark.',()=>evRow(items[0])+evRow(items[1])],
+['Task','Has a doer and a checkbox. Due "by" a time or any time that day. Overdue tasks move to today in terracotta, the only alarm the calendar has.',()=>taskRow({id:91,ti:'Buy nappies',doer:'A',by:'S',t:'18:00',rem:['morning']},4)+taskRow(items[6],4,1)],
+['Baby','Baby events and tasks carry the child\'s initial. Logs never clutter the calendar: the Day view shows one summary line per day.',()=>`<div class="baby">${ic('baby',{size:18})}<div><b>Robin today</b><br>${logs[4]}</div></div>`+taskRow(items[9],4)]
+];
+document.getElementById('lang').innerHTML=L.map(([h,p,s])=>`<div><div class="sample">${s()}</div><h3 style="margin-top:12px">${h}</h3><p>${p}</p></div>`).join('');
+
+drawCal();drawNew();drawLock();
+}
+</script>
+</body>
+</html>

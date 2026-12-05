@@ -7,6 +7,77 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 > Android device); defer Sign in with Apple, the iOS Google client ID and every "iPhone" manual check. Code
 > stays cross-platform (R35–R38 still apply), and the iPhone checks run once the account exists.
 
+> **Icon library (owner's decision, 2026-12-04):** Phosphor Icons (MIT) is approved as the base icon family,
+> replacing the `@expo/vector-icons` proposal. It needs `phosphor-react-native` + `react-native-svg` (install with
+> `npx expo install`, add both to tech_stack.md §5 in the phase that builds it). Glyphs Phosphor lacks are drawn as
+> SVG on its 24 grid; weights: regular by day, bold in the night quick log, fill when selected or running. The
+> icon set is in `docs/design/ourfold-icons.html`. Not installed yet.
+> **App icon (same day):** "Two circles": olive `#6f7d3c` and terracotta `#c9673f` overlapping on cream
+> `#f4efe4`, overlap `#3d4224`; dark icon on `#262a19` with a cream overlap. Not yet exported or wired into
+> `app.config.ts`.
+> **Palette (same day):** olive + terracotta approved for the whole app. Token values (light / dark / night,
+> same names as `src/ui/theme/tokens.ts` plus `accentSoft` and a `night` set; member colour "clay" → "slate")
+> are in `docs/design/ourfold-colour.html`. `tokens.ts` not changed yet.
+> **Navigation redesign (started same day):** the owner wants fixed tabs Home · Calendar · Today · Settings, with
+> modules switched on/off and some pinnable to the tab bar. This replaces plan §5's "modules never add tabs" and
+> the Track hub; needs an ADR and a plan update before it is built. Proposal: `docs/design/ourfold-navigation.html`.
+> Decided: **5 tabs max** = the 4 fixed + **one pinned module** per person (pinnable: Baby, Pregnancy, Cycle,
+> Chores, Lists; Home-only: Development, Night shifts, Fair Share). Household splits into Chores and Lists. Home
+> lists every module that's on; pinning a second module swaps out the first, with Undo. App opens on Today.
+> **Calendar redesign (approved by the owner, same day):** events, tasks and baby items, each for a person,
+> several, the whole family, or "Anyone"; tasks can be given to the partner with up to 2 reminders plus "tell me
+> when done / if not done by". Needs data changes (chore reminders, `assigned_by`, explicit whole-family,
+> per-recipient reminders, baby tasks). See `docs/design/ourfold-calendar.html`.
+> **Today redesign (approved by the owner, same day):** ranked per viewer in 5 tiers (live, needs you,
+> coming up, good to know, gentle), 6 cards then "Show N more"; changes by time of day (morning, day, evening,
+> night, Sunday evening); at night with a baby only the on-duty phone shows the quick log. See
+> `docs/design/ourfold-today.html`.
+>
+> **Baby and 3 a.m. log redesign (approved by the owner, same day, with Notes):** by day the Baby tab is an overview
+> (summary, quick log, today's log, History/Charts/Growth/Medicine); at night (on-duty shift, a 22:00–06:00 window
+> or by hand) it becomes a night look with one thing at a time: next side, running timers, four big buttons.
+> Starting a feed ends a running sleep in the same tap; Bottle remembers the last amount; Undo replaces
+> confirmations. Medicine takes 3 taps on purpose, an owner-approved exception to plan §2's "two taps to log anything".
+> Lock-screen timer = stretch S2 (Live Activity / Android ongoing notification); handover brief = Phase 12.
+> Owner asked (same day) for baby Notes: a Notes section on the Baby tab (last weight, pinned notes, "Add a
+> note") and a Notes screen with search, filters (Pinned, Weight and size, Health, Feeding, Sleep, Other) and
+> pinning, shared by both parents. Needs a new `child_notes` table (migration); weight notes write
+> `growth_measurements`. See `docs/design/ourfold-baby.html`.
+>
+> **Home and module screens redesign (approved by the owner, same day):** Home lists every module that's on
+> as one row with a live line (no badges), marks your pinned one, keeps your own order, and shows asks from the
+> partner as a quiet card. Every module screen shares one pattern (back, title + line, chips, grouped list, + in
+> thumb reach). Chores: Overdue/Today/This week/Done, Anyone, effort dots, "Skip this time". Lists: shopping,
+> to-do, packing. Night shifts: tonight's bar, Swap tonight, split or alternate, handover time. Fair Share: on only
+> when both opt in, one balance bar, four rows, one gentle line a week, nothing stored. Needs: a homeRow manifest
+> contribution replacing the Track hub (plan change), a skip marker on chore_completions (migration). See
+> `docs/design/ourfold-home.html`.
+>
+> **Settings, privacy and family redesign (approved by the owner, same day, including the night-look lock switch):** Settings replaces the Family
+> tab: You (name, colour, sign-in), Family (name, time zone, adults and invite code, children and due dates,
+> leave), Your day (notifications with "hide details on the lock screen", night look hours, Fair Share weights),
+> Privacy and security (app lock with an opt-out for the night look during your shift, what Ourfold stores,
+> permissions, cycle privacy in step 8, download data, delete account), Appearance and units, Help and about.
+> Shared logs of a deleted or departed member show as "a former member". Needs: Fair Share weights in the app
+> (plan change; plan has file-only weights). App lock uses expo-local-authentication, already in stack §5.4.
+> See `docs/design/ourfold-settings.html`.
+>
+> **Onboarding, joining and free trial redesign (proposal, same day, not yet approved):** The owner decided
+> Ourfold is a paid app with a 14-day free trial. One plan per family covers every member on iPhone and Android.
+> Starting a family: welcome, sign in (Apple on iPhone, Google, email code), name and colour, consent, life stage
+> with the fields that stage needs (due date, or baby name, birth date, twins, "born early"), family name and time
+> zone, then the trial ("14 days free, then €39.99 a year" as one headline; example prices), then invite. Joining:
+> link or code, sign in, "Join Sam's family?", name and colour, consent, "You're covered", with no payment.
+> Reminder to the payer on day 12 at 10:00. Nothing about plans appears in the night look. Open decision: after
+> the trial with no plan, read and download only (recommended) or keep baby logging free. Needs: plan change (§1.3
+> lists subscriptions/paywall as a v1 non-goal), approval for react-native-purchases (stack §5.5), a family_plans
+> table and an Edge Function for RevenueCat events (cross-platform family access isn't built in), owner store
+> setup, "Your plan" in Settings. See `docs/design/ourfold-onboarding.html`.
+>
+> **Redesign build plan (written 2026-12-04, not started):** `docs/redesign_plan.md` turns the approved designs
+> into D-phases D0–D16 plus M1–M3 (paid app, gated), with decision gates, rules G1–G16 and known hurdles. Start
+> with D0. Phases 8–14 of `execution_plan.md` get the addenda in its section F.
+
 ---
 
 ## Phase 7: Infant tracking module (2026-12-01)
