@@ -1,14 +1,22 @@
 // When chores are due (Phase 5 acceptance: occurrence expansion weekly across DST, monthly).
 import * as fc from 'fast-check';
 
-import { addDays, calendarDate, fromEpochDay, isoWeekday, toEpochDay, type CalendarDate } from '@/core/time';
+import {
+  addDays,
+  calendarDate,
+  fromEpochDay,
+  isoWeekday,
+  toEpochDay,
+  type CalendarDate,
+} from '@/core/time';
 
 import {
   choreSeries,
-  dueTodayPriority,
+  dueTodayRank,
   LOOKBACK_DAYS,
   occurrencesInRange,
   planChores,
+  planFor,
   summarize,
   type ChoreSchedule,
 } from '../logic/occurrences';
@@ -28,8 +36,14 @@ const doneSet = (keys: [string, string][]) => {
 
 describe('choreSeries', () => {
   it('maps the three kinds of chore', () => {
-    expect(choreSeries(chore('a', { rrule: 'FREQ=DAILY' }))).toEqual({ startDate: '2027-01-04', rrule: 'FREQ=DAILY' });
-    expect(choreSeries(chore('b', { dueDate: d('2027-02-01') }))).toEqual({ startDate: '2027-02-01', rrule: null });
+    expect(choreSeries(chore('a', { rrule: 'FREQ=DAILY' }))).toEqual({
+      startDate: '2027-01-04',
+      rrule: 'FREQ=DAILY',
+    });
+    expect(choreSeries(chore('b', { dueDate: d('2027-02-01') }))).toEqual({
+      startDate: '2027-02-01',
+      rrule: null,
+    });
     expect(choreSeries(chore('c'))).toBeNull();
   });
 });
@@ -39,8 +53,18 @@ describe('occurrencesInRange', () => {
   // span the 2027 DST changes of New York (Mar 14, Nov 7), Bucharest (Mar 28, Oct 31) and Sydney (Apr 4,
   // Oct 3); the suite also runs under each of those zones (npm run test:tz).
   it.each([
-    ['New York spring forward', '2027-03-01', '2027-03-29', ['2027-03-01', '2027-03-08', '2027-03-15', '2027-03-22', '2027-03-29']],
-    ['Bucharest spring forward', '2027-03-22', '2027-04-05', ['2027-03-22', '2027-03-29', '2027-04-05']],
+    [
+      'New York spring forward',
+      '2027-03-01',
+      '2027-03-29',
+      ['2027-03-01', '2027-03-08', '2027-03-15', '2027-03-22', '2027-03-29'],
+    ],
+    [
+      'Bucharest spring forward',
+      '2027-03-22',
+      '2027-04-05',
+      ['2027-03-22', '2027-03-29', '2027-04-05'],
+    ],
     ['Sydney autumn', '2027-03-29', '2027-04-12', ['2027-03-29', '2027-04-05', '2027-04-12']],
     ['New York fall back', '2027-11-01', '2027-11-15', ['2027-11-01', '2027-11-08', '2027-11-15']],
     ['Bucharest fall back', '2027-10-25', '2027-11-08', ['2027-10-25', '2027-11-01', '2027-11-08']],
@@ -97,8 +121,15 @@ describe('occurrencesInRange', () => {
         to: d('2027-03-09'),
       }),
     ).toEqual([]);
-    expect(occurrencesInRange(chore('b'), { from: d('2027-01-01'), to: d('2027-12-31') })).toEqual([]);
-    expect(occurrencesInRange(chore('c', { rrule: 'NOT A RULE' }), { from: d('2027-01-01'), to: d('2027-01-31') })).toEqual([]);
+    expect(occurrencesInRange(chore('b'), { from: d('2027-01-01'), to: d('2027-12-31') })).toEqual(
+      [],
+    );
+    expect(
+      occurrencesInRange(chore('c', { rrule: 'NOT A RULE' }), {
+        from: d('2027-01-01'),
+        to: d('2027-01-31'),
+      }),
+    ).toEqual([]);
     expect(warn).toHaveBeenCalledWith('chore schedule invalid', 'c');
     warn.mockRestore();
   });
@@ -157,7 +188,11 @@ describe('planChores', () => {
   });
 
   it('a daily chore missed yesterday is just due today, not overdue too', () => {
-    const plan = planChores([chore('daily', { rrule: 'FREQ=DAILY', startDate: d('2027-03-01') })], never, today);
+    const plan = planChores(
+      [chore('daily', { rrule: 'FREQ=DAILY', startDate: d('2027-03-01') })],
+      never,
+      today,
+    );
     expect(plan.overdue).toEqual([]);
     expect(plan.today).toHaveLength(1);
   });
@@ -205,7 +240,11 @@ describe('planChores', () => {
 
   it('orders a section by date, then sort key, then id', () => {
     const plan = planChores(
-      [chore('b', { dueDate: today, sortKey: 'a1' }), chore('a', { dueDate: today, sortKey: 'a1' }), chore('c', { dueDate: today, sortKey: 'a0' })],
+      [
+        chore('b', { dueDate: today, sortKey: 'a1' }),
+        chore('a', { dueDate: today, sortKey: 'a1' }),
+        chore('c', { dueDate: today, sortKey: 'a0' }),
+      ],
       never,
       today,
     );
@@ -240,7 +279,9 @@ describe('planChores', () => {
           });
           const first = planChores(chores, never, today);
           const done = new Set(
-            [...first.overdue, ...first.today, ...first.anytime].map((e) => occurrenceKey(e.chore.id, e.date)),
+            [...first.overdue, ...first.today, ...first.anytime].map((e) =>
+              occurrenceKey(e.chore.id, e.date),
+            ),
           );
           const second = planChores(chores, (id, date) => done.has(occurrenceKey(id, date)), today);
           expect(second.overdue).toEqual([]);
@@ -252,15 +293,45 @@ describe('planChores', () => {
   });
 });
 
-describe('dueTodayPriority', () => {
+describe('dueTodayRank', () => {
+  const none = { overdue: 0, open: 0, done: 0 };
+  // [summary, audience, part, tier or null]
   it.each([
-    [{ overdue: 0, open: 0, done: 0 }, null],
-    [{ overdue: 0, open: 0, done: 2 }, 10],
-    [{ overdue: 0, open: 3, done: 1 }, 60],
-    [{ overdue: 1, open: 0, done: 0 }, 81],
-    [{ overdue: 4, open: 2, done: 0 }, 84],
-    [{ overdue: 40, open: 0, done: 0 }, 90],
-  ])('%o → %p', (summary, expected) => {
-    expect(dueTodayPriority(summary)).toBe(expected);
+    [none, 'mine', 'day', null],
+    [none, 'anyone', 'day', null],
+    [{ ...none, overdue: 1 }, 'mine', 'morning', 2],
+    [{ ...none, overdue: 1 }, 'mine', 'evening', 2],
+    [{ ...none, open: 2 }, 'mine', 'morning', 3],
+    [{ ...none, open: 2 }, 'mine', 'day', 2],
+    [{ ...none, open: 2 }, 'mine', 'evening', 2],
+    [{ ...none, done: 3 }, 'mine', 'day', 4],
+    [{ ...none, overdue: 5 }, 'anyone', 'day', 4],
+    [{ ...none, open: 1 }, 'anyone', 'morning', 4],
+    [{ ...none, done: 1 }, 'anyone', 'day', 4],
+  ] as const)('%o %s in the %s → %p', (summary, audience, part, tier) => {
+    expect(dueTodayRank(summary, audience, part)?.tier ?? null).toBe(tier);
+  });
+
+  it('your own overdue chore outranks an Anyone chore', () => {
+    const mine = dueTodayRank({ ...none, overdue: 1 }, 'mine', 'day');
+    const anyone = dueTodayRank({ ...none, overdue: 3 }, 'anyone', 'day');
+    expect(mine!.tier).toBeLessThan(anyone!.tier);
+  });
+});
+
+describe('planFor', () => {
+  const owned = (id: string, assigneeUserId: string | null) => ({
+    ...chore(id, { rrule: 'FREQ=DAILY' }),
+    assigneeUserId,
+  });
+
+  it('splits a plan into yours and anyone’s; the partner’s own chores are on neither', () => {
+    const plan = planChores(
+      [owned('a', 'me'), owned('b', null), owned('c', 'sam')],
+      never,
+      d('2027-03-14'),
+    );
+    expect(planFor(plan, 'mine', 'me').today.map((e) => e.chore.id)).toEqual(['a']);
+    expect(planFor(plan, 'anyone', 'me').today.map((e) => e.chore.id)).toEqual(['b']);
   });
 });

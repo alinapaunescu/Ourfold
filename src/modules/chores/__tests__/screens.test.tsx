@@ -2,7 +2,7 @@
 // (query results by table, recorded writes) and the router. The repo, logic and components are the real ones.
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -12,7 +12,12 @@ import { ModulesContext, type ModulesValue } from '@/core/modules/context';
 import { calendarDate, FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { useChoreCalendarItems } from '../components/calendarSource';
-import { DueTodayCard, useDueTodayPriority } from '../components/DueTodayCard';
+import {
+  AnyoneChoresCard,
+  MyChoresCard,
+  useAnyoneChoresRank,
+  useMyChoresRank,
+} from '../components/TodayCards';
 import { choresManifest } from '../manifest';
 import ChoreEditorScreen from '../screens/ChoreEditorScreen';
 import ChoresScreen from '../screens/ChoresScreen';
@@ -91,7 +96,10 @@ const ctxValue: ModulesValue = {
   writes: { setEnabled: jest.fn(), setHiddenForMe: jest.fn(), applyChanges: jest.fn() },
 };
 
-const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
 
 function Wrapper({ children }: { children: ReactNode }) {
   return (
@@ -154,7 +162,9 @@ describe('Chores', () => {
     ];
     await show(<ChoresScreen />);
     expect(screen.getByTestId('chores-overdue')).toHaveTextContent(/Bins.*Sam · Due/);
-    expect(screen.getByTestId('chores-today')).toHaveTextContent(/Dishes.*Anyone · Every day · Quick/);
+    expect(screen.getByTestId('chores-today')).toHaveTextContent(
+      /Dishes.*Anyone · Every day · Quick/,
+    );
     expect(screen.getByTestId('chores-upcoming')).toHaveTextContent(/Call plumber/);
     expect(screen.getByTestId('chores-anytime')).toHaveTextContent(/Fix shelf/);
   });
@@ -256,7 +266,9 @@ describe('Chore editor', () => {
     expect(screen.getByText('Edit chore')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('chore-title'), 'Wash up');
     await fireEvent.press(screen.getByRole('button', { name: 'Save chore' }));
-    expect(mockCalls).toEqual([{ sql: 'UPDATE chores SET title = ? WHERE id = ?', params: ['Wash up', 'dishes'] }]);
+    expect(mockCalls).toEqual([
+      { sql: 'UPDATE chores SET title = ? WHERE id = ?', params: ['Wash up', 'dishes'] },
+    ]);
   });
 
   it('keeps a repeat rule it can’t show', async () => {
@@ -278,25 +290,111 @@ describe('Chore editor', () => {
 // --- Today and Calendar contributions ---------------------------------------------------------------------
 
 describe('contributions', () => {
-  it('Today card: overdue first, ticks chores, opens Chores; priority follows the overdue count', async () => {
+  it('"For you today": your own chores, overdue first, ticked on the card with Undo, opens Chores', async () => {
     mockRows.chores = [
-      choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO' }),
-      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' }),
+      choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO', assignee_user_id: 'alex' }),
+      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY', assignee_user_id: 'alex' }),
+      choreRow('anyone', 'Water plants', { rrule: 'FREQ=DAILY' }),
+      choreRow('sams', 'Car wash', { rrule: 'FREQ=DAILY', assignee_user_id: 'sam' }),
     ];
-    await show(<DueTodayCard />);
+    await show(<MyChoresCard />);
+    expect(screen.getByText('For you today')).toBeTruthy();
     expect(screen.getByText('1 overdue · 1 to do today')).toBeTruthy();
+    expect(screen.queryByText('Water plants')).toBeNull();
+    expect(screen.queryByText('Car wash')).toBeNull();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Mark “Bins” done' }));
     expect(writesTo('INSERT INTO chore_completions')[0]?.params[3]).toBe('2027-03-15');
+    expect(screen.getByTestId('chores-undo-mine')).toHaveTextContent(/Bins/);
+    const before = mockCalls.length;
+    await fireEvent.press(screen.getByTestId('chores-undo-mine-undo'));
+    expect(mockCalls.length).toBeGreaterThan(before);
+    expect(screen.queryByTestId('chores-undo-mine')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Open chores' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/chore');
-
-    const { result } = await renderHook(() => useDueTodayPriority(ctxValue.ctx), { wrapper: Wrapper });
-    expect(result.current).toBe(81);
   });
 
-  it('Today card hides when nothing is due', async () => {
-    const { result } = await renderHook(() => useDueTodayPriority(ctxValue.ctx), { wrapper: Wrapper });
-    expect(result.current).toBeNull();
+  // Found on device: ticking the last overdue one-off chore took the card, and its Undo, off Today.
+  it('a card keeps its place while its Undo shows, even when the tick leaves it nothing to show', async () => {
+    mockRows.chores = [
+      choreRow('shelf', 'Fix shelf', { due_date: '2027-03-16', assignee_user_id: 'alex' }),
+    ];
+    function Probe() {
+      const rank = useMyChoresRank(ctxValue.ctx);
+      return <Text testID="probe">{rank === null ? 'hidden' : `tier ${rank.tier}`}</Text>;
+    }
+    await show(
+      <>
+        <MyChoresCard />
+        <Probe />
+      </>,
+    );
+    expect(screen.getByTestId('probe')).toHaveTextContent('tier 2');
+    mockRows.completions = [{ chore_id: 'shelf', occurrence_date: '2027-03-16' }]; // what the write leads to
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Mark “Fix shelf” done' }));
+    expect(screen.getByTestId('probe')).toHaveTextContent('tier 2');
+    expect(screen.getByTestId('chores-undo-mine')).toBeTruthy();
+    mockRows.completions = [];
+    await fireEvent.press(screen.getByTestId('chores-undo-mine-undo'));
+    expect(screen.getByTestId('probe')).toHaveTextContent('tier 2');
+    expect(screen.getByText('Fix shelf')).toBeTruthy();
+  });
+
+  it('a held card lets go when its Undo times out', async () => {
+    jest.useFakeTimers();
+    try {
+      mockRows.chores = [
+        choreRow('shelf', 'Fix shelf', { due_date: '2027-03-16', assignee_user_id: 'alex' }),
+      ];
+      function Probe() {
+        const rank = useMyChoresRank(ctxValue.ctx);
+        return <Text testID="probe">{rank === null ? 'hidden' : `tier ${rank.tier}`}</Text>;
+      }
+      await show(
+        <>
+          <MyChoresCard />
+          <Probe />
+        </>,
+      );
+      mockRows.completions = [{ chore_id: 'shelf', occurrence_date: '2027-03-16' }];
+      await fireEvent.press(screen.getByRole('checkbox', { name: 'Mark “Fix shelf” done' }));
+      expect(screen.getByTestId('probe')).toHaveTextContent('tier 2');
+      await act(async () => {
+        jest.advanceTimersByTime(6_000);
+      });
+      expect(screen.getByTestId('probe')).toHaveTextContent('hidden');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('"For anyone": chores no one has taken, first to tick closes it', async () => {
+    mockRows.chores = [
+      choreRow('anyone', 'Water plants', { rrule: 'FREQ=DAILY' }),
+      choreRow('mine', 'Bins', { rrule: 'FREQ=DAILY', assignee_user_id: 'alex' }),
+    ];
+    await show(<AnyoneChoresCard />);
+    expect(screen.getByText('For anyone')).toBeTruthy();
+    expect(screen.getByText('1 to do today · first to tick closes it')).toBeTruthy();
+    expect(screen.getByText('Water plants')).toBeTruthy();
+    expect(screen.queryByText('Bins')).toBeNull();
+  });
+
+  it('your own overdue chore outranks an Anyone chore', async () => {
+    mockRows.chores = [
+      choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO', assignee_user_id: 'alex' }), // overdue since Monday
+      choreRow('plants', 'Water plants', { rrule: 'FREQ=WEEKLY;BYDAY=MO' }), // overdue too, but anyone's
+    ];
+    const mine = await renderHook(() => useMyChoresRank(ctxValue.ctx), { wrapper: Wrapper });
+    const anyone = await renderHook(() => useAnyoneChoresRank(ctxValue.ctx), { wrapper: Wrapper });
+    expect(mine.result.current).toEqual({ tier: 2 });
+    expect(anyone.result.current).toEqual({ tier: 4 });
+  });
+
+  it('Today cards hide when nothing is due', async () => {
+    const mine = await renderHook(() => useMyChoresRank(ctxValue.ctx), { wrapper: Wrapper });
+    const anyone = await renderHook(() => useAnyoneChoresRank(ctxValue.ctx), { wrapper: Wrapper });
+    expect(mine.result.current).toBeNull();
+    expect(anyone.result.current).toBeNull();
   });
 
   // Today stays mounted overnight. The React Compiler memoizes a `clock.today()` read in render on `clock` alone, so
@@ -305,10 +403,14 @@ describe('contributions', () => {
     const appStateDescriptor = Object.getOwnPropertyDescriptor(AppState, 'currentState');
     jest.useFakeTimers();
     // In the app, JS runs while the app is in the foreground (React Native's jest mock has no state here).
-    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true, writable: true });
+    Object.defineProperty(AppState, 'currentState', {
+      value: 'active',
+      configurable: true,
+      writable: true,
+    });
     try {
       mockRows.chores = [choreRow('shelf', 'Fix shelf', { due_date: '2027-03-18' })]; // due tomorrow
-      await show(<DueTodayCard />);
+      await show(<AnyoneChoresCard />);
       expect(screen.queryByText('Fix shelf')).toBeNull();
 
       clock.set('2027-03-17T22:30:00Z'); // 00:30 on Thursday 18 March in Bucharest
@@ -316,7 +418,7 @@ describe('contributions', () => {
         jest.advanceTimersByTime(MINUTE_MS);
       });
       expect(screen.getByText('Fix shelf')).toBeTruthy();
-      expect(screen.getByText('1 to do today')).toBeTruthy();
+      expect(screen.getByText('1 to do today · first to tick closes it')).toBeTruthy();
     } finally {
       jest.useRealTimers();
       if (appStateDescriptor) Object.defineProperty(AppState, 'currentState', appStateDescriptor);

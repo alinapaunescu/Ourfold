@@ -7,7 +7,7 @@ import type { ModuleManifest } from '@/core/modules';
 import { addDays } from '@/core/time';
 
 import { useEventCalendarItems } from './components/eventsSource';
-import { NextUpCard, useNextUpPriority } from './components/NextUpCard';
+import { NextUpCard, useNextUpRank } from './components/NextUpCard';
 import { REMINDER_HORIZON_DAYS, reminderRequests } from './logic/reminders';
 import { loadOccurrences } from './repo';
 import { CALENDAR_TABLES } from './schema';
@@ -20,7 +20,7 @@ export const calendarManifest: ModuleManifest = {
   category: 'core',
   scope: 'always-on',
   routeGroup: '/calendar',
-  todayWidgets: [{ id: 'next-up', Component: NextUpCard, usePriority: useNextUpPriority }],
+  todayWidgets: [{ id: 'next-up', Component: NextUpCard, usePriority: useNextUpRank, night: 'calm' }],
   calendarSources: [{ id: 'events', useItems: useEventCalendarItems }],
   notifications: async (ctx) => {
     const db = getActiveDatabase();

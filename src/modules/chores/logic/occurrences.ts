@@ -7,6 +7,7 @@
 // Overdue rules (calm, never a pile-up): a one-off is overdue from the day after its due date until done. A
 // repeating chore is overdue only when its latest occurrence in the last LOOKBACK_DAYS wasn't done and it isn't
 // due again today (a daily chore missed yesterday just shows as due today).
+import type { TodayRank } from '@/core/modules';
 import {
   addDays,
   compareDates,
@@ -14,6 +15,7 @@ import {
   nextDateOccurrence,
   type CalendarDate,
   type DateSeries,
+  type DayPart,
 } from '@/core/time';
 
 export const LOOKBACK_DAYS = 7;
@@ -139,13 +141,37 @@ export function summarize<C extends ChoreSchedule>(plan: ChorePlan<C>): DueSumma
   return { overdue: plan.overdue.length, open: plan.today.length - done, done };
 }
 
+/** Today has a card for your own chores and one for chores anyone can do; the partner's own chores stay off it. */
+export type ChoreAudience = 'mine' | 'anyone';
+
+/** The part of a plan that belongs on one of those cards. */
+export function planFor<C extends ChoreSchedule & { assigneeUserId: string | null }>(
+  plan: ChorePlan<C>,
+  audience: ChoreAudience,
+  userId: string,
+): ChorePlan<C> {
+  const keep = (entry: DueChore<C>) =>
+    audience === 'mine' ? entry.chore.assigneeUserId === userId : entry.chore.assigneeUserId === null;
+  return {
+    overdue: plan.overdue.filter(keep),
+    today: plan.today.filter(keep),
+    upcoming: plan.upcoming.filter(keep),
+    anytime: plan.anytime.filter(keep),
+  };
+}
+
 /**
- * The "Due today" widget's place on Today: overdue chores rank it high (more overdue, higher, capped), open ones
- * in the middle, "all done" low, and with nothing due at all it is hidden.
+ * Where a chores card stands on Today (D5 tiers). Your own: overdue needs you (2); due today needs you from 11:00
+ * (2) and is coming up in the morning (3), since chores have a day but no time. Anyone's: good to know (4). A card
+ * whose chores are all done stays at 4 for the day, so its Undo stays reachable; with nothing due it is hidden.
  */
-export function dueTodayPriority(summary: DueSummary): number | null {
-  if (summary.overdue > 0) return 80 + Math.min(summary.overdue, 10);
-  if (summary.open > 0) return 60;
-  if (summary.done > 0) return 10;
-  return null;
+export function dueTodayRank(summary: DueSummary, audience: ChoreAudience, part: DayPart): TodayRank | null {
+  const open = summary.overdue + summary.open;
+  if (audience === 'mine') {
+    if (summary.overdue > 0) return { tier: 2 };
+    if (summary.open > 0) return { tier: part === 'morning' ? 3 : 2 };
+  } else if (open > 0) {
+    return { tier: 4 };
+  }
+  return summary.done > 0 ? { tier: 4 } : null;
 }

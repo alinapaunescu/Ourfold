@@ -14,9 +14,9 @@ import { useChildStore } from '../components/childStore';
 import { InfantPanel } from '../components/InfantPanel';
 import {
   BabyCard,
-  babyPriority,
+  babyRank,
   RunningTimersCard,
-  useRunningPriority,
+  useRunningRank,
 } from '../components/TodayCards';
 import { infantManifest } from '../manifest';
 import ChartsScreen from '../screens/ChartsScreen';
@@ -178,15 +178,15 @@ describe('manifest', () => {
     expect(requirement?.({ ...base, children: [] })).toMatchObject({ fixHref: '/children/add' });
   });
 
-  it('ranks the baby card when there is a baby, and the running card first only while a timer runs', async () => {
+  it('ranks the baby card coming up (tier 3) with a baby, and the running card live (tier 1) only while a timer runs', async () => {
     const ctx = { ...base, children: [ADA], enabledModules: new Set(['infant' as const]) };
-    expect(babyPriority(ctx)).toBe(60);
-    expect(babyPriority({ ...ctx, children: [] })).toBeNull();
-    const idle = await renderHook(() => useRunningPriority(ctx), { wrapper: Wrapper });
+    expect(babyRank(ctx)).toEqual({ tier: 3 });
+    expect(babyRank({ ...ctx, children: [] })).toBeNull();
+    const idle = await renderHook(() => useRunningRank(ctx), { wrapper: Wrapper });
     expect(idle.result.current).toBeNull();
     mockRows.care = [careRow('s', 'sleep', '2026-12-01T09:00:00Z', null, {})];
-    const running = await renderHook(() => useRunningPriority(ctx), { wrapper: Wrapper });
-    expect(running.result.current).toBe(100);
+    const running = await renderHook(() => useRunningRank(ctx), { wrapper: Wrapper });
+    expect(running.result.current).toEqual({ tier: 1 });
   });
 });
 

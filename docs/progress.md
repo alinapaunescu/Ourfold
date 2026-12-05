@@ -80,6 +80,166 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D5: Today (2026-12-05)
+
+**Status:** ✅ built and checked on two Android emulators, waiting for the owner's approval.
+
+### Built (tasks 1–8)
+- **Day parts** (`src/core/time/dayPart.ts`):
+  - `dayPart(instant, tz)` returns morning (06–11), day (11–18), evening (18–22) or night (22–06), from the wall
+    clock in the family's time zone.
+  - `isSundayEvening(instant, tz)` is true on Sunday from 17:00 to 21:00.
+  - `formatDayHeading(date)` gives the header's date line ("Saturday, December 5").
+  - `useDayPart(tz)` in `src/core/modules/useNow.ts` ticks once a minute while Today is visible (G6).
+- **Ranking in five tiers** (`src/core/modules/surfaces.ts`):
+  - A widget's `priority` / `usePriority` now returns `{ tier: 1–5, soonest? }` or null.
+  - Cards sort by tier, then the soonest moment (a card with one goes first), then registry order, then widget
+    order. A rank that throws or isn't a tier 1–5 hides the card.
+  - Still 6 cards, then "Show N more" / "Show less".
+  - `todayView(plan, part)` decides what shows: the day feed; the night cards; or the calm night. It also reports
+    whether Today is quiet and how many cards there are for the plan line.
+  - Widgets say what they do at night: `night: 'always'` (Baby's running timer and quick log) or `'calm'`
+    (Calendar's Next up, shown as the first thing tomorrow).
+- **Widgets moved to tiers:**
+  - Running timer → 1 (live).
+  - Chores now has two cards, **"For you today"** and **"For anyone"**:
+    - your own overdue chore → 2;
+    - your own due today → 2 from 11:00, 3 in the morning;
+    - Anyone's → 4;
+    - a card whose chores are all done → 4 for the rest of the day.
+    - Your partner's own chores are not on your Today.
+  - Next up → 3 when a timed event starts within 3 hours, else 4, with its start as `soonest`.
+  - Baby summary (quick log) → 3.
+- **Header:**
+  - "Good morning/afternoon/evening, Alex" (plain "Good morning" without a name); "Tonight" at night.
+  - The date line.
+  - The terracotta "+" circle that opens the Quick-Log sheet.
+  - In the morning, the plan line "3 things today, 2 for you" ("none for you" when nothing is tier 2).
+- **Quiet state:** when no card is tier 1 or 2, a `QuietCard` "Nothing needs you right now · Enjoy the quiet."
+  sits above the remaining cards, so the next thing still shows.
+- **Night (22:00–06:00):**
+  - Today, and the tab bar while Today is open, use the night colours (G5).
+  - With Baby on, only the running timer and the baby's quick log show, on both phones (on-duty is Phase 12).
+  - Without night cards, Today shows "Nothing needs you tonight" plus Next up.
+- **Card rules:**
+  - Chores cards have a title, a "why now" line ("1 overdue · first to tick closes it", "All done for today"),
+    one action ("Open chores"), and ticks on the card with an inline Undo ("“Water plants” done · Undo", 6 s).
+  - New `useInlineUndo` in `src/ui`: the Undo line sits inside the card, so it doesn't scroll away from it.
+- **States:**
+  - First sync: "Getting your family’s things…".
+  - Offline: "Saved on this phone. It will sync when you’re back online."
+  - When a module is switched off while Today is open, its cards fade out where they were, and one line says
+    "Alina turned off Chores." (`FadeView` in `src/ui`, plus `useShownCards` in TodayFeed).
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **914 tests** (1 skipped in the plain run, as before), all 6 time zones.
+- New and changed tests:
+  - `dayPart.test.ts` (31 tests):
+    - every band edge;
+    - Bucharest spring-forward, New York fall-back;
+    - Sydney, Kiritimati, Pago Pago;
+    - Sunday evening;
+    - the date heading.
+  - `surfaces.test.ts`:
+    - the ranking table (tier, soonest, a time before none, tier beats soonest, ties, null);
+    - invalid tiers;
+    - the cap;
+    - a property test (tiers ascending, nothing lost);
+    - `todayView`: quiet, not quiet, the plan count, night, calm night, "Show N more".
+  - Core `screens.test.tsx`:
+    - 6 cards, "Show more" and "Show less";
+    - a live hook rank;
+    - greeting, date and "+";
+    - the morning plan line;
+    - quiet and not quiet;
+    - night and calm night;
+    - first-sync and offline lines, and no line while everything is in step;
+    - the partner turning a module off (the card fades, then goes; one line).
+  - Chores:
+    - the `dueTodayRank` table and `planFor`;
+    - both cards with tick and Undo;
+    - your own overdue chore outranks an Anyone chore;
+    - a card keeps its rank while its Undo shows, and lets go after 6 s.
+  - Calendar: `nextUpRank` (within 3 hours, 3 h 01 away, all-day, nothing), and the move from tier 4 to 3 as
+    time passes.
+  - Infant: the running card is tier 1 only while a timer runs; the baby card is tier 3.
+  - `tabs.test.tsx`: the tab bar takes the night colours on Today at night, and only there.
+
+### On-device results (2026-12-05, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS only)
+- **Evening, nothing urgent:** both phones showed "Good evening, Alina/Alex", "Saturday, December 5", the
+  terracotta "+", "Nothing needs you right now · Enjoy the quiet." and the baby card.
+- **Running feed first on both phones:** A tapped Feed right. "Running now · Breastfeed · Lisa" became the first
+  card on A and on B, and the quiet card went away.
+- **Your overdue chore outranks Anyone's:** B added "Hoover" (Alex, due yesterday) and "Water plants" (Anyone, due
+  yesterday).
+  - B's Today read: Running now → **For you today** "1 overdue · Hoover" → Lisa → **For anyone** "1 overdue · first
+    to tick closes it · Water plants".
+  - A's Today had no "For you today" (Hoover is Alex's), with For anyone last.
+- **Found on device and fixed:** ticking Hoover, B's last overdue one-off chore, took the whole card off Today,
+  and its Undo with it: a done past-due chore leaves the day's plan, so the card ranked itself away.
+  - Fix: while a tick's Undo is offered, the card keeps the rank it had (`todayHold.ts`, with tests).
+  - Re-checked: ticking Water plants left "For anyone · All done for today · “Water plants” done · Undo" in place.
+    After 6 s the card faded out.
+- **Night at 23:00:** the emulators can't change their clock (production images, no root), so both were set to
+  Asia/Tehran (UTC+3:30, 23:05 local).
+  - Both phones showed **"Tonight"** on the night colours, with only Running now and the baby's quick log; the
+    chores cards were hidden.
+  - The tab bar was still white at night. **Fixed:** it now takes the night colours while Today is open.
+    Re-checked: dark on Today; switching to Home brings back the day screen and bar.
+- Afterwards the feed was stopped and both phones went back to Europe/Bucharest with automatic time and time zone.
+  The two test chores are done and stay in the dev family.
+
+### Deviations
+- **Header title:** the design's greeting ("Good evening, Alex") instead of the plan's "Today", and "Tonight" at
+  night. The date line is below it.
+- **Chores have a day but no time:** the plan's "due within 2 h → tier 2" can't apply. Your own chore due today is
+  tier 2 from 11:00 and tier 3 in the morning; overdue is always tier 2.
+- **Two chores cards** ("For you today", "For anyone") instead of one "chores due today" card, so yours rank
+  above Anyone's. Your partner's own chores stay off your Today, as in the design.
+- **A card whose chores are all done stays at tier 4 for the day**, and keeps its rank while Undo shows. That
+  way Undo is always reachable.
+- **"For you" in the plan line counts tier-2 cards** (cards, not chores).
+- **The quiet card leaves out the design's "Alex has nothing overdue either":** Today doesn't read the partner's
+  chores yet.
+- **Calm night:** "Nothing needs you tonight" plus Next up as the first thing tomorrow. No on/off-duty text until
+  Phase 12.
+- **Fades:** React Native's own `Animated` (native driver), not Reanimated. Reanimated's layout animations need
+  worklets, which can't start in Jest, and its Jest mocks broke gesture-handler and bottom-sheet tests. Only a
+  module going off fades a card out; cards that only move or drop past the sixth go at once.
+- **Tab bar at night:** the plan only asks for Today, but a white bar under a dark Today breaks G5. It takes the
+  night colours only while Today is open. `NightTheme` gained `on={false}` so the tree doesn't remount.
+- **`QuietCard`'s body is optional** (the calm night has a title only).
+- **Not built (later phases, G10):**
+  - the Sunday-evening card (`isSundayEvening` exists; week-ahead and Fair Share are Phase 13);
+  - "Move to tomorrow" in the evening;
+  - the on-duty phone (Phase 12).
+
+### Owner's steps (Android; iPhone paused)
+- None. JS only, no new dev build and no migration.
+- Optional: open Today in the morning to see the plan line, and after 22:00 to see the night Today.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- At night, should Calendar's "Next up" also show under the baby's quick log (proposed: no, keep the night to one
+  thing), or only on the calm night as now?
+- Several terracotta lines can show at once: the "+", and each card with something overdue. G3 allows terracotta
+  for overdue, but the design keeps one terracotta thing per screen. Keep overdue lines terracotta (proposed), or
+  make them olive when a live timer is on screen?
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D4 approved)
+- [x] Only this phase's tasks; nothing from a later phase
+- [x] `npm run verify` green; no SQL or migration changed
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators (two people, one family), by day and at night
+- [x] Accessibility labels on new touchables ("+", ticks, Undo, Show more); the Undo line is a live region
+- [x] `usePriority` hooks run unconditionally, each in its own collector component
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D4: Navigation shell (2026-12-05)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-05.
@@ -204,9 +364,10 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 ### Open questions
 - Preset descriptions still name modules that aren't built yet ("night shifts", "Fair Share", "development"),
   while Settings hides them (G10). Should the descriptions drop them until their phases land? (Proposed: leave
-  them as the life-stage promise; they come with D13/D14.)
+  them as the life-stage promise; they come with D13/D14.) **Owner (2026-12-05): agreed, leave them.**
 - When someone unpins on purpose (`pinned: null`), nothing is pinned until they choose again, even after Baby is
-  switched off and on. Is that right? (Proposed: yes, their choice wins.)
+  switched off and on. Is that right? (Proposed: yes, their choice wins.) **Owner (2026-12-05):
+  agreed.**
 
 ### Checklist (H)
 - [x] Gate was ✅ before starting (D3 approved)

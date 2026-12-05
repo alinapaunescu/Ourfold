@@ -9,7 +9,7 @@ import {
   itemsByDay,
   monthMarks,
   nextUp,
-  nextUpPriority,
+  nextUpRank,
   occurrenceToItem,
 } from '../logic/display';
 import { expandEvents, type CalendarEvent } from '../logic/occurrences';
@@ -181,14 +181,17 @@ describe('Next up', () => {
     ]);
   });
 
-  it('ranks higher when a timed event starts within the hour; hidden when nothing is coming', () => {
-    const list = nextUp(occurrencesOf(events, NY), now, NY);
-    expect(nextUpPriority(list, now, NY)).toBe(70);
-    const later = nextUp(occurrencesOf([events[3]!], NY), now, NY);
-    expect(nextUpPriority(later, now, NY)).toBe(50);
+  it('is coming up (tier 3) with a timed event within 3 hours, else good to know (4); hidden with nothing', () => {
+    const running = nextUp(occurrencesOf(events, NY), now, NY);
+    expect(nextUpRank(running, now, NY)).toEqual({ tier: 3, soonest: instant('2027-03-17T13:00:00Z') });
+    const lunch = nextUp(occurrencesOf([events[3]!], NY), now, NY); // 12:00, in 2 h 30
+    expect(nextUpRank(lunch, now, NY)).toEqual({ tier: 3, soonest: instant('2027-03-17T16:00:00Z') });
+    expect(nextUpRank(lunch, instant('2027-03-17T12:59:00Z'), NY)?.tier).toBe(4); // 08:59: 3 h 01 away
+    const dinner = nextUp(occurrencesOf([events[4]!], NY), now, NY); // tomorrow 19:00
+    expect(nextUpRank(dinner, now, NY)?.tier).toBe(4);
     const allDayOnly = nextUp(occurrencesOf([events[2]!], NY), now, NY);
-    expect(nextUpPriority(allDayOnly, now, NY)).toBe(50);
-    expect(nextUpPriority([], now, NY)).toBeNull();
+    expect(nextUpRank(allDayOnly, now, NY)?.tier).toBe(4);
+    expect(nextUpRank([], now, NY)).toBeNull();
   });
 });
 

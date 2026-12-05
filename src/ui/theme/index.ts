@@ -53,9 +53,12 @@ export function resolveScheme(
 
 const NightContext = createContext(false);
 
-/** Forces the night colours for everything inside it (the 3 a.m. Baby screen, D9). */
-export function NightTheme({ children }: { children: ReactNode }) {
-  return createElement(NightContext.Provider, { value: true }, children);
+/**
+ * Forces the night colours for everything inside it (the 3 a.m. Baby screen, D9; Today at night, D5). `on={false}`
+ * keeps the same tree with the usual colours, so switching doesn't remount what is inside.
+ */
+export function NightTheme({ children, on = true }: { children: ReactNode; on?: boolean }) {
+  return createElement(NightContext.Provider, { value: on }, children);
 }
 
 /** The effective theme: night inside `NightTheme`, else the person's light/dark choice, else the system. */

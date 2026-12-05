@@ -10,7 +10,7 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import type { CalendarDate, Clock, Instant, TimeZoneId } from '@/core/time';
+import { dayPart, type CalendarDate, type Clock, type DayPart, type Instant, type TimeZoneId } from '@/core/time';
 
 import { useModuleContext } from './context';
 
@@ -75,4 +75,11 @@ export function useTodayOn(clock: Clock, timeZone: TimeZoneId): CalendarDate {
   }, [clock, timeZone, visible]);
 
   return today;
+}
+
+/** The time band it is in `timeZone` (default: the module context's zone): morning, day, evening or night (D5). */
+export function useDayPart(timeZone?: TimeZoneId): DayPart {
+  const { timeZone: contextZone } = useModuleContext();
+  const now = useNow(MINUTE_MS);
+  return dayPart(now, timeZone ?? contextZone);
 }

@@ -42,6 +42,8 @@ export { TimeField, type TimeFieldProps } from './TimeField';
 export { Timeline, type TimelineItem, type TimelineProps } from './Timeline';
 export { ToggleRow, type ToggleRowProps } from './ToggleRow';
 export { UNDO_TOAST_MS, UndoToast, type UndoToastProps } from './UndoToast';
+export { useInlineUndo, type InlineUndo } from './useInlineUndo';
+export { FADE_MS, FadeView, type FadeViewProps } from './FadeView';
 export { useUndoToastLift } from './undoToastStore';
 export { useUndo, type UndoOffer } from './useUndo';
 export * from './theme';

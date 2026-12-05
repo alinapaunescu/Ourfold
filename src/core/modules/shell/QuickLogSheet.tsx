@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { Icon, IconButton, Text, minTouchTarget, radii, spacing, useTheme } from '@/ui';
+import { Icon, Text, minTouchTarget, radii, spacing, useTheme } from '@/ui';
 
 import { useEnabledManifests } from '../context';
 import { collectQuickActions } from '../surfaces';
@@ -22,19 +22,27 @@ export function useQuickActions() {
   return useMemo(() => collectQuickActions(enabled), [enabled]);
 }
 
-/** The header "+" button. Hidden when no enabled module offers a quick action. */
+/**
+ * Today's header "+" (D5): a terracotta circle, the one terracotta control on Today (G3). Hidden when no enabled
+ * module offers a quick action.
+ */
 export function QuickLogButton() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const actions = useQuickActions();
   const setOpen = useQuickLogStore((state) => state.setOpen);
   if (actions.length === 0) return null;
   return (
-    <IconButton
-      icon={<Icon name="plus" colorToken="primary" />}
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={t('quickLog.open')}
       onPress={() => setOpen(true)}
+      hitSlop={spacing.xs}
+      style={({ pressed }) => [styles.plus, { backgroundColor: colors.accent, opacity: pressed ? 0.85 : 1 }]}
       testID="quick-log-open"
-    />
+    >
+      <Icon name="plus" colorToken="primaryText" weight="bold" />
+    </Pressable>
   );
 }
 
@@ -135,6 +143,13 @@ export function QuickLogSheet() {
 }
 
 const styles = StyleSheet.create({
+  plus: {
+    width: minTouchTarget,
+    height: minTouchTarget,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   action: {

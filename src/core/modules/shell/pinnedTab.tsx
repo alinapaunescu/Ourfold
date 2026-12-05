@@ -20,7 +20,7 @@ export function useIsTabRoot(): boolean {
 }
 
 /** The quiet line Home shows: the partner's name when there is exactly one other adult, else a plain one. */
-function useTurnedOffLine(): (moduleId: ModuleId) => string {
+export function useTurnedOffLine(): (moduleId: ModuleId) => string {
   const { t } = useTranslation();
   const { registry, ctx } = useModules();
   const { family } = useActiveFamily(ctx.userId);

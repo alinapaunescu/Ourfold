@@ -85,19 +85,37 @@ export interface ModuleNotificationRequest {
   url?: `/${string}`;
 }
 
+/**
+ * Where a Today card stands (D5, ourfold-today.html). Lower tiers come first:
+ * 1 live now (a running timer), 2 needs you (your overdue or due-soon tasks), 3 coming up (the next event within a
+ * few hours, the baby summary), 4 good to know (tasks for anyone, later events), 5 when you have a moment.
+ */
+export type TodayTier = 1 | 2 | 3 | 4 | 5;
+
+/** A card's rank: its tier and, within the tier, the moment it matters (sooner comes first). */
+export interface TodayRank {
+  tier: TodayTier;
+  soonest?: Instant;
+}
+
 interface TodayWidgetBase {
   id: string;
   Component: ComponentType;
+  /**
+   * Between 22:00 and 06:00 Today shows only night cards: 'always' ones (the running timer, the baby's quick log),
+   * or, when there are none, 'calm' ones (the first thing tomorrow) under "Nothing needs you tonight".
+   */
+  night?: 'always' | 'calm';
 }
 
 /**
  * A widget ranks itself either from the shared context (`priority`) or, when it depends on its module's own
- * data, with a React hook (`usePriority`, e.g. "3 chores overdue"). Either way: null hides it; higher comes first.
+ * data or on the person looking, with a React hook (`usePriority`, e.g. "your chore is overdue"). Null hides it.
  */
 export type TodayWidget = TodayWidgetBase &
   (
-    | { priority: (ctx: ModuleContext) => number | null; usePriority?: never }
-    | { usePriority: (ctx: ModuleContext) => number | null; priority?: never }
+    | { priority: (ctx: ModuleContext) => TodayRank | null; usePriority?: never }
+    | { usePriority: (ctx: ModuleContext) => TodayRank | null; priority?: never }
   );
 
 export interface CalendarSource {

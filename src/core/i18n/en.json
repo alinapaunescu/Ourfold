@@ -283,7 +283,31 @@
     "emptyBody": "Cards from the parts of Ourfold you use will show up here. Choose them in Settings → Life stage & modules.",
     "showMore_one": "Show {{count}} more",
     "showMore_other": "Show {{count}} more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "morningPlain": "Good morning",
+      "day": "Good afternoon, {{name}}",
+      "dayPlain": "Good afternoon",
+      "evening": "Good evening, {{name}}",
+      "eveningPlain": "Good evening"
+    },
+    "night": {
+      "title": "Tonight"
+    },
+    "plan": {
+      "forYou_one": "{{count}} thing today, {{mine}} for you",
+      "forYou_other": "{{count}} things today, {{mine}} for you",
+      "noneForYou_one": "{{count}} thing today, none for you",
+      "noneForYou_other": "{{count}} things today, none for you"
+    },
+    "quiet": {
+      "title": "Nothing needs you right now",
+      "body": "Enjoy the quiet.",
+      "nightTitle": "Nothing needs you tonight"
+    },
+    "firstSync": "Getting your family’s things…",
+    "offline": "Saved on this phone. It will sync when you’re back online."
   },
   "chores": {
     "name": "Chores",
@@ -366,7 +390,9 @@
       "7": "Sunday"
     },
     "today": {
-      "title": "Chores due today",
+      "titleMine": "For you today",
+      "titleAnyone": "For anyone",
+      "anyoneWhy": "first to tick closes it",
       "overdue_one": "{{count}} overdue",
       "overdue_other": "{{count}} overdue",
       "open_one": "{{count}} to do today",

@@ -7,6 +7,7 @@ import type { ReactElement } from 'react';
 import { i18n } from '@/core/i18n';
 import { PrefsContext, type Prefs } from '@/core/prefs';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
+import { palette } from '@/ui';
 
 import { ModulesContext, type ModulesValue } from '../context';
 import { computeModuleStates, type ModuleSettingRow } from '../enablement';
@@ -19,7 +20,14 @@ type ScreenProps = { name: string; options: { title?: string; href?: null } };
 i18n.addResourceBundle(
   'en',
   'translation',
-  { test: { baby: 'Test baby', chores: 'Test chores', lists: 'Test lists', description: 'A module for tests.' } },
+  {
+    test: {
+      baby: 'Test baby',
+      chores: 'Test chores',
+      lists: 'Test lists',
+      description: 'A module for tests.',
+    },
+  },
   true,
   true,
 );
@@ -27,15 +35,28 @@ i18n.addResourceBundle(
 const mockScreens: ScreenProps[] = [];
 const mockNavigate = jest.fn();
 let mockPathname = '/today';
+let mockTabOptions: Record<string, unknown> = {};
 jest.mock('expo-router', () => {
-  function Tabs({ children }: { children: unknown }) {
+  function Tabs({
+    children,
+    screenOptions,
+  }: {
+    children: unknown;
+    screenOptions: Record<string, unknown>;
+  }) {
+    mockTabOptions = screenOptions;
     return children;
   }
   Tabs.Screen = function Screen(props: ScreenProps) {
     mockScreens.push(props);
     return null;
   };
-  return { Tabs, useRouter: () => ({ push: jest.fn(), navigate: mockNavigate }), usePathname: () => mockPathname };
+  return {
+    Tabs,
+    useRouter: () => ({ push: jest.fn(), navigate: mockNavigate }),
+    usePathname: () => mockPathname,
+    useIsFocused: () => true,
+  };
 });
 // The family boundary (PowerSync queries): this user and one partner, Sam.
 jest.mock('@/core/family/repo', () => ({
@@ -78,12 +99,16 @@ const on = (moduleId: string): ModuleSettingRow => ({
   hidden: false,
 });
 
-function tree(rows: ModuleSettingRow[], prefs: Prefs = {}): ReactElement {
+function tree(
+  rows: ModuleSettingRow[],
+  prefs: Prefs = {},
+  now = '2027-03-14T10:00:00Z',
+): ReactElement {
   const base = {
     userId: 'u',
     familyId: 'f',
     children: [],
-    clock: new FixedClock(instant('2027-03-14T10:00:00Z')),
+    clock: new FixedClock(instant(now)),
     timeZone: timeZoneId('UTC'),
   };
   const states = computeModuleStates(rows, base, registry);
@@ -106,9 +131,9 @@ function tree(rows: ModuleSettingRow[], prefs: Prefs = {}): ReactElement {
   );
 }
 
-async function renderTabs(rows: ModuleSettingRow[], prefs: Prefs = {}) {
+async function renderTabs(rows: ModuleSettingRow[], prefs: Prefs = {}, now?: string) {
   mockScreens.length = 0;
-  await render(tree(rows, prefs));
+  await render(tree(rows, prefs, now));
   return Object.fromEntries(mockScreens.map((s) => [s.name, s.options]));
 }
 
@@ -125,9 +150,43 @@ const shown = (tabs: Record<string, { href?: null }>) =>
 
 it('declares every tab in a fixed order and opens on Today', async () => {
   const tabs = await renderTabs([]);
-  expect(Object.keys(tabs)).toEqual(['home', 'calendar', 'today', 'baby', 'chores', 'lists', 'settings']);
+  expect(Object.keys(tabs)).toEqual([
+    'home',
+    'calendar',
+    'today',
+    'baby',
+    'chores',
+    'lists',
+    'settings',
+  ]);
   expect(shown(tabs)).toEqual(['home', 'calendar', 'today', 'settings']);
   expect(unstable_settings.anchor).toBe('today');
+});
+
+// G5: no white surfaces at night. Today goes dark from 22:00 (D5), and so does the bar under it.
+describe('the tab bar at night', () => {
+  const NIGHT = '2027-03-14T23:00:00Z';
+
+  it('takes the night colours while Today is open at night', async () => {
+    await renderTabs([], {}, NIGHT);
+    expect(mockTabOptions).toMatchObject({
+      tabBarStyle: {
+        backgroundColor: palette.night.background,
+        borderTopColor: palette.night.border,
+      },
+      tabBarActiveTintColor: palette.night.primary,
+    });
+  });
+
+  it('keeps the usual colours on another tab at night, and on Today by day', async () => {
+    mockPathname = '/home';
+    await renderTabs([], {}, NIGHT);
+    expect(mockTabOptions).not.toHaveProperty('tabBarStyle');
+    mockPathname = '/today';
+    await renderTabs([]);
+    expect(mockTabOptions).not.toHaveProperty('tabBarStyle');
+    expect(mockTabOptions).toMatchObject({ tabBarActiveTintColor: palette.light.primary });
+  });
 });
 
 it('pins Baby by default while it is on', async () => {
@@ -137,7 +196,12 @@ it('pins Baby by default while it is on', async () => {
 });
 
 it('no default pin when Baby is off', async () => {
-  expect(shown(await renderTabs([on('chores'), on('lists')]))).toEqual(['home', 'calendar', 'today', 'settings']);
+  expect(shown(await renderTabs([on('chores'), on('lists')]))).toEqual([
+    'home',
+    'calendar',
+    'today',
+    'settings',
+  ]);
 });
 
 // pinned × on: the tab shows only when both hold; at most one module tab ever shows.
@@ -156,20 +220,29 @@ it.each(cases)('pinned $pinned with $rows on → $tab', async ({ pinned, rows, t
 });
 
 describe('the open pinned tab is switched off', () => {
-  async function switchOff(from: { rows: string[]; prefs: Prefs; path: string }, to: { rows: string[]; prefs?: Prefs }) {
+  async function switchOff(
+    from: { rows: string[]; prefs: Prefs; path: string },
+    to: { rows: string[]; prefs?: Prefs },
+  ) {
     mockPathname = from.path;
     const view: RenderResult = await render(tree(from.rows.map(on), from.prefs));
     await view.rerender(tree(to.rows.map(on), to.prefs ?? from.prefs));
   }
 
   it('by the partner, while it is open: moves to Home with one quiet line', async () => {
-    await switchOff({ rows: ['chores', 'lists'], prefs: { pinned: 'lists' }, path: '/lists' }, { rows: ['chores'] });
+    await switchOff(
+      { rows: ['chores', 'lists'], prefs: { pinned: 'lists' }, path: '/lists' },
+      { rows: ['chores'] },
+    );
     expect(mockNavigate).toHaveBeenCalledWith('/home');
     expect(useHomeNotice.getState().notice).toBe('Sam turned off Test lists.');
   });
 
   it('while another tab is open: nothing moves', async () => {
-    await switchOff({ rows: ['chores', 'lists'], prefs: { pinned: 'lists' }, path: '/calendar' }, { rows: ['chores'] });
+    await switchOff(
+      { rows: ['chores', 'lists'], prefs: { pinned: 'lists' }, path: '/calendar' },
+      { rows: ['chores'] },
+    );
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(useHomeNotice.getState().notice).toBeNull();
   });

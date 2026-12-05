@@ -55,11 +55,13 @@ export {
 } from './zones';
 
 export { FixedClock, systemClock, type Clock } from './clock';
+export { dayPart, isSundayEvening, type DayPart } from './dayPart';
 
 export {
   calendarDateToPickerValue,
   formatCalendarDate,
   formatCalendarDateLong,
+  formatDayHeading,
   formatWallTime,
   pickerValueToCalendarDate,
   pickerValueToWallTime,

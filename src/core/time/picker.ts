@@ -57,3 +57,10 @@ export function formatCalendarDateLong(date: CalendarDate, withYear = false, loc
     timeZone: 'UTC',
   }).format(calendarDateToPickerValue(date));
 }
+
+/** A day as a heading, e.g. "Friday, December 4" (en-US) or "Friday 4 December" (en-GB). */
+export function formatDayHeading(date: CalendarDate, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(
+    calendarDateToPickerValue(date),
+  );
+}

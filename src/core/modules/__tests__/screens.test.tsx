@@ -1,5 +1,6 @@
 // Smoke tests (R29) for the shell (Phase 4, D4): each screen renders and its primary action calls the (mocked) repo.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useStatus } from '@powersync/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -22,7 +23,14 @@ import TodayScreen from '../screens/TodayScreen';
 import { pinnedTab } from '../shell/pinnedTab';
 import { QuickLogButton, QuickLogSheet } from '../shell/QuickLogSheet';
 import { useQuickLogStore } from '../shell/quickLogStore';
-import type { ModuleContextBase, ModuleId, ModuleManifest, ModuleRegistry } from '../types';
+import type {
+  ModuleContextBase,
+  ModuleId,
+  ModuleManifest,
+  ModuleRegistry,
+  TodayRank,
+  TodayTier,
+} from '../types';
 
 // Test-only strings for the example module these tests register (kept out of en.json).
 i18n.addResourceBundle(
@@ -127,7 +135,10 @@ const on = (moduleId: string): ModuleSettingRow => ({
   hidden: false,
 });
 
-const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
 
 // The person's prefs, held in the test so a write shows up on the next render (like the live query).
 let mockPrefs: Prefs = {};
@@ -135,17 +146,22 @@ const setPrefs = jest.fn(async (patch: PrefsPatch) => {
   mockPrefs = { ...mockPrefs, ...patch };
 });
 
-async function renderWith(v: ModulesValue, ui: React.ReactElement) {
-  const result = await render(
+function wrap(v: ModulesValue, ui: React.ReactElement) {
+  return (
     <GestureHandlerRootView>
       <SafeAreaProvider initialMetrics={metrics}>
         <ModulesContext.Provider value={v}>
-          <PrefsContext.Provider value={{ prefs: mockPrefs, isLoading: false, setPrefs }}>{ui}</PrefsContext.Provider>
+          <PrefsContext.Provider value={{ prefs: mockPrefs, isLoading: false, setPrefs }}>
+            {ui}
+          </PrefsContext.Provider>
         </ModulesContext.Provider>
       </SafeAreaProvider>
-    </GestureHandlerRootView>,
+    </GestureHandlerRootView>
   );
-  return result;
+}
+
+async function renderWith(v: ModulesValue, ui: React.ReactElement) {
+  return render(wrap(v, ui));
 }
 
 beforeEach(() => {
@@ -158,47 +174,179 @@ beforeEach(() => {
 });
 
 describe('Today', () => {
+  const rank =
+    (tier: TodayTier): (() => TodayRank) =>
+    () => ({ tier });
+  // The base clock is 12:00 in Bucharest (day). Morning is 08:30 there, night 23:30.
+  const MORNING = { clock: new FixedClock(instant('2027-03-14T06:30:00Z')) };
+  const NIGHT = { clock: new FixedClock(instant('2027-03-14T21:30:00Z')) };
+  const cards = () => screen.queryAllByText(/card/).map((n) => n.props.children as string);
+  const inStep = jest.mocked(useStatus).getMockImplementation();
+  afterEach(() => {
+    if (inStep) jest.mocked(useStatus).mockImplementation(inStep);
+  });
+
   it('shows 6 cards and the rest behind "Show more"', async () => {
     const widgets = Array.from({ length: 8 }, (_, i) => ({
       id: `w${i}`,
       Component: label(`card ${i}`),
-      priority: () => i,
+      priority: rank(3),
     }));
     await renderWith(
       value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')]),
       <TodayScreen />,
     );
-    expect(screen.getByText('card 7')).toBeTruthy();
-    expect(screen.getByText('card 2')).toBeTruthy();
-    expect(screen.queryByText('card 1')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show 2 more' }));
     expect(screen.getByText('card 0')).toBeTruthy();
+    expect(screen.getByText('card 5')).toBeTruthy();
+    expect(screen.queryByText('card 6')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show 2 more' }));
+    expect(screen.getByText('card 7')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show less' }));
+    expect(screen.queryByText('card 7')).toBeNull();
   });
 
   it('ranks a widget with a priority hook live, from what the hook returns', async () => {
     // A real hook over a store, like a module's query-backed hook: a change re-renders Today.
-    const usePriorityStore = create<{ priority: number | null }>(() => ({ priority: 10 }));
+    const useRankStore = create<{ rank: TodayRank | null }>(() => ({ rank: { tier: 4 } }));
     const widgets = [
-      { id: 'plain', Component: label('plain card'), priority: () => 50 },
-      { id: 'hook', Component: label('hook card'), usePriority: () => usePriorityStore((s) => s.priority) },
+      { id: 'plain', Component: label('plain card'), priority: rank(3) },
+      { id: 'hook', Component: label('hook card'), usePriority: () => useRankStore((s) => s.rank) },
     ];
-    const v = value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')]);
-    await renderWith(v, <TodayScreen />);
-    expect(screen.getAllByText(/card/).map((n) => n.props.children)).toEqual(['plain card', 'hook card']);
-    await act(async () => usePriorityStore.setState({ priority: 90 }));
-    expect(screen.getAllByText(/card/).map((n) => n.props.children)).toEqual(['hook card', 'plain card']);
-    await act(async () => usePriorityStore.setState({ priority: null }));
+    await renderWith(
+      value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')]),
+      <TodayScreen />,
+    );
+    expect(cards()).toEqual(['plain card', 'hook card']);
+    await act(async () => useRankStore.setState({ rank: { tier: 1 } }));
+    expect(cards()).toEqual(['hook card', 'plain card']);
+    await act(async () => useRankStore.setState({ rank: null }));
     expect(screen.queryByText('hook card')).toBeNull();
   });
 
   it('shows nothing from a module that is off', async () => {
-    const widgets = [{ id: 'w', Component: label('pregnancy card'), priority: () => 1 }];
+    const widgets = [{ id: 'w', Component: label('pregnancy card'), priority: rank(1) }];
     await renderWith(
       value([manifest('pregnancy', { todayWidgets: widgets })], []),
       <TodayScreen />,
     );
     expect(screen.queryByText('pregnancy card')).toBeNull();
     expect(screen.getByText('Nothing for today yet')).toBeTruthy();
+  });
+
+  it('greets by name with the date, and the "+" is in the header', async () => {
+    const registry = [
+      manifest('pregnancy', {
+        todayWidgets: [{ id: 'w', Component: label('a card'), priority: rank(3) }],
+        quickActions: [
+          { id: 'open', labelKey: 'test.quickAction', icon: 'pregnancy', href: '/pregnancy' },
+        ],
+      }),
+    ];
+    await renderWith(value(registry, [on('pregnancy')]), <TodayScreen />);
+    expect(screen.getByText('Good afternoon, Alex')).toBeTruthy();
+    expect(screen.getByText('Sunday, March 14')).toBeTruthy();
+    expect(screen.getByTestId('quick-log-open')).toBeTruthy();
+    expect(screen.queryByTestId('today-plan')).toBeNull();
+  });
+
+  it('in the morning, says how many things today and how many are yours', async () => {
+    const widgets = [
+      { id: 'a', Component: label('mine card'), priority: rank(2) },
+      { id: 'b', Component: label('mine 2 card'), priority: rank(2) },
+      { id: 'c', Component: label('next card'), priority: rank(3) },
+    ];
+    await renderWith(
+      value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')], MORNING),
+      <TodayScreen />,
+    );
+    expect(screen.getByText('Good morning, Alex')).toBeTruthy();
+    expect(screen.getByTestId('today-plan')).toHaveTextContent('3 things today, 2 for you');
+  });
+
+  it('is quiet when nothing is live or needs you, and still shows the next thing', async () => {
+    const widgets = [{ id: 'next', Component: label('next card'), priority: rank(3) }];
+    await renderWith(
+      value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')]),
+      <TodayScreen />,
+    );
+    expect(screen.getByText('Nothing needs you right now')).toBeTruthy();
+    expect(screen.getByText('next card')).toBeTruthy();
+  });
+
+  it('is not quiet with a card that needs you', async () => {
+    const widgets = [{ id: 'mine', Component: label('mine card'), priority: rank(2) }];
+    await renderWith(
+      value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')]),
+      <TodayScreen />,
+    );
+    expect(screen.queryByTestId('today-quiet')).toBeNull();
+  });
+
+  it('at night shows only the night cards, on the night colours', async () => {
+    const widgets = [
+      { id: 'baby', Component: label('baby card'), priority: rank(3), night: 'always' as const },
+      { id: 'chores', Component: label('chores card'), priority: rank(2) },
+    ];
+    await renderWith(
+      value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')], NIGHT),
+      <TodayScreen />,
+    );
+    expect(screen.getByTestId('today-screen-night')).toBeTruthy();
+    expect(screen.getByText('Tonight')).toBeTruthy();
+    expect(cards()).toEqual(['baby card']);
+    expect(screen.queryByTestId('today-quiet')).toBeNull();
+  });
+
+  it('at night without night cards is calm, with the first thing tomorrow', async () => {
+    const widgets = [
+      { id: 'next', Component: label('next card'), priority: rank(4), night: 'calm' as const },
+      { id: 'chores', Component: label('chores card'), priority: rank(2) },
+    ];
+    await renderWith(
+      value([manifest('pregnancy', { todayWidgets: widgets })], [on('pregnancy')], NIGHT),
+      <TodayScreen />,
+    );
+    expect(screen.getByText('Nothing needs you tonight')).toBeTruthy();
+    expect(cards()).toEqual(['next card']);
+  });
+
+  it.each([
+    [
+      { hasSynced: false, connected: false, connecting: true },
+      'Getting your family\u2019s things…',
+    ],
+    [
+      { hasSynced: true, connected: false, connecting: false },
+      'Saved on this phone. It will sync when you\u2019re back online.',
+    ],
+  ])('shows the sync line %o', async (status, line) => {
+    jest.mocked(useStatus).mockReturnValue({
+      uploading: false,
+      downloading: false,
+      ...status,
+    } as unknown as ReturnType<typeof useStatus>);
+    await renderWith(value([manifest('pregnancy')], [on('pregnancy')]), <TodayScreen />);
+    expect(screen.getByTestId('today-sync-line')).toHaveTextContent(line);
+  });
+
+  it('shows no sync line while everything is in step', async () => {
+    await renderWith(value([manifest('pregnancy')], [on('pregnancy')]), <TodayScreen />);
+    expect(screen.queryByTestId('today-sync-line')).toBeNull();
+  });
+
+  it('when the partner turns a module off, its cards go and one line says so', async () => {
+    const registry = [
+      manifest('pregnancy', {
+        todayWidgets: [{ id: 'w', Component: label('a card'), priority: rank(3) }],
+      }),
+    ];
+    const result = await renderWith(value(registry, [on('pregnancy')]), <TodayScreen />);
+    expect(screen.getByText('a card')).toBeTruthy();
+    await result.rerender(wrap(value(registry, []), <TodayScreen />));
+    // The card fades out where it was, then goes.
+    expect(screen.getByTestId('today-widget-pregnancy:w')).toBeTruthy();
+    expect(screen.getByTestId('today-notice')).toHaveTextContent('Sam turned off Test module.');
+    await waitFor(() => expect(screen.queryByText('a card')).toBeNull());
   });
 });
 
@@ -328,7 +476,11 @@ describe('Onboarding → life stage', () => {
 
 // --- D4: Home, pinning, the pinned tab ------------------------------------------------------------------------
 
-function pinnable(id: ModuleId, tab: 'baby' | 'chores' | 'lists', line: string | null): ModuleManifest {
+function pinnable(
+  id: ModuleId,
+  tab: 'baby' | 'chores' | 'lists',
+  line: string | null,
+): ModuleManifest {
   return manifest(id, {
     nameKey: `test.${tab}`,
     category: id === 'infant' ? 'life-stage' : 'household',
@@ -355,7 +507,9 @@ describe('Home', () => {
     expect(screen.getByTestId('home-header')).toHaveTextContent(/Alex, Sam and Robin/);
     const rows = screen.getAllByTestId(/^home-row-/).map((r) => r.props.testID as string);
     expect(rows).toEqual(['home-row-infant', 'home-row-chores', 'home-row-lists']);
-    expect(screen.getByTestId('home-row-infant')).toHaveTextContent('Test babyIn your tab barFed 2 hours ago');
+    expect(screen.getByTestId('home-row-infant')).toHaveTextContent(
+      'Test babyIn your tab barFed 2 hours ago',
+    );
     expect(screen.getByTestId('home-row-chores')).not.toHaveTextContent(/In your tab bar/);
 
     await fireEvent.press(screen.getByTestId('home-row-infant'));

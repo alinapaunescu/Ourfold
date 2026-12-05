@@ -1,10 +1,18 @@
 // Today contributions (Phase 7 task 5):
-//   * "Running now": every running timer of the family, on both phones, ranked above everything while one runs.
-//   * the baby card: the quick log and the summary for the selected baby.
+//   * "Running now": every running timer of the family, on both phones, live now (tier 1) while one runs.
+//   * the baby card: the quick log and the summary for the selected baby (tier 3).
+// Both are night cards (D5): between 22:00 and 06:00 they are what Today shows.
 import { useRouter, type Href } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
-import { MINUTE_MS, SECOND_MS, useModuleContext, useNow, type ModuleContext } from '@/core/modules';
+import {
+  MINUTE_MS,
+  SECOND_MS,
+  useModuleContext,
+  useNow,
+  type ModuleContext,
+  type TodayRank,
+} from '@/core/modules';
 import { Button, Card, Text } from '@/ui';
 
 import { ChildSwitcher } from './ChildSwitcher';
@@ -16,17 +24,15 @@ import { eligibleChildren, useInfantChildren } from './useInfantChildren';
 import { useUndoBar } from './UndoBar';
 import { useRunningTimers } from '../repo';
 
-/** Above every other card while a timer runs (a running feed matters most at 3 a.m.). */
-export const RUNNING_PRIORITY = 100;
-export const BABY_PRIORITY = 60;
-
-export function useRunningPriority(ctx: ModuleContext): number | null {
+/** Live now (D5 tier 1) while a timer runs, on both phones: a running feed matters most at 3 a.m. */
+export function useRunningRank(ctx: ModuleContext): TodayRank | null {
   const { rows, isLoading } = useRunningTimers(ctx.familyId);
-  return !isLoading && rows.length > 0 ? RUNNING_PRIORITY : null;
+  return !isLoading && rows.length > 0 ? { tier: 1 } : null;
 }
 
-export function babyPriority(ctx: ModuleContext): number | null {
-  return eligibleChildren(ctx.children).length > 0 ? BABY_PRIORITY : null;
+/** The baby summary with its quick log is coming up (tier 3). */
+export function babyRank(ctx: ModuleContext): TodayRank | null {
+  return eligibleChildren(ctx.children).length > 0 ? { tier: 3 } : null;
 }
 
 export function RunningTimersCard() {

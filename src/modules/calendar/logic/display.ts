@@ -1,6 +1,6 @@
 // Turning occurrences and merged calendar items into what the views show: items per day in the viewer's zone,
 // member-colour dots for the month, filters, and the "Next up" list. Pure and tested.
-import type { CalendarItem, ModuleId } from '@/core/modules';
+import type { CalendarItem, ModuleId, TodayRank } from '@/core/modules';
 import {
   addDays,
   addMinutes,
@@ -154,12 +154,17 @@ export function nextUp(
     .slice(0, limit);
 }
 
-export const SOON_MINUTES = 60;
+/** "Coming up" on Today means starting within this many minutes (D5 tier 3); later events are good to know. */
+export const SOON_MINUTES = 180;
 
-/** Today priority: hidden with nothing coming; above the chores' "open" card when something starts within the hour. */
-export function nextUpPriority(upcoming: readonly Occurrence[], now: Instant, tz: TimeZoneId): number | null {
+/**
+ * Where "Next up" stands on Today (D5 tiers): the first timed event within 3 hours is coming up (3), anything later
+ * or all-day is good to know (4); sooner comes first within a tier. Hidden with nothing coming.
+ */
+export function nextUpRank(upcoming: readonly Occurrence[], now: Instant, tz: TimeZoneId): TodayRank | null {
   const first = upcoming.find((o) => !o.allDay) ?? upcoming[0];
   if (!first) return null;
-  const minutes = (instantToMillis(occurrenceStart(first, tz)) - instantToMillis(now)) / 60_000;
-  return !first.allDay && minutes <= SOON_MINUTES ? 70 : 50;
+  const start = occurrenceStart(first, tz);
+  const minutes = (instantToMillis(start) - instantToMillis(now)) / 60_000;
+  return { tier: !first.allDay && minutes <= SOON_MINUTES ? 3 : 4, soonest: start };
 }

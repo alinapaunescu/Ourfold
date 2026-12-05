@@ -6,7 +6,7 @@ import { Text } from './Text';
 
 export interface QuietCardProps {
   title?: string;
-  children: ReactNode;
+  children?: ReactNode;
   testID?: string;
 }
 
@@ -14,7 +14,7 @@ export function QuietCard({ title, children, testID }: QuietCardProps) {
   return (
     <Card variant="quiet" {...(testID ? { testID } : {})}>
       {title ? <Text variant="label">{title}</Text> : null}
-      {typeof children === 'string' ? <Text>{children}</Text> : children}
+      {typeof children === 'string' ? <Text>{children}</Text> : (children ?? null)}
     </Card>
   );
 }

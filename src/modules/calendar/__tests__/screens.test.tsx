@@ -13,7 +13,7 @@ import { MINUTE_MS, type ModuleManifest } from '@/core/modules';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { useCalendarStore } from '../components/calendarStore';
-import { NextUpCard, useNextUpPriority } from '../components/NextUpCard';
+import { NextUpCard, useNextUpRank } from '../components/NextUpCard';
 import { overrideId } from '../logic/edit';
 import { calendarManifest } from '../manifest';
 import CalendarScreen, { rangeFor } from '../screens/CalendarScreen';
@@ -422,12 +422,12 @@ describe('Next up', () => {
     expect(screen.getByText(/^Tomorrow at 3:00/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('next-up-party'));
     expect(mockRouter.push).toHaveBeenCalledWith('/calendar/event/party');
-    const { result } = await renderHook(() => useNextUpPriority(ctxValue.ctx), { wrapper: Wrapper });
-    expect(result.current).toBe(70);
+    const { result } = await renderHook(() => useNextUpRank(ctxValue.ctx), { wrapper: Wrapper });
+    expect(result.current).toEqual({ tier: 3, soonest: instant('2027-03-17T14:00:00Z') });
   });
 
   it('hides itself with nothing coming', async () => {
-    const { result } = await renderHook(() => useNextUpPriority(ctxValue.ctx), { wrapper: Wrapper });
+    const { result } = await renderHook(() => useNextUpRank(ctxValue.ctx), { wrapper: Wrapper });
     expect(result.current).toBeNull();
   });
 
@@ -472,14 +472,15 @@ describe('Next up', () => {
       expect(screen.getByText(/^Tomorrow at 9:00/)).toBeTruthy();
     });
 
-    it('ranks itself higher once something starts within the hour', async () => {
+    it('moves up to coming up (tier 3) once something starts within 3 hours', async () => {
+      clock.set('2027-03-17T11:30:00Z'); // 07:30 in New York
       mockRows.events = [eventRow('swim', 'Swim')]; // 11:00 to 12:00 today
-      const { result } = await renderHook(() => useNextUpPriority(ctxValue.ctx), { wrapper: Wrapper });
-      expect(result.current).toBe(50); // 90 minutes away
+      const { result } = await renderHook(() => useNextUpRank(ctxValue.ctx), { wrapper: Wrapper });
+      expect(result.current?.tier).toBe(4); // 3 h 30 away: good to know
 
-      clock.set('2027-03-17T14:15:00Z'); // 10:15
+      clock.set('2027-03-17T12:15:00Z'); // 08:15
       await tick();
-      expect(result.current).toBe(70);
+      expect(result.current).toEqual({ tier: 3, soonest: instant('2027-03-17T15:00:00Z') });
     });
   });
 });

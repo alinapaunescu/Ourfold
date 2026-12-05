@@ -22,7 +22,7 @@ export { moveHomeRow, pinnedModule, planHomeRows, planPin, visiblePinnedTab, typ
 export { tabName, useHomeNotice, useOpenModule, usePinning, type Pinning } from './pinning';
 export { ModuleRootScreen, type ModuleRootScreenProps } from './shell/ModuleRootScreen';
 export { useIsTabRoot } from './shell/pinnedTab';
-export { MINUTE_MS, SECOND_MS, useNow, useToday, useTodayOn } from './useNow';
+export { MINUTE_MS, SECOND_MS, useDayPart, useNow, useToday, useTodayOn } from './useNow';
 export {
   PRESET_IDS,
   PRESET_MODULES,
@@ -47,5 +47,7 @@ export type {
   PinnedTabRoute,
   QuickAction,
   RequirementResult,
+  TodayRank,
+  TodayTier,
   TodayWidget,
 } from './types';

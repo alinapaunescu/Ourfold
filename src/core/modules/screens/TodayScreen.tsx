@@ -1,17 +1,18 @@
-// The Today tab. The "+" quick log left the global header in D4 and sits in Today's own header; D5 redesigns
-// the feed and its "+".
-import { useTranslation } from '@/core/i18n';
-import { Screen, ScreenHeader } from '@/ui';
+// The Today tab (D5). Between 22:00 and 06:00 it uses the night colours (G5: no white surfaces at night); the feed
+// itself decides what shows.
+import { NightTheme, Screen } from '@/ui';
 
 import { TodayFeed } from '../components/TodayFeed';
-import { QuickLogButton } from '../shell/QuickLogSheet';
+import { useModules } from '../context';
+import { useDayPart } from '../useNow';
 
 export default function TodayScreen() {
-  const { t } = useTranslation();
-  return (
-    <Screen edges={['top']} testID="today-screen">
-      <ScreenHeader title={t('tabs.today')} right={<QuickLogButton />} testID="today-header" />
+  const { ctx } = useModules();
+  const night = useDayPart(ctx.timeZone) === 'night';
+  const screen = (
+    <Screen edges={['top']} testID={night ? 'today-screen-night' : 'today-screen'}>
       <TodayFeed />
     </Screen>
   );
+  return night ? <NightTheme>{screen}</NightTheme> : screen;
 }

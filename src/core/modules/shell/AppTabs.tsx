@@ -2,14 +2,16 @@
 // is always declared, in this fixed order; the module tabs are hidden with `href: null` unless this person pinned
 // that module and it's on (leaving a screen out breaks the navigation state). The app opens on Today (the anchor).
 // Screens draw their own header (ScreenHeader), so the tab navigator shows none. If the open pinned tab's module is
-// switched off, the layout moves to Home with one quiet line (useLeaveTurnedOffTab).
-import { Tabs } from 'expo-router';
+// switched off, the layout moves to Home with one quiet line (useLeaveTurnedOffTab). While Today is open at night
+// (22:00–06:00) the tab bar takes the night colours too, so nothing white is left on screen (D5, G5).
+import { Tabs, usePathname } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
-import { Icon, useTheme, type IconName } from '@/ui';
+import { Icon, NightTheme, palette, useTheme, type IconName } from '@/ui';
 
 import { useModules } from '../context';
 import { tabName, usePinning } from '../pinning';
+import { useDayPart } from '../useNow';
 import { useLeaveTurnedOffTab } from './pinnedTab';
 
 /** Expo Router reads this from the (tabs) layout: Today is the tab under any deep link (router settings). */
@@ -23,7 +25,11 @@ export const PINNABLE_TABS = ['baby', 'chores', 'lists'] as const;
 function tabIcon(name: IconName) {
   function TabIcon({ focused }: { focused: boolean }) {
     return (
-      <Icon name={name} colorToken={focused ? 'primary' : 'textMuted'} weight={focused ? 'fill' : 'regular'} />
+      <Icon
+        name={name}
+        colorToken={focused ? 'primary' : 'textMuted'}
+        weight={focused ? 'fill' : 'regular'}
+      />
     );
   }
   return TabIcon;
@@ -32,8 +38,11 @@ function tabIcon(name: IconName) {
 export default function AppTabs() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { registry } = useModules();
+  const { registry, ctx } = useModules();
   const { tab } = usePinning();
+  const pathname = usePathname();
+  const night = useDayPart(ctx.timeZone) === 'night' && pathname === '/today';
+  const bar = night ? palette.night : colors;
   useLeaveTurnedOffTab();
 
   const fixed = (name: string, title: string, icon: IconName) => (
@@ -63,18 +72,23 @@ export default function AppTabs() {
   };
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-      }}
-    >
-      {fixed('home', t('tabs.home'), 'home')}
-      {fixed('calendar', t('tabs.calendar'), 'calendar')}
-      {fixed('today', t('tabs.today'), 'today')}
-      {PINNABLE_TABS.map(pinnable)}
-      {fixed('settings', t('tabs.settings'), 'settings')}
-    </Tabs>
+    <NightTheme on={night}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: bar.primary,
+          tabBarInactiveTintColor: bar.textMuted,
+          ...(night
+            ? { tabBarStyle: { backgroundColor: bar.background, borderTopColor: bar.border } }
+            : {}),
+        }}
+      >
+        {fixed('home', t('tabs.home'), 'home')}
+        {fixed('calendar', t('tabs.calendar'), 'calendar')}
+        {fixed('today', t('tabs.today'), 'today')}
+        {PINNABLE_TABS.map(pinnable)}
+        {fixed('settings', t('tabs.settings'), 'settings')}
+      </Tabs>
+    </NightTheme>
   );
 }

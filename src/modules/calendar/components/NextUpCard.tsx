@@ -1,11 +1,12 @@
-// Today contribution "Next up": the next three events today and tomorrow (the calendar's own events). Ranked
-// above the chores' "to do" card when something starts within the hour; hidden when nothing is coming.
+// Today contribution "Next up": the next three events today and tomorrow (the calendar's own events). Coming up
+// (tier 3) when something starts within 3 hours, else good to know (tier 4); hidden when nothing is coming. On a
+// calm night (no baby cards) it is the first thing tomorrow.
 import { useRouter, type Href } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { MINUTE_MS, useModuleContext, useNow, type ModuleContext } from '@/core/modules';
+import { MINUTE_MS, useModuleContext, useNow, type ModuleContext, type TodayRank } from '@/core/modules';
 import {
   addDays,
   formatWallTime,
@@ -16,12 +17,12 @@ import {
 } from '@/core/time';
 import { Button, Card, Text, minTouchTarget, spacing } from '@/ui';
 
-import { eventHref, nextUp, nextUpPriority } from '../logic/display';
+import { eventHref, nextUp, nextUpRank } from '../logic/display';
 import type { Occurrence } from '../logic/occurrences';
 import { useOccurrences } from '../repo';
 
-// Today stays mounted for hours, so "now" ticks every minute: what has ended drops off, the card ranks itself higher
-// when something starts within the hour, and the window moves on at midnight. A `clock.now()` read in render would
+// Today stays mounted for hours, so "now" ticks every minute: what has ended drops off, the card moves up a tier
+// when something starts within 3 hours, and the window moves on at midnight. A `clock.now()` read in render would
 // not: the React Compiler memoizes it on `clock` alone.
 function useNextUp(ctx: Pick<ModuleContext, 'timeZone'>) {
   const now = useNow(MINUTE_MS);
@@ -32,9 +33,9 @@ function useNextUp(ctx: Pick<ModuleContext, 'timeZone'>) {
 }
 
 /** The widget's `usePriority` (a hook: it reads the module's own data). */
-export function useNextUpPriority(ctx: ModuleContext): number | null {
+export function useNextUpRank(ctx: ModuleContext): TodayRank | null {
   const { upcoming, now, isLoading } = useNextUp(ctx);
-  return isLoading ? null : nextUpPriority(upcoming, now, ctx.timeZone);
+  return isLoading ? null : nextUpRank(upcoming, now, ctx.timeZone);
 }
 
 function useWhen(): (o: Occurrence, now: Instant, tz: TimeZoneId) => string {

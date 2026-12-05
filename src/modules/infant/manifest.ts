@@ -1,15 +1,15 @@
 // Infant tracking (Phase 7): feeds, sleep, diapers, medication, temperature and growth, shared live between the
 // parents. Contributes a Home row ("Last feed 2 h ago"), a pinnable tab (pinned by default while it's on), two Today
-// cards (running timers, ranked first while one runs; the baby card with the quick log), quick actions, and the
+// cards (running timers, live now while one runs; the baby card with the quick log; both shown at night), quick actions, and the
 // infant.careEventLogged event (repo.ts).
 import type { ModuleManifest, RequirementResult } from '@/core/modules';
 
 import { useInfantHomeLine } from './components/homeLine';
 import {
   BabyCard,
-  babyPriority,
+  babyRank,
   RunningTimersCard,
-  useRunningPriority,
+  useRunningRank,
 } from './components/TodayCards';
 import { INFANT_TABLES } from './schema';
 
@@ -42,8 +42,8 @@ export const infantManifest: ModuleManifest = {
   homeRow: { order: 0, useLine: useInfantHomeLine },
   tab: { pinnable: true, route: '/(tabs)/baby' },
   todayWidgets: [
-    { id: 'running', Component: RunningTimersCard, usePriority: useRunningPriority },
-    { id: 'baby', Component: BabyCard, priority: babyPriority },
+    { id: 'running', Component: RunningTimersCard, usePriority: useRunningRank, night: 'always' },
+    { id: 'baby', Component: BabyCard, priority: babyRank, night: 'always' },
   ],
   quickActions: [
     { id: 'log', labelKey: 'infant.quickActions.log', icon: 'baby', href: '/infant' },

@@ -9,8 +9,16 @@ import {
   mergeCalendarItems,
   rankTodayWidgets,
   TODAY_CAP,
+  todayView,
 } from '../surfaces';
-import type { CalendarItem, ModuleContext, ModuleId, ModuleManifest, TodayWidget } from '../types';
+import type {
+  CalendarItem,
+  ModuleContext,
+  ModuleId,
+  ModuleManifest,
+  TodayRank,
+  TodayWidget,
+} from '../types';
 
 const Dummy = () => null;
 
@@ -38,59 +46,110 @@ function manifest(id: ModuleId, extra: Partial<ModuleManifest> = {}): ModuleMani
   };
 }
 
-const widget = (id: string, priority: number | null | (() => number | null)): TodayWidget => ({
+type RankInput = TodayRank | null | (() => TodayRank | null);
+const widget = (id: string, rank: RankInput, night?: 'always' | 'calm'): TodayWidget => ({
   id,
   Component: Dummy,
-  priority: typeof priority === 'function' ? priority : () => priority,
+  priority: typeof rank === 'function' ? rank : () => rank,
+  ...(night ? { night } : {}),
 });
+const tier = (value: number, soonest?: string): TodayRank =>
+  ({ tier: value, ...(soonest ? { soonest: instant(soonest) } : {}) }) as TodayRank;
+const keys = (items: readonly { key: string }[]) => items.map((w) => w.key);
 
 describe('rankTodayWidgets', () => {
-  it('ranks hook-based widgets by their reported priority, hidden until reported', () => {
-    const hooked: TodayWidget = { id: 'hook', Component: () => null, usePriority: () => 0 };
-    const enabled = [manifest('chores', { todayWidgets: [hooked, widget('plain', 50)] })];
-    expect(rankTodayWidgets(enabled, ctx).visible.map((w) => w.key)).toEqual(['chores:plain']);
-    const reported = new Map([['chores:hook', 90]]);
-    expect(rankTodayWidgets(enabled, ctx, undefined, reported).visible.map((w) => w.key)).toEqual([
+  it('ranks hook-based widgets by their reported rank, hidden until reported', () => {
+    const hooked: TodayWidget = { id: 'hook', Component: () => null, usePriority: () => tier(1) };
+    const enabled = [manifest('chores', { todayWidgets: [hooked, widget('plain', tier(3))] })];
+    expect(keys(rankTodayWidgets(enabled, ctx).visible)).toEqual(['chores:plain']);
+    const reported = new Map([['chores:hook', tier(1)]]);
+    expect(keys(rankTodayWidgets(enabled, ctx, undefined, reported).visible)).toEqual([
       'chores:hook',
       'chores:plain',
     ]);
-    const hidden = new Map<string, number | null>([['chores:hook', null]]);
+    const hidden = new Map<string, TodayRank | null>([['chores:hook', null]]);
     expect(rankTodayWidgets(enabled, ctx, undefined, hidden).visible).toHaveLength(1);
   });
 
-  it('drops null priorities and sorts descending', () => {
-    const plan = rankTodayWidgets(
+  // The ranking table (D5): tier first, then the soonest moment, then registry order, then widget order.
+  it.each([
+    [
+      'tier ascending',
       [
-        manifest('infant', {
-          todayWidgets: [widget('a', 10), widget('hidden', null), widget('b', 30)],
-        }),
+        ['a', tier(4)],
+        ['b', tier(1)],
+        ['c', tier(2)],
       ],
+      ['b', 'c', 'a'],
+    ],
+    [
+      'soonest first within a tier',
+      [
+        ['late', tier(3, '2027-03-14T13:00:00Z')],
+        ['soon', tier(3, '2027-03-14T11:00:00Z')],
+      ],
+      ['soon', 'late'],
+    ],
+    [
+      'a card with a time before one without',
+      [
+        ['none', tier(3)],
+        ['timed', tier(3, '2027-03-14T18:00:00Z')],
+      ],
+      ['timed', 'none'],
+    ],
+    [
+      'tier beats soonest',
+      [
+        ['t4', tier(4, '2027-03-14T10:30:00Z')],
+        ['t3', tier(3, '2027-03-14T20:00:00Z')],
+      ],
+      ['t3', 't4'],
+    ],
+    [
+      'ties keep widget order',
+      [
+        ['x', tier(2)],
+        ['y', tier(2)],
+      ],
+      ['x', 'y'],
+    ],
+    [
+      'null hides',
+      [
+        ['shown', tier(5)],
+        ['hidden', null],
+      ],
+      ['shown'],
+    ],
+  ] as [string, [string, TodayRank | null][], string[]][])('%s', (_name, input, expected) => {
+    const plan = rankTodayWidgets(
+      [manifest('infant', { todayWidgets: input.map(([id, rank]) => widget(id, rank)) })],
       ctx,
     );
-    expect(plan.visible.map((w) => w.key)).toEqual(['infant:b', 'infant:a']);
-    expect(plan.more).toEqual([]);
+    expect(keys(plan.visible)).toEqual(expected.map((id) => `infant:${id}`));
   });
 
   it('breaks ties by registry order, then by widget order', () => {
     const plan = rankTodayWidgets(
       [
-        manifest('infant', { todayWidgets: [widget('x', 5), widget('y', 5)] }),
-        manifest('chores', { todayWidgets: [widget('z', 5)] }),
+        manifest('infant', { todayWidgets: [widget('x', tier(3)), widget('y', tier(3))] }),
+        manifest('chores', { todayWidgets: [widget('z', tier(3))] }),
       ],
       ctx,
     );
-    expect(plan.visible.map((w) => w.key)).toEqual(['infant:x', 'infant:y', 'chores:z']);
+    expect(keys(plan.visible)).toEqual(['infant:x', 'infant:y', 'chores:z']);
   });
 
   it('shows the first 6 and puts the rest behind "Show more"', () => {
-    const widgets = Array.from({ length: 9 }, (_, i) => widget(`w${i}`, i));
+    const widgets = Array.from({ length: 9 }, (_, i) => widget(`w${i}`, tier((i % 5) + 1)));
     const plan = rankTodayWidgets([manifest('infant', { todayWidgets: widgets })], ctx);
     expect(TODAY_CAP).toBe(6);
-    expect(plan.visible.map((w) => w.priority)).toEqual([8, 7, 6, 5, 4, 3]);
-    expect(plan.more.map((w) => w.priority)).toEqual([2, 1, 0]);
+    expect(plan.visible.map((w) => w.tier)).toEqual([1, 1, 2, 2, 3, 3]);
+    expect(plan.more.map((w) => w.tier)).toEqual([4, 4, 5]);
   });
 
-  it('hides a widget whose priority throws or is not a finite number', () => {
+  it('hides a widget whose rank throws or is not a tier 1–5', () => {
     const plan = rankTodayWidgets(
       [
         manifest('infant', {
@@ -98,41 +157,98 @@ describe('rankTodayWidgets', () => {
             widget('boom', () => {
               throw new Error('x');
             }),
-            widget('nan', Number.NaN),
-            widget('fine', 1),
+            widget('zero', tier(0)),
+            widget('six', tier(6)),
+            widget('nan', tier(Number.NaN)),
+            widget('fine', tier(5)),
           ],
         }),
       ],
       ctx,
     );
-    expect(plan.visible.map((w) => w.key)).toEqual(['infant:fine']);
+    expect(keys(plan.visible)).toEqual(['infant:fine']);
   });
 
   it('passes the module context to priority functions', () => {
     const seen: ModuleContext[] = [];
     rankTodayWidgets(
-      [manifest('infant', { todayWidgets: [widget('a', () => (seen.push(ctx), 1))] })],
+      [manifest('infant', { todayWidgets: [widget('a', () => (seen.push(ctx), tier(1)))] })],
       ctx,
     );
     expect(seen).toHaveLength(1);
   });
 
-  it('property: never more than the cap visible, sorted descending, nothing lost', () => {
+  it('property: never more than the cap visible, tiers ascending, nothing lost', () => {
     fc.assert(
       fc.property(
-        fc.array(fc.option(fc.integer({ min: -100, max: 100 })), { maxLength: 20 }),
-        (priorities) => {
-          const widgets = priorities.map((p, i) => widget(`w${i}`, p));
+        fc.array(fc.option(fc.integer({ min: 1, max: 5 })), { maxLength: 20 }),
+        (tiers) => {
+          const widgets = tiers.map((t, i) => widget(`w${i}`, t === null ? null : tier(t)));
           const plan = rankTodayWidgets([manifest('infant', { todayWidgets: widgets })], ctx);
           const all = [...plan.visible, ...plan.more];
           expect(plan.visible.length).toBeLessThanOrEqual(TODAY_CAP);
-          expect(all).toHaveLength(priorities.filter((p) => p !== null).length);
+          expect(all).toHaveLength(tiers.filter((t) => t !== null).length);
           for (let i = 1; i < all.length; i += 1) {
-            expect(all[i - 1]!.priority).toBeGreaterThanOrEqual(all[i]!.priority);
+            expect(all[i - 1]!.tier).toBeLessThanOrEqual(all[i]!.tier);
           }
         },
       ),
     );
+  });
+});
+
+describe('todayView', () => {
+  const plan = (...items: [string, TodayRank | null, ('always' | 'calm')?][]) =>
+    rankTodayWidgets(
+      [
+        manifest('infant', {
+          todayWidgets: items.map(([id, rank, night]) => widget(id, rank, night)),
+        }),
+      ],
+      ctx,
+    );
+
+  it('is quiet in the day when nothing is in tier 1 or 2', () => {
+    const view = todayView(plan(['next', tier(3)], ['anyone', tier(4)]), 'day');
+    expect(view).toMatchObject({ mode: 'day', quiet: true, total: 2, forYou: 0 });
+    expect(keys(view.visible)).toEqual(['infant:next', 'infant:anyone']);
+  });
+
+  it('is not quiet with a live card or one that needs you, and counts yours for the plan line', () => {
+    expect(todayView(plan(['timer', tier(1)]), 'morning').quiet).toBe(false);
+    const view = todayView(
+      plan(['mine', tier(2)], ['mine2', tier(2)], ['next', tier(3)]),
+      'morning',
+    );
+    expect(view).toMatchObject({ quiet: false, total: 3, forYou: 2 });
+  });
+
+  it('at night shows only the night cards', () => {
+    const view = todayView(
+      plan(
+        ['timer', tier(1), 'always'],
+        ['chores', tier(2)],
+        ['next', tier(3), 'calm'],
+        ['baby', tier(3), 'always'],
+      ),
+      'night',
+    );
+    expect(view.mode).toBe('night');
+    expect(view.quiet).toBe(false);
+    expect(keys(view.visible)).toEqual(['infant:timer', 'infant:baby']);
+  });
+
+  it('at night without night cards is calm: quiet, with the first thing tomorrow', () => {
+    const view = todayView(plan(['chores', tier(2)], ['next', tier(4), 'calm']), 'night');
+    expect(view).toMatchObject({ mode: 'calm', quiet: true });
+    expect(keys(view.visible)).toEqual(['infant:next']);
+  });
+
+  it('keeps "Show N more" past the cap', () => {
+    const many = Array.from({ length: 8 }, (_, i) => [`w${i}`, tier(3)] as [string, TodayRank]);
+    const view = todayView(plan(...many), 'evening');
+    expect(view.visible).toHaveLength(6);
+    expect(view.more).toHaveLength(2);
   });
 });
 
