@@ -80,6 +80,70 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D1: Design tokens and theme (2026-12-05)
+
+**Status:** code done, waiting for the owner's checks and approval. Gates: G-c ✅, G-d ✅ (Figtree).
+
+### Built (tasks 1–7)
+- **Tokens** (`src/ui/theme/tokens.ts`): the light and dark palettes are the approved olive/terracotta values,
+  plus a new `night` set (blank design cells use the dark value) and `accentSoft` + `primarySoft` in every set.
+  `ColorScheme` is now `'light' | 'dark' | 'night'`. Radii gain `card` 16, `button` 14, `sheet` 22, `tile` 22 (old
+  names kept). Member colours: teal, blue, violet, ochre, rose, **slate**; clay is listed in `retiredMemberColors`.
+- **Typography:** Figtree, one family per weight (`fonts.regular/medium/semiBold/bold` = the file names and
+  PostScript names). `fontWeight` is removed from the type scale on purpose: React Native's Android font manager
+  (`ReactFontManager.kt`) looks for `<family>_bold.ttf` when a weight is set and otherwise falls back to the
+  system font. Sizes unchanged. The calendar month and timeline views pass the font families to their libraries.
+- **Fonts linked** through the `expo-font` config plugin in `app.config.ts` (the four TTFs in `assets/fonts/`).
+  `npx expo config --type prebuild` resolves it. Until the new dev build is installed, text falls back to the
+  system font (no crash).
+- **Effective theme** (`src/ui/theme/index.ts`): `useTheme()` returns `{ scheme, colors }` from the pure
+  `resolveScheme(night, preference, system)`: `NightTheme` wins, then the person's choice from the new zustand
+  store `preferenceStore.ts` (`'system' | 'light' | 'dark'`, default system, memory only until D12), then the
+  system (null or unspecified = light). The root layout's navigation theme and status bar now follow the
+  effective scheme instead of the system one.
+- **Contrast** (`contrast.ts`): `contrastRatio(a, b)` (WCAG 2). All required pairs pass, so no approved colour
+  needed changing: text on background/surface 14.2/15.7 (light), 15.1/13.4 (dark), 9.3/8.5 (night); muted text
+  on background 5.2 (light), 7.5 (dark), 4.8 (night, needed 3); text on olive 5.7 (light), 8.8 (dark).
+- **Clay → slate:** migration `0017_member_colour_slate.sql` rewrites existing clay in `profiles` and
+  `family_members` and adds a trigger (`private.retire_member_colour`) that keeps rewriting it, because a build
+  from before D1 still offers clay. pgTAP `080-member-colour.sql` (5 assertions). On the phone, the core/family
+  zod row schemas map clay to slate (`displayMemberColor`), so an unsynced old row never shows it anywhere
+  (members, profile, calendar, chores). `useColorNames` and `en.json` have Slate instead of Clay.
+- **Raw colours:** none left in `src/**/*.tsx` outside the theme (only `'transparent'`). The Android notification
+  accent in `app.config.ts` is now olive `#5F6D2F`.
+- **Undo:** `UNDO_TOAST_MS = 6000` (G4); the household toast test now checks it is still there at 5.999 s and
+  gone at 6 s.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **774 tests** (25 new in `src/ui/__tests__/theme.test.tsx`:
+  contrast pairs per scheme, same keys in every set, no white at night, Figtree per weight and no `fontWeight`,
+  slate/clay, `resolveScheme` table, `NightTheme` and the preference in a render), all 6 time zones.
+- The household calendar-source test now shows Sam's stored clay as slate through the real core member query.
+- `npx supabase test db`: **not run** (R28), see open questions. Migration 0017 and `080-member-colour.sql`
+  are untested against a database.
+
+### Deviations
+- `fontWeight` removed from `typography` (see above); the plan only said "map weights to families".
+- Clay is also rewritten by a trigger, not only once, so old app builds can't bring it back.
+- The theme preference is memory-only until D12 stores it in `prefs`.
+- Charts (`src/ui/charts.tsx`) keep the system font: Skia needs its own font loading, left for when charts are
+  restyled (D8).
+
+### Owner's steps (Android; iPhone paused)
+1. Push migration 0017 to `ourfold-dev` (`npx supabase db push`), or let Claude run it with your OK. No Sync
+   Streams change.
+2. New Android dev build (fonts): `eas build --profile development --platform android`, install on both emulators.
+3. Check on both emulators: light and dark both look olive and cream; text is Figtree (rounder "a" and "g" than
+   Roboto); a member who had clay shows slate on both phones; Undo stays about 6 s.
+
+### Open questions
+- `supabase test db` could not run: since the last reboot Windows reserves TCP ports 54264–54363, which includes
+  the local database port 54322 (`netsh interface ipv4 show excludedportrange protocol=tcp`). The usual fix is
+  `net stop winnat; net start winnat` in an Administrator PowerShell (or a reboot), then `npx supabase db start`
+  and `npx supabase test db`. Run it before pushing migration 0017.
+
+---
+
 ## D0: Decisions and plan updates (2026-12-05)
 
 Documents only; no code changed. The master plan, the stack list and the ADRs now match the approved designs.

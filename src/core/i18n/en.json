@@ -180,11 +180,11 @@
   },
   "color": {
     "teal": "Teal",
-    "clay": "Clay",
     "blue": "Blue",
     "violet": "Violet",
     "ochre": "Ochre",
-    "rose": "Rose"
+    "rose": "Rose",
+    "slate": "Slate"
   },
   "family": {
     "homeZone": "Home time zone: {{zone}}",

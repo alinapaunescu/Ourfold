@@ -1,36 +1,56 @@
 // Design tokens (R16). Components never use raw colours or magic numbers; they read these.
 
-export const palette = {
-  light: {
-    background: '#FBF8F4',
-    surface: '#FFFFFF',
-    surfaceMuted: '#F2EDE6',
-    border: '#E4DDD3',
-    text: '#1F1B16',
-    textMuted: '#6B6259',
-    primary: '#3E6B5A',
-    primaryText: '#FFFFFF',
-    accent: '#C9845B',
-    danger: '#B3443A',
-    focus: '#2F5BD3',
-  },
-  dark: {
-    background: '#141210',
-    surface: '#1E1B18',
-    surfaceMuted: '#2A2622',
-    border: '#3A342E',
-    text: '#F3EEE8',
-    textMuted: '#B3A99E',
-    primary: '#7FB59F',
-    primaryText: '#0F1A15',
-    accent: '#E0A47E',
-    danger: '#E07A70',
-    focus: '#8EA9F5',
-  },
-} as const;
+// Olive and terracotta (ADR 011, docs/redesign_plan.md D1). Colour jobs (G3): primary = olive, the way forward;
+// accent = terracotta, only for "+", running timers and overdue (at most one per screen); danger = real errors.
+const light = {
+  background: '#F7F3EA',
+  surface: '#FFFFFF',
+  surfaceMuted: '#EFEADD',
+  border: '#E3DCCB',
+  text: '#22241A',
+  textMuted: '#67665A',
+  primary: '#5F6D2F',
+  primaryText: '#FFFFFF',
+  primarySoft: '#E8ECD6',
+  accent: '#B5562F',
+  accentSoft: '#F6E3D8',
+  danger: '#B3261E',
+  focus: '#2F5BD3',
+};
+
+const dark: Record<keyof typeof light, string> = {
+  background: '#16180F',
+  surface: '#202419',
+  surfaceMuted: '#2A2F21',
+  border: '#3A3F2E',
+  text: '#EFECDF',
+  textMuted: '#ABA892',
+  primary: '#B3C27A',
+  primaryText: '#1A1E0E',
+  primarySoft: '#2F3522',
+  accent: '#E8916B',
+  accentSoft: '#3A2418',
+  danger: '#F2B8B5',
+  focus: '#8EA9F5',
+};
+
+/** The dim 3 a.m. set (D9): no white anywhere. Tokens the design leaves blank use the dark value. */
+const night: Record<keyof typeof light, string> = {
+  ...dark,
+  background: '#0E0C08',
+  surface: '#1B1611',
+  border: '#2A211A',
+  text: '#E9A27F',
+  textMuted: '#8C7A6B',
+  primarySoft: '#2B1C14',
+  accent: '#E9A27F',
+  accentSoft: '#2B1C14',
+};
+
+export const palette = { light, dark, night } as const;
 
 export type ColorScheme = keyof typeof palette;
-export type ColorToken = keyof (typeof palette)['light'];
+export type ColorToken = keyof typeof light;
 export type Colors = Record<ColorToken, string>;
 
 export const spacing = {
@@ -48,17 +68,33 @@ export const radii = {
   md: 12,
   lg: 20,
   pill: 999,
+  card: 16,
+  button: 14,
+  sheet: 22,
+  tile: 22,
 } as const;
 
 /** Minimum touch target in points (R17). */
 export const minTouchTarget = 44;
 
+/**
+ * Figtree (ADR 011), one font family per weight. The names are the files in assets/fonts (Android loads
+ * `assets/fonts/<name>.ttf`) and each file's PostScript name (iOS). Never combine them with `fontWeight`:
+ * Android then looks for `<name>_bold.ttf` and falls back to the system font.
+ */
+export const fonts = {
+  regular: 'Figtree-Regular',
+  medium: 'Figtree-Medium',
+  semiBold: 'Figtree-SemiBold',
+  bold: 'Figtree-Bold',
+} as const;
+
 export const typography = {
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
-  heading: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  title: { fontSize: 28, lineHeight: 34, fontFamily: fonts.bold },
+  heading: { fontSize: 20, lineHeight: 26, fontFamily: fonts.semiBold },
+  body: { fontSize: 16, lineHeight: 22, fontFamily: fonts.regular },
+  label: { fontSize: 15, lineHeight: 20, fontFamily: fonts.semiBold },
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: fonts.regular },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
@@ -69,12 +105,17 @@ export type TypographyVariant = keyof typeof typography;
  */
 export const memberColors = [
   '#3E8E7E', // teal
-  '#C9845B', // clay
   '#5B7FC9', // blue
   '#9B6BC2', // violet
   '#C2A23A', // ochre
   '#C26B8E', // rose
+  '#607D8B', // slate (replaces clay, which was nearly the accent; ADR 011)
 ] as const;
+
+/** Retired member colours and what they are shown as. Migration 0017 rewrites them on the server. */
+export const retiredMemberColors: Readonly<Record<string, string>> = {
+  '#C9845B': '#607D8B', // clay → slate
+};
 
 /** Fixed component sizes, in points. */
 export const sizes = {

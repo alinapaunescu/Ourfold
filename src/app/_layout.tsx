@@ -41,14 +41,16 @@ function RootStack() {
 export default function RootLayout() {
   const { t } = useTranslation();
   const { scheme, colors } = useTheme();
-  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const base = scheme === 'light' ? DefaultTheme : DarkTheme;
   const navigationTheme = {
     ...base,
     colors: {
       ...base.colors,
+      primary: colors.primary,
       background: colors.background,
       card: colors.surface,
       text: colors.text,
+      border: colors.border,
     },
   };
   const config = getEnv();
@@ -56,7 +58,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <ThemeProvider value={navigationTheme}>
-        <StatusBar style="auto" />
+        <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
         {config.ok ? (
           <AuthProvider>
             <DbProvider schema={schema} fallback={<LoadingView label={t('common.loading')} />}>

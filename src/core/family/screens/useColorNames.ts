@@ -1,6 +1,6 @@
 import { useTranslation } from '@/core/i18n';
 
-const keys = ['teal', 'clay', 'blue', 'violet', 'ochre', 'rose'] as const;
+const keys = ['teal', 'blue', 'violet', 'ochre', 'rose', 'slate'] as const;
 
 /** Accessible names for `memberColors`, in the same order. */
 export function useColorNames(): string[] {

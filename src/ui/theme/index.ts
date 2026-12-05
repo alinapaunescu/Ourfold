@@ -1,27 +1,57 @@
+import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { Platform, useColorScheme, type ViewStyle } from 'react-native';
 
+import { useThemePreference, type ThemePreference } from './preferenceStore';
 import {
+  fonts,
   memberColors,
   minTouchTarget,
   palette,
   radii,
+  retiredMemberColors,
   sizes,
   spacing,
   typography,
+  type ColorScheme,
   type Colors,
 } from './tokens';
 
-export { memberColors, minTouchTarget, palette, radii, sizes, spacing, typography };
+export { fonts, memberColors, minTouchTarget, palette, radii, retiredMemberColors, sizes, spacing, typography };
 export type { ColorScheme, ColorToken, Colors, TypographyVariant } from './tokens';
+export { contrastRatio } from './contrast';
+export { displayMemberColor } from './memberColor';
+export { useThemePreference, type ThemePreference } from './preferenceStore';
 
 export interface Theme {
-  scheme: 'light' | 'dark';
+  scheme: ColorScheme;
   colors: Colors;
 }
 
-/** Current theme, following the system light/dark setting. */
+/** Pure: the scheme a screen uses. A night override wins, then the person's choice, then the system. */
+export function resolveScheme(
+  nightOverride: boolean,
+  preference: ThemePreference,
+  system: 'light' | 'dark' | 'unspecified' | null | undefined,
+): ColorScheme {
+  if (nightOverride) return 'night';
+  if (preference !== 'system') return preference;
+  // useColorScheme() may return null or 'unspecified': treat it as light.
+  return system === 'dark' ? 'dark' : 'light';
+}
+
+const NightContext = createContext(false);
+
+/** Forces the night colours for everything inside it (the 3 a.m. Baby screen, D9). */
+export function NightTheme({ children }: { children: ReactNode }) {
+  return createElement(NightContext.Provider, { value: true }, children);
+}
+
+/** The effective theme: night inside `NightTheme`, else the person's light/dark choice, else the system. */
 export function useTheme(): Theme {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const night = useContext(NightContext);
+  const preference = useThemePreference((state) => state.preference);
+  const system = useColorScheme();
+  const scheme = resolveScheme(night, preference, system);
   return { scheme, colors: palette[scheme] };
 }
 

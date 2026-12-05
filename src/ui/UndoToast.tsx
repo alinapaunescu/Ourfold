@@ -8,7 +8,8 @@ import { Button } from './Button';
 import { Text } from './Text';
 import { radii, raised, spacing, useTheme } from './theme';
 
-export const UNDO_TOAST_MS = 5000;
+/** Undo stays offered for 6 seconds (redesign rule G4, ADR 011). */
+export const UNDO_TOAST_MS = 6000;
 
 export interface UndoToastProps {
   /** null hides the toast. A new message restarts the timer. */

@@ -59,7 +59,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     '@react-native-community/datetimepicker',
     // Local reminders everywhere; push once FCM (Android, manual_tasks H6) and APNs (iPhone) are set up.
-    ['expo-notifications', { color: '#3E6B5A' }],
+    ['expo-notifications', { color: '#5F6D2F' }], // olive `primary` (ADR 011)
+    // Figtree (ADR 011): linked at build time, one file per weight. Font family names = file names
+    // (`fonts` in src/ui/theme/tokens.ts). Needs a new dev build.
+    [
+      'expo-font',
+      {
+        fonts: [
+          './assets/fonts/Figtree-Regular.ttf',
+          './assets/fonts/Figtree-Medium.ttf',
+          './assets/fonts/Figtree-SemiBold.ttf',
+          './assets/fonts/Figtree-Bold.ttf',
+        ],
+      },
+    ],
     ...googleSignInPlugin,
     [
       'expo-splash-screen',

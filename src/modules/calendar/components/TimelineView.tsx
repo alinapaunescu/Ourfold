@@ -108,8 +108,12 @@ export function TimelineView({ days, items, initialDate, onVisibleDate, onOpen, 
             surface: colors.surface,
             onSurface: colors.textMuted,
           },
-          hourTextStyle: { color: colors.textMuted, fontSize: typography.caption.fontSize },
-          eventTitleStyle: { fontSize: typography.caption.fontSize },
+          hourTextStyle: {
+            color: colors.textMuted,
+            fontSize: typography.caption.fontSize,
+            fontFamily: typography.caption.fontFamily,
+          },
+          eventTitleStyle: { fontSize: typography.caption.fontSize, fontFamily: typography.caption.fontFamily },
         }}
         onDateChanged={(iso) => {
           const local = toLocal(iso);

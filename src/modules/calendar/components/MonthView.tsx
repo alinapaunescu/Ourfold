@@ -74,8 +74,10 @@ export function MonthView({ items, range, selected, onSelect, onMonthChange }: M
           selectedDayBackgroundColor: colors.primary,
           selectedDayTextColor: colors.primaryText,
           textDayFontSize: typography.body.fontSize,
+          textDayFontFamily: typography.body.fontFamily,
+          textDayHeaderFontFamily: typography.caption.fontFamily,
           textMonthFontSize: typography.heading.fontSize,
-          textMonthFontWeight: typography.heading.fontWeight,
+          textMonthFontFamily: typography.heading.fontFamily,
         }}
       />
       <Card testID="calendar-day-items">

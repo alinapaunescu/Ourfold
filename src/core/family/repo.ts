@@ -7,6 +7,7 @@ import { getSupabase } from '@/core/auth';
 import { useParsedQuery, usePowerSync } from '@/core/db';
 import { systemClock, type CalendarDate, type TimeZoneId } from '@/core/time';
 import { newId } from '@/core/sync';
+import { displayMemberColor } from '@/ui/theme/memberColor';
 
 import { createFamilyApi, type FamilyApi } from './api';
 
@@ -26,14 +27,15 @@ const memberRow = z.object({
   user_id: z.string(),
   role,
   display_name: z.string().nullable(),
-  color: z.string().nullable(),
+  // A retired colour (clay) still on this phone is shown as its replacement (migration 0017).
+  color: z.string().nullable().transform(displayMemberColor),
 });
 export type Member = z.infer<typeof memberRow>;
 
 const profileRow = z.object({
   id: z.string(),
   display_name: z.string().nullable(),
-  color: z.string().nullable(),
+  color: z.string().nullable().transform(displayMemberColor),
 });
 export type Profile = z.infer<typeof profileRow>;
 

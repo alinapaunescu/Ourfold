@@ -192,14 +192,18 @@ describe('Home → Chores', () => {
     expect(writesTo('UPDATE chores SET deleted_at')[1]?.params).toEqual([null, 'dishes']);
   });
 
-  it('the undo toast hides itself after a few seconds', async () => {
+  it('the undo toast hides itself after 6 seconds (G4)', async () => {
     jest.useFakeTimers();
     mockRows.chores = [choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' })];
     await show(<HomeScreen />);
     await fireEvent(screen.getByTestId('chore-dishes-swipe'), 'swipeableWillOpen', 'right');
     expect(screen.getByTestId('undo-toast')).toBeTruthy();
     await act(async () => {
-      jest.advanceTimersByTime(6000);
+      jest.advanceTimersByTime(5999);
+    });
+    expect(screen.getByTestId('undo-toast')).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(1);
     });
     expect(screen.queryByTestId('undo-toast')).toBeNull();
     jest.useRealTimers();
@@ -472,6 +476,7 @@ describe('contributions', () => {
     }
   });
 
+  // Sam's stored colour is the retired clay: it shows as slate (core/family parsing, migration 0017).
   it('calendar source: dated occurrences in the assignee’s colour, linking to the chore', async () => {
     mockRows.chores = [
       choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO', assignee_user_id: 'sam' }),
@@ -486,7 +491,7 @@ describe('contributions', () => {
         title: 'Bins',
         date: '2027-03-15',
         allDay: true,
-        color: '#C9845B',
+        color: '#607D8B',
         memberIds: ['sam'],
         href: '/household/chore/bins',
       },
