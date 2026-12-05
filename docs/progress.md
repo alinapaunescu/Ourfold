@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D3: UI kit (2026-12-05)
 
-**Status:** ✅ complete, waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-05.
 
 ### Built (tasks 1–4)
 - **Tokens** (`src/ui/theme/tokens.ts`):
