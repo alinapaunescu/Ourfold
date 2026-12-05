@@ -82,8 +82,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D1: Design tokens and theme (2026-12-05)
 
-**Status:** done and checked on two Android emulators, waiting for the owner's approval. Gates: G-c ✅, G-d ✅
-(Figtree).
+**Status:** ✅ complete, approved by the owner on 2026-12-05 (the AbortError dev toast left as is). Gates: G-c ✅,
+G-d ✅ (Figtree).
 
 ### Built (tasks 1–7)
 - **Tokens** (`src/ui/theme/tokens.ts`): the light and dark palettes are the approved olive/terracotta values,
@@ -167,6 +167,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 ---
 
 ## D0: Decisions and plan updates (2026-12-05)
+
+**Status:** ✅ complete, approved by the owner on 2026-12-05.
 
 Documents only; no code changed. The master plan, the stack list and the ADRs now match the approved designs.
 
