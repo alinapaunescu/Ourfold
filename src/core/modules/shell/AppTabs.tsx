@@ -2,7 +2,6 @@
 // declared; Track and Home are hidden with `href: null` (never by leaving the screen out, which breaks the
 // navigation state). Track takes the module's name and icon when exactly one module has a Track panel.
 import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
 
 import { SyncStatusBadge } from '@/core/db/SyncStatusBadge';
 import { useTranslation } from '@/core/i18n';
@@ -13,9 +12,13 @@ import { useEnabledModules } from '../context';
 import { showHomeTab } from '../surfaces';
 import { QuickLogButton } from './QuickLogSheet';
 
+// The selected tab's icon is filled, the others outlined (D2). The colours match the tint colours below; the
+// tokens are used because the tab bar types its colour as ColorValue and the icons take a plain string.
 function tabIcon(name: IconName) {
-  function TabIcon({ color }: { color: ColorValue }) {
-    return <Icon name={name} color={color} />;
+  function TabIcon({ focused }: { focused: boolean }) {
+    return (
+      <Icon name={name} colorToken={focused ? 'primary' : 'textMuted'} weight={focused ? 'fill' : 'regular'} />
+    );
   }
   return TabIcon;
 }

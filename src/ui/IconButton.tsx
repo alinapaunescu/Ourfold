@@ -4,7 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { minTouchTarget, radii } from './theme';
 
 export interface IconButtonProps {
-  /** The icon element. The icon library is chosen in Phase 4. */
+  /** The icon element, usually `<Icon name="…" />` from ./Icon. */
   icon: ReactNode;
   /** Required: icon-only buttons have no visible text (R17). */
   accessibilityLabel: string;

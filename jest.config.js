@@ -22,9 +22,10 @@ module.exports = {
     '^@/assets/(.*)$': '<rootDir>/assets/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  // jest-expo's list, plus the ESM-only packages this app uses (uuid, fractional-indexing, PowerSync).
+  // jest-expo's list, plus the ESM-only packages this app uses (uuid, fractional-indexing, PowerSync, Phosphor's
+  // per-icon TypeScript source).
   transformIgnorePatterns: [
-    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|uuid|fractional-indexing|@powersync|@shopify))',
+    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|uuid|fractional-indexing|@powersync|@shopify|phosphor-react-native))',
     '/node_modules/react-native-reanimated/plugin/',
     '/node_modules/@react-native/babel-preset/',
   ],

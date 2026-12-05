@@ -80,6 +80,79 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D2: Icons (2026-12-05)
+
+**Status:** ⏳ waiting for the owner's approval.
+
+### Built (tasks 1–5)
+- **Packages:** `phosphor-react-native` 3.0.6 and `react-native-svg` 15.16.0 (`npx expo install`). Jest's
+  `transformIgnorePatterns` now include `phosphor-react-native`.
+- **`src/ui/Icon.tsx` rewritten:**
+  - props are `{ name, size?, color?, colorToken?, weight?: 'regular' | 'bold' | 'fill', knockout? }`;
+  - decorative: hidden from screen readers (`accessible={false}`, and on Android `no-hide-descendants` on the
+    Phosphor wrapper);
+  - all 34 old and new Phosphor names are mapped as in the plan. `more` and `share` pick their glyph with
+    `Platform.select` (iOS DotsThree and Export, Android DotsThreeVertical and ShareNetwork).
+- **Per-icon imports:** each Phosphor icon is imported from its own file through `src/ui/icons/phosphor.js`,
+  typed by `phosphor.d.ts` beside it. Importing from the package root would bundle all 1,500 icons. The
+  per-icon paths point at the library's TypeScript source, which fails our `exactOptionalPropertyTypes`
+  (every icon's `defs` file). That is why the import file is plain JavaScript: TypeScript reads only the
+  declarations. Adding an icon means one line in each of the two files.
+- **Drawn glyphs** (`src/ui/icons/drawn.ts`): the 17 Ourfold glyphs below, copied from the `I` object in
+  `docs/design/ourfold-icons.html`. Circles are turned into arc paths:
+  - track, family, cycle, pregnancy, fairshare;
+  - feed, feedLeft, feedRight, bottle, sleep;
+  - diaper, diaperWet, diaperDirty, pump, onDuty, shared, both.
+
+  They are drawn the way the design's renderer draws them:
+  - 24 grid, round caps and joins, stroke 1.5 (regular) or 2.25 (bold);
+  - `dot` parts are filled;
+  - for `fill`, the glyph's fill shapes go under the outline, and the inner details (the bump in pregnancy,
+    bottle marks, diaper tabs, drop and dot) are drawn in the `knockout` colour so they read as cut-outs. The
+    knockout colour is the colour behind the icon, by default `surface`, which is the tab bar's colour.
+
+  Glyphs without fill shapes (feed, feedLeft, feedRight, both) stay outlined when filled, as in the design.
+- **Tab bar** (`AppTabs.tsx`): the focused tab's icon is `fill` in olive, the others `regular` in muted. The
+  colours come from tokens, because the tab bar types its colour as `ColorValue` and the icons take a string.
+  They match the tint colours of the labels.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **780 tests**, all 6 time zones. The 6 new tests are in
+  `src/ui/__tests__/Icon.test.tsx`:
+  - every one of the 51 names renders at least one SVG path in regular, bold and fill (none blank);
+  - no name appears twice;
+  - a filled drawn glyph uses the knockout colour for its inner details, and the regular weight doesn't;
+  - fill shapes appear only for `fill`.
+
+  No snapshots.
+- New Android dev build **eb30b8c1** (EAS; react-native-svg is native). Installed over 12d99824 on both
+  emulators, accounts kept.
+
+### On-device results (2026-12-05, Claude via adb; A = Pixel_10 emulator-5554 = Alina, B = Pixel_7_Pro emulator-5556 = Alex, build eb30b8c1 + Metro)
+- The tab bar shows real icons on both phones: SunHorizon, CalendarBlank, House and the drawn family glyph.
+  The selected tab switches between outline and fill, checked on A for Today, Calendar, Home and Family. The
+  filled family glyph shows its three heads solid.
+- The header "+" (Plus) and the Quick Log sheet's "Add to list" (ListChecks) render in olive. No blank icons.
+- Baby and its Track tab are still switched off for the family, so the baby quick actions and the Track icon
+  were not seen on a device. They are covered by the render test.
+
+### Deviations
+- Added a `knockout` prop (the colour behind the icon), not in the plan's prop list. The design cuts the inner
+  details out with that colour (`--knock`). `fillRule="evenodd"` can't cut out the open strokes (bottle marks,
+  diaper tabs), so the knockout colour does it instead.
+- Phosphor icons are imported through a JavaScript file plus declarations (see above), not straight from
+  TypeScript.
+- Icons that aren't used anywhere yet (most of the new names) are mapped but not placed. Each D-phase places
+  its own.
+
+### Owner's steps (Android; iPhone paused)
+- Done by Claude: dev build eb30b8c1 installed on both emulators, emulator checks (above).
+
+### Open questions
+- None.
+
+---
+
 ## D1: Design tokens and theme (2026-12-05)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-05 (the AbortError dev toast left as is). Gates: G-c ✅,

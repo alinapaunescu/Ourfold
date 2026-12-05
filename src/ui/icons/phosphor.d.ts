@@ -1,0 +1,38 @@
+// Types for phosphor.js (see there). Every name must match an export of phosphor.js.
+import type { Icon } from 'phosphor-react-native';
+
+export declare const ArrowCounterClockwiseIcon: Icon;
+export declare const ArrowsClockwiseIcon: Icon;
+export declare const ArrowsLeftRightIcon: Icon;
+export declare const BabyIcon: Icon;
+export declare const BathtubIcon: Icon;
+export declare const BellIcon: Icon;
+export declare const BowlFoodIcon: Icon;
+export declare const CalendarBlankIcon: Icon;
+export declare const CalendarCheckIcon: Icon;
+export declare const CaretLeftIcon: Icon;
+export declare const CaretRightIcon: Icon;
+export declare const CheckIcon: Icon;
+export declare const CloudSlashIcon: Icon;
+export declare const DotsThreeIcon: Icon;
+export declare const DotsThreeVerticalIcon: Icon;
+export declare const DropIcon: Icon;
+export declare const ExportIcon: Icon;
+export declare const FootprintsIcon: Icon;
+export declare const HouseIcon: Icon;
+export declare const ListBulletsIcon: Icon;
+export declare const ListChecksIcon: Icon;
+export declare const LockIcon: Icon;
+export declare const NoteIcon: Icon;
+export declare const PillIcon: Icon;
+export declare const PlantIcon: Icon;
+export declare const PlusIcon: Icon;
+export declare const RulerIcon: Icon;
+export declare const ShareNetworkIcon: Icon;
+export declare const SlidersHorizontalIcon: Icon;
+export declare const SparkleIcon: Icon;
+export declare const SunHorizonIcon: Icon;
+export declare const ThermometerIcon: Icon;
+export declare const TimerIcon: Icon;
+export declare const UserPlusIcon: Icon;
+export declare const WaveformIcon: Icon;
