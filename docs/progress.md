@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D4: Navigation shell (2026-12-05)
 
-**Status:** ✅ complete, waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-05.
 
 ### Built (tasks 1–11)
 - **Tabs** (`src/core/modules/shell/AppTabs.tsx`, ADR 010):
