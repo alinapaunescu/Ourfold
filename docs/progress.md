@@ -152,9 +152,15 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 - Optional: turn Baby back on (Life stage & modules) if it was switched off by accident.
 
 ### Open questions
-- Metro logs `[PowerSync]: Error in watched query [AbortError: signal is aborted without reason]` (22 times on
-  first load, as a red dev toast). Data still loads and syncs. Not seen in earlier phase notes; not yet known
-  whether D1 or the new build causes it. Worth a look before D2.
+- **Explained (dev only, not D1):** the red toast `[PowerSync]: Error in watched query [AbortError: signal is
+  aborted without reason]` appears when **Fast Refresh remounts the root layout** (editing `src/app/_layout.tsx`
+  or a module only it imports). The remount runs `DbProvider`'s cleanup, which closes the database
+  (`OPSQLiteDBAdapter#close` aborts its signal), so every live `useQuery` (about 8–11 per phone) logs one error;
+  the new `DbProvider` then reopens and reconnects. Reproduced 2026-12-05: a cold start and a plain JS reload give
+  no errors; touching `_layout.tsx` gives 16–18 at once on the two emulators. The 22 seen first came from the
+  navigation-font edit. A release build never remounts the root, and sign-out uses `disconnectAndClear`, not
+  `close`, so users are not affected. Possible fix: keep the open database across remounts (one per JS runtime)
+  instead of closing it in the effect cleanup.
 - If Windows reserves port 54322 again after a reboot, `net stop winnat; net start winnat` (Administrator)
   frees it.
 
