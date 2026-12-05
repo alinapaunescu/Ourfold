@@ -102,9 +102,9 @@ describe('planNotifications', () => {
     const planned = planNotifications(
       [
         { moduleId: 'infant', sensitive: false, requests: requests('i', 40, 5, 2) },
-        { moduleId: 'household', sensitive: false, requests: requests('h', 35, 6, 2) },
+        { moduleId: 'chores', sensitive: false, requests: requests('h', 35, 6, 2) },
       ],
-      new Set<ModuleId>(['infant', 'household']),
+      new Set<ModuleId>(['infant', 'chores']),
       NOW,
       discreet,
     );
@@ -124,7 +124,7 @@ describe('planNotifications', () => {
     const planned = planNotifications(
       [
         { moduleId: 'infant', sensitive: false, requests: requests('i', 3, 10) },
-        { moduleId: 'household', sensitive: false, requests: requests('h', 3, 10) },
+        { moduleId: 'chores', sensitive: false, requests: requests('h', 3, 10) },
         {
           moduleId: 'pregnancy',
           sensitive: false,
@@ -204,7 +204,7 @@ describe('planNotifications', () => {
   it('property: ≤ limit, all in the future, all from enabled modules, sorted', () => {
     const arb = fc.array(
       fc.record({
-        moduleId: fc.constantFrom<ModuleId>('infant', 'household', 'cycle', 'pregnancy'),
+        moduleId: fc.constantFrom<ModuleId>('infant', 'chores', 'cycle', 'pregnancy'),
         offset: fc.integer({ min: -600, max: 60 * 24 * 30 }),
       }),
       { maxLength: 120 },
@@ -212,7 +212,7 @@ describe('planNotifications', () => {
     fc.assert(
       fc.property(arb, fc.integer({ min: 0, max: 80 }), (items, limit) => {
         const enabled = new Set<ModuleId>(['infant', 'cycle']);
-        const batches = (['infant', 'household', 'cycle', 'pregnancy'] as const).map((moduleId) => ({
+        const batches = (['infant', 'chores', 'cycle', 'pregnancy'] as const).map((moduleId) => ({
           moduleId,
           sensitive: moduleId === 'cycle',
           requests: items
@@ -257,12 +257,12 @@ describe('createNotificationScheduler', () => {
     const scheduler = createNotificationScheduler(backend, clock);
     const registry = [
       manifest('infant', requests('i', 40, 5, 2)),
-      manifest('household', requests('h', 35, 6, 2)),
+      manifest('chores', requests('h', 35, 6, 2)),
       manifest('pregnancy', requests('d', 10, 1)),
     ];
     const result = await scheduler.replan({
       registry,
-      ctx: ctxWith(['infant', 'household']),
+      ctx: ctxWith(['infant', 'chores']),
       discreet,
     });
     expect(result).toEqual({ scheduled: 60, cancelled: 0, unchanged: 0 });
@@ -350,11 +350,11 @@ describe('createNotificationScheduler', () => {
     const scheduler = createNotificationScheduler(backend, clock);
     const registry = [
       manifest('infant', new Error('boom')),
-      manifest('household', requests('h', 2, 5)),
+      manifest('chores', requests('h', 2, 5)),
     ];
     const result = await scheduler.replan({
       registry,
-      ctx: ctxWith(['infant', 'household']),
+      ctx: ctxWith(['infant', 'chores']),
       discreet,
     });
     expect(result.scheduled).toBe(2);

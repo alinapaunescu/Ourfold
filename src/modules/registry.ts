@@ -7,12 +7,19 @@ import type { ModuleRegistry } from '@/core/modules';
 
 import { calendarManifest } from './calendar/manifest';
 import { calendarTables } from './calendar/schema';
-import { householdManifest } from './household/manifest';
-import { householdTables } from './household/schema';
+import { choresManifest } from './chores/manifest';
+import { choresTables } from './chores/schema';
 import { infantManifest } from './infant/manifest';
 import { infantTables } from './infant/schema';
+import { listsManifest } from './lists/manifest';
+import { listsTables } from './lists/schema';
 
-export const registry: ModuleRegistry = [calendarManifest, householdManifest, infantManifest];
+export const registry: ModuleRegistry = [calendarManifest, infantManifest, choresManifest, listsManifest];
 
 /** PowerSync client tables contributed by modules (each module's schema.ts). */
-export const moduleTables: Record<string, Table> = { ...calendarTables, ...householdTables, ...infantTables };
+export const moduleTables: Record<string, Table> = {
+  ...calendarTables,
+  ...choresTables,
+  ...listsTables,
+  ...infantTables,
+};

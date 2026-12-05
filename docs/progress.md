@@ -80,6 +80,148 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D4: Navigation shell (2026-12-05)
+
+**Status:** ✅ complete, waiting for the owner's approval.
+
+### Built (tasks 1–11)
+- **Tabs** (`src/core/modules/shell/AppTabs.tsx`, ADR 010):
+  - The bar reads `Home · Calendar · Today · [one pinned module] · Settings`.
+  - Every tab is always declared in a fixed order (`home`, `calendar`, `today`, `baby`, `chores`, `lists`,
+    `settings`).
+  - A module tab is hidden with `href: null` unless this person pinned it **and** it's on.
+  - The app opens on Today (`unstable_settings.anchor`). Screens draw their own `ScreenHeader`.
+- **Track and Family tabs gone.**
+  - `track.tsx`, `TrackHub` and `TrackScreen` are deleted, along with their tests and the `trackHub` /
+    `planTrackHub` / `showHomeTab` code.
+  - `family.tsx` became `settings.tsx`: the Family screen under the title "Settings", with the sync badge in its
+    header.
+- **Types:**
+  - The manifest adds `homeRow { order, useLine(ctx) }` and `tab { pinnable: true, route }`.
+  - `ModuleId` adds `chores` and `lists`.
+  - `household` is now only a legacy id.
+- **Household split** into `src/modules/chores` and `src/modules/lists`, with no imports between them (R11):
+  - Shared helpers moved out of the module:
+    - `planMove` / sort keys → `src/core/sync/order.ts`;
+    - `Checkbox` and `useUndo` → `src/ui`.
+  - Each module has its own schema, repo, manifest, Home line and root screen (`ChoresScreen`, `ListsScreen`).
+  - The registry and `moduleTables` are updated.
+  - The stack routes are `/chore/…` and `/list/…` (see Deviations).
+- **Legacy enablement:** a module with no rows of its own in a scope reads the `household` rows in that scope.
+  There is no migration; `prefs` and unknown ids are ignored.
+- **Preferences** (`src/core/prefs/`):
+  - The pin and the Home order are stored in one user-scope `module_settings` row, `module_id = 'prefs'`, with a
+    deterministic id.
+  - The config is read with zod; a write merges into it and keeps unknown keys.
+  - `PrefsProvider` is mounted in `AppShell`; screens use `usePrefs()`.
+  - Default pin: Baby while it's on.
+- **Home tab** (core `HomeScreen`):
+  - one row per module that's on, each with a live line and no badges:
+    - Baby: "Last feed 6 h ago";
+    - Chores: "1 overdue · 3 today" or "Nothing due today";
+    - Lists: "Groceries · 3 to get".
+  - The rows follow this person's order. The default is life stage, then Chores, Lists, then the rest.
+  - The pinned row says "In your tab bar" and switches to that tab; the others push their stack screen, which has
+    a back button.
+  - "Edit" reorders the rows (drag, or Move up / Move down for screen readers).
+  - "Add or remove modules" is always there.
+  - The header shows the family's names and the adults' avatars.
+- **Settings › Life stage & modules:**
+  - Each module has "On" plus "In the tab bar" (pinnable modules) or "On Home and Today", and "Hide for me" stays.
+  - Pinning a second module swaps out the first with "Chores replaced Baby in the tab bar · Undo" (6 s).
+  - Night shifts and Fair Share don't show, because they aren't registered yet (G10).
+- **Partner switches off your open tab:** you move to Home with one quiet line, "Alina turned off Chores." This
+  is `useLeaveTurnedOffTab` in the tab layout.
+- **Quick log "+":** removed from the global header and now sits in Today's header.
+- **Presets:** "household" became Chores + Lists in every preset.
+- **One root screen per module (G13):** `ModuleRootScreen` draws a large header and no back button as a tab
+  root; from Home, the stack header provides the back button. Baby, Chores and Lists use it.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **850 tests** (1 skipped in the plain run, as before), all 6 time zones.
+- New tests:
+  - `home.test.ts`: default and saved Home order, with a property test that no row is lost or doubled; moves;
+    the default pin; pinned × on × pinnable; the swap rules.
+  - `prefs.test.ts`: parsing bad configs, merging, and the row write (create, merge, undelete).
+  - `enablement.test.ts`: nine legacy-fallback cases, plus ignoring `prefs` and unknown ids.
+  - `tabs.test.tsx`:
+    - tab order and the anchor;
+    - the default pin;
+    - six pinned × enabled cases;
+    - moving to Home when the open tab is switched off;
+    - no move from another tab or on a swap.
+  - Core `screens.test.tsx`:
+    - Home rows, order, tag and navigation;
+    - Edit with Move down;
+    - "Add or remove modules";
+    - the quiet line;
+    - the swap toast and Undo;
+    - the tab guard.
+  - `registry.test.tsx`: every pinnable module has a `(tabs)` route file that the layout declares.
+  - Chores and lists screen and repo tests are split by module.
+
+### On-device results (2026-12-05, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS only)
+- **Opens on Today** on both phones. The bar reads **Home · Calendar · Today · Baby · Settings** (default pin).
+- **Legacy fallback on real data:** the family's old `household` row turned both Chores and Lists on, with no
+  migration.
+- **Home** on B: Baby "In your tab bar", "Last feed 6 h ago"; Chores "Nothing due today"; Lists "Groceries ·
+  3 to get"; "Add or remove modules".
+- **Per-person pin:** on B, "In the tab bar" for Chores showed "Chores replaced Baby in the tab bar · Undo".
+  B's bar became Home · Calendar · Today · **Chores** · Settings, while A kept **Baby**.
+- **Sync:**
+  - A turned Chores on: B's Chores tab came back in about 5.3 s (measured with UI dumps, which add about 1 s
+    each).
+  - A turned Chores off while B was on the Chores tab: B moved to Home with "Alina turned off Chores." in about
+    4.5 s. Chores was gone from B's Home and tab bar.
+- **Deep links:**
+  - `ourfold://infant` opens Baby (the stack copy, with back).
+  - `ourfold://chore` while Chores is off shows "Chores is off · Turn on".
+- **Found on device and fixed:** the first run moved B to Today with no quiet line. When a tab is hidden, the
+  navigator falls back to its anchor before the tab's own guard can react. The move now lives in the tab layout
+  and is covered by tests. Re-checked on device as above.
+- Chores was switched back on afterwards. B still has Chores pinned.
+
+### Deviations
+- **Stack routes `/chore` and `/list`, not `/chores` and `/lists`:** `chores/index` would be the same URL as the
+  `chores` tab. Notification and calendar links use `/chore/<id>`. Recorded in ADR 010.
+- **Opening on Today uses `unstable_settings.anchor`:** the plan names `initialRouteName`, which is deprecated in
+  Expo Router 58 (R2).
+- **Quick log "+":** placed in Today's header now, rather than leaving Today without it until D5.
+- **"Alina turned off Chores":** `module_settings` doesn't record who changed it. The name is shown only when
+  the family has exactly one other adult; otherwise the line reads "Chores was turned off."
+- **Undo on every pin change:** pin and unpin toasts also offer Undo, not only the swap.
+- **`ListRow` has a `tag` prop** for the "In your tab bar" pill.
+- **Calendar:** reads the server's legacy `household` source as Chores. The `household.choreCompleted` event name
+  is kept, so the subscribers don't change.
+- **Settings tab:** it's the existing Family screen with a "Settings" header. The full Settings redesign is D12.
+- **Home avatars:** the header shows up to 3 adults' avatars; children appear by name only.
+
+### Owner's steps (Android; iPhone paused)
+- None. JS only, no new dev build and no migration.
+- Optional: on each phone, try Settings › Life stage & modules › "In the tab bar".
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- Preset descriptions still name modules that aren't built yet ("night shifts", "Fair Share", "development"),
+  while Settings hides them (G10). Should the descriptions drop them until their phases land? (Proposed: leave
+  them as the life-stage promise; they come with D13/D14.)
+- When someone unpins on purpose (`pinned: null`), nothing is pinned until they choose again, even after Baby is
+  switched off and on. Is that right? (Proposed: yes, their choice wins.)
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D3 approved)
+- [x] Only this phase's tasks; nothing from a later phase
+- [x] `npm run verify` green; no SQL or migration changed
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators (two people, one family); light theme only (D4 adds no new colours)
+- [x] Accessibility labels on new touchables (Home rows, Edit, reorder handles, pin switches)
+- [x] Android back: stack copies of a module go back to Home; tab roots have no back
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D3: UI kit (2026-12-05)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-05.

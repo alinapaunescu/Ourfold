@@ -13,6 +13,8 @@ export type ListRowVariant = 'default' | 'link' | 'danger';
 export interface ListRowProps {
   title: string;
   subtitle?: string;
+  /** A small olive mark after the title, such as "In your tab bar". Words, never a count. */
+  tag?: string;
   icon?: IconName;
   /** The lead square's colours: soft olive (default) or soft terracotta for something running or overdue. */
   tint?: 'primary' | 'accent';
@@ -37,6 +39,7 @@ const titleColor: Record<ListRowVariant, ColorToken> = {
 export function ListRow({
   title,
   subtitle,
+  tag,
   icon,
   tint = 'primary',
   trailing,
@@ -65,9 +68,18 @@ export function ListRow({
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text variant={plain ? 'label' : 'body'} color={titleColor[variant]}>
-          {title}
-        </Text>
+        <View style={styles.titleLine}>
+          <Text variant={plain ? 'label' : 'body'} color={titleColor[variant]}>
+            {title}
+          </Text>
+          {tag ? (
+            <View style={[styles.tag, { backgroundColor: colors.primarySoft }]}>
+              <Text variant="caption" color="primary">
+                {tag}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         {subtitle ? (
           <Text variant="caption" color="textMuted">
             {subtitle}
@@ -90,7 +102,7 @@ export function ListRow({
   return (
     <Pressable
       accessibilityRole={variant === 'link' ? 'link' : 'button'}
-      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
+      accessibilityLabel={accessibilityLabel ?? [title, subtitle, tag].filter(Boolean).join(', ')}
       {...(accessibilityHint ? { accessibilityHint } : {})}
       onPress={onPress}
       {...(testID ? { testID } : {})}
@@ -118,4 +130,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { flex: 1, gap: spacing.xxs },
+  titleLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  tag: { borderRadius: radii.pill, paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs },
 });

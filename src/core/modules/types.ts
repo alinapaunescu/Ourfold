@@ -7,7 +7,8 @@ import type { IconName } from '@/ui';
 
 export type ModuleId =
   | 'calendar'
-  | 'household'
+  | 'chores'
+  | 'lists'
   | 'infant'
   | 'development'
   | 'cycle'
@@ -112,6 +113,19 @@ export interface QuickAction {
   href: `/${string}`;
 }
 
+/**
+ * A module's row on Home (ADR 010): its icon and name come from the manifest, plus one live line ("1 overdue ·
+ * 3 today"). `useLine` is a React hook, called once per render of the row; null shows no line.
+ */
+export interface HomeRow {
+  /** Ties in the default Home order (after the life-stage module, chores and lists). Lower comes first. */
+  order: number;
+  useLine: (ctx: ModuleContext) => string | null;
+}
+
+/** The `(tabs)` route of each pinnable module (ADR 010). */
+export type PinnedTabRoute = '/(tabs)/baby' | '/(tabs)/chores' | '/(tabs)/lists';
+
 export interface ModuleManifest {
   id: ModuleId;
   /** i18n key of the module's name. */
@@ -124,7 +138,9 @@ export interface ModuleManifest {
   /** Must match the folder src/app/(app)/<group> (which needs its own _layout.tsx unless always-on). */
   routeGroup: `/${string}`;
   requirement?: (ctx: ModuleContextBase) => RequirementResult;
-  trackHub?: { order: number; Panel: ComponentType };
+  homeRow?: HomeRow;
+  /** Pinnable modules only: the tab this module gets when a person pins it. */
+  tab?: { pinnable: true; route: PinnedTabRoute };
   todayWidgets?: readonly TodayWidget[];
   calendarSources?: readonly CalendarSource[];
   quickActions?: readonly QuickAction[];

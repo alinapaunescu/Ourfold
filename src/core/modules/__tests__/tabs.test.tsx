@@ -1,25 +1,32 @@
-// The adaptive tab shell: all five tabs are always declared; Track and Home are hidden with href: null.
-import { render } from '@testing-library/react-native';
+// The tab shell (D4): Home · Calendar · Today · [pinned] · Settings. Every tab is always declared, in a fixed order;
+// a pinnable module's tab is hidden with href: null unless this person pinned it and it is on. When the open pinned
+// tab's module is switched off, the layout moves to Home with one quiet line.
+import { render, type RenderResult } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 
 import { i18n } from '@/core/i18n';
+import { PrefsContext, type Prefs } from '@/core/prefs';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { ModulesContext, type ModulesValue } from '../context';
 import { computeModuleStates, type ModuleSettingRow } from '../enablement';
-import AppTabs from '../shell/AppTabs';
-import type { ModuleId, ModuleManifest } from '../types';
+import { useHomeNotice } from '../pinning';
+import AppTabs, { unstable_settings } from '../shell/AppTabs';
+import type { ModuleId, ModuleManifest, PinnedTabRoute } from '../types';
 
 type ScreenProps = { name: string; options: { title?: string; href?: null } };
-// Test-only strings for the example module these tests register (kept out of en.json).
+// Test-only strings for the example modules these tests register (kept out of en.json).
 i18n.addResourceBundle(
   'en',
   'translation',
-  { test: { name: 'Test module', description: 'A module for tests.', quickAction: 'Test action' } },
+  { test: { baby: 'Test baby', chores: 'Test chores', lists: 'Test lists', description: 'A module for tests.' } },
   true,
   true,
 );
 
 const mockScreens: ScreenProps[] = [];
+const mockNavigate = jest.fn();
+let mockPathname = '/today';
 jest.mock('expo-router', () => {
   function Tabs({ children }: { children: unknown }) {
     return children;
@@ -28,26 +35,40 @@ jest.mock('expo-router', () => {
     mockScreens.push(props);
     return null;
   };
-  return { Tabs, useRouter: () => ({ push: jest.fn() }) };
+  return { Tabs, useRouter: () => ({ push: jest.fn(), navigate: mockNavigate }), usePathname: () => mockPathname };
 });
-jest.mock('@/core/db/SyncStatusBadge', () => ({ SyncStatusBadge: () => null }));
+// The family boundary (PowerSync queries): this user and one partner, Sam.
+jest.mock('@/core/family/repo', () => ({
+  useActiveFamily: () => ({ family: { id: 'f' }, isLoading: false }),
+  useMembers: () => ({
+    rows: [
+      { id: 'm1', user_id: 'u', role: 'owner', display_name: 'Alex', color: '#3E8E7E' },
+      { id: 'm2', user_id: 'sam', role: 'adult', display_name: 'Sam', color: '#607D8B' },
+    ],
+    isLoading: false,
+  }),
+}));
 
-const Dummy = () => null;
-
-function manifest(id: ModuleId, extra: Partial<ModuleManifest> = {}): ModuleManifest {
+function pinnable(id: ModuleId, route: PinnedTabRoute, nameKey: string): ModuleManifest {
   return {
     id,
-    nameKey: 'test.name',
+    nameKey,
     descriptionKey: 'test.description',
-    icon: 'pregnancy',
-    category: 'life-stage',
+    icon: 'baby',
+    category: id === 'infant' ? 'life-stage' : 'household',
     scope: 'family',
     routeGroup: `/${id}`,
     tables: [],
     sensitive: false,
-    ...extra,
+    tab: { pinnable: true, route },
   };
 }
+
+const registry = [
+  pinnable('infant', '/(tabs)/baby', 'test.baby'),
+  pinnable('chores', '/(tabs)/chores', 'test.chores'),
+  pinnable('lists', '/(tabs)/lists', 'test.lists'),
+];
 
 const on = (moduleId: string): ModuleSettingRow => ({
   module_id: moduleId,
@@ -57,8 +78,7 @@ const on = (moduleId: string): ModuleSettingRow => ({
   hidden: false,
 });
 
-async function renderTabs(registry: ModuleManifest[], rows: ModuleSettingRow[]) {
-  mockScreens.length = 0;
+function tree(rows: ModuleSettingRow[], prefs: Prefs = {}): ReactElement {
   const base = {
     userId: 'u',
     familyId: 'f',
@@ -77,43 +97,88 @@ async function renderTabs(registry: ModuleManifest[], rows: ModuleSettingRow[]) 
     isLoading: false,
     writes: { setEnabled: jest.fn(), setHiddenForMe: jest.fn(), applyChanges: jest.fn() },
   };
-  await render(
+  return (
     <ModulesContext.Provider value={value}>
-      <AppTabs />
-    </ModulesContext.Provider>,
+      <PrefsContext.Provider value={{ prefs, isLoading: false, setPrefs: jest.fn() }}>
+        <AppTabs />
+      </PrefsContext.Provider>
+    </ModulesContext.Provider>
   );
+}
+
+async function renderTabs(rows: ModuleSettingRow[], prefs: Prefs = {}) {
+  mockScreens.length = 0;
+  await render(tree(rows, prefs));
   return Object.fromEntries(mockScreens.map((s) => [s.name, s.options]));
 }
 
-it('declares all five tabs and hides Track and Home when nothing needs them', async () => {
-  const tabs = await renderTabs([manifest('pregnancy')], [on('pregnancy')]);
-  expect(Object.keys(tabs)).toEqual(['today', 'calendar', 'track', 'home', 'family']);
-  expect(tabs.track?.href).toBeNull();
-  expect(tabs.home?.href).toBeNull();
-  expect('href' in (tabs.today ?? {})).toBe(false);
+beforeEach(() => {
+  mockNavigate.mockClear();
+  mockPathname = '/today';
+  useHomeNotice.setState({ notice: null });
 });
 
-it('one Track panel: the tab takes the module’s name', async () => {
-  const tabs = await renderTabs(
-    [manifest('pregnancy', { trackHub: { order: 1, Panel: Dummy } })],
-    [on('pregnancy')],
-  );
-  expect('href' in (tabs.track ?? {})).toBe(false);
-  expect(tabs.track?.title).toBe('Test module');
+const shown = (tabs: Record<string, { href?: null }>) =>
+  Object.entries(tabs)
+    .filter(([, options]) => !('href' in options))
+    .map(([name]) => name);
+
+it('declares every tab in a fixed order and opens on Today', async () => {
+  const tabs = await renderTabs([]);
+  expect(Object.keys(tabs)).toEqual(['home', 'calendar', 'today', 'baby', 'chores', 'lists', 'settings']);
+  expect(shown(tabs)).toEqual(['home', 'calendar', 'today', 'settings']);
+  expect(unstable_settings.anchor).toBe('today');
 });
 
-it('several Track panels: the generic Track tab', async () => {
-  const tabs = await renderTabs(
-    [
-      manifest('pregnancy', { trackHub: { order: 1, Panel: Dummy } }),
-      manifest('infant', { trackHub: { order: 2, Panel: Dummy } }),
-    ],
-    [on('pregnancy'), on('infant')],
-  );
-  expect(tabs.track?.title).toBe('Track');
+it('pins Baby by default while it is on', async () => {
+  const tabs = await renderTabs([on('infant'), on('chores')]);
+  expect(shown(tabs)).toEqual(['home', 'calendar', 'today', 'baby', 'settings']);
+  expect(tabs.baby?.title).toBe('Test baby');
 });
 
-it('Home appears while Household is on', async () => {
-  const tabs = await renderTabs([manifest('household')], [on('household')]);
-  expect('href' in (tabs.home ?? {})).toBe(false);
+it('no default pin when Baby is off', async () => {
+  expect(shown(await renderTabs([on('chores'), on('lists')]))).toEqual(['home', 'calendar', 'today', 'settings']);
+});
+
+// pinned × on: the tab shows only when both hold; at most one module tab ever shows.
+const cases: { pinned: string | null; rows: string[]; tab: string | null }[] = [
+  { pinned: 'chores', rows: ['infant', 'chores'], tab: 'chores' },
+  { pinned: 'chores', rows: ['infant'], tab: null },
+  { pinned: 'lists', rows: ['infant', 'chores', 'lists'], tab: 'lists' },
+  { pinned: null, rows: ['infant', 'chores', 'lists'], tab: null },
+  { pinned: 'calendar', rows: ['infant'], tab: null },
+  { pinned: 'nonsense', rows: ['infant'], tab: null },
+];
+
+it.each(cases)('pinned $pinned with $rows on → $tab', async ({ pinned, rows, tab }) => {
+  const tabs = await renderTabs(rows.map(on), { pinned });
+  expect(shown(tabs)).toEqual(['home', 'calendar', 'today', ...(tab ? [tab] : []), 'settings']);
+});
+
+describe('the open pinned tab is switched off', () => {
+  async function switchOff(from: { rows: string[]; prefs: Prefs; path: string }, to: { rows: string[]; prefs?: Prefs }) {
+    mockPathname = from.path;
+    const view: RenderResult = await render(tree(from.rows.map(on), from.prefs));
+    await view.rerender(tree(to.rows.map(on), to.prefs ?? from.prefs));
+  }
+
+  it('by the partner, while it is open: moves to Home with one quiet line', async () => {
+    await switchOff({ rows: ['chores', 'lists'], prefs: { pinned: 'lists' }, path: '/lists' }, { rows: ['chores'] });
+    expect(mockNavigate).toHaveBeenCalledWith('/home');
+    expect(useHomeNotice.getState().notice).toBe('Sam turned off Test lists.');
+  });
+
+  it('while another tab is open: nothing moves', async () => {
+    await switchOff({ rows: ['chores', 'lists'], prefs: { pinned: 'lists' }, path: '/calendar' }, { rows: ['chores'] });
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(useHomeNotice.getState().notice).toBeNull();
+  });
+
+  it('pinning another module is not "switched off"', async () => {
+    await switchOff(
+      { rows: ['chores', 'lists'], prefs: { pinned: 'lists' }, path: '/lists' },
+      { rows: ['chores', 'lists'], prefs: { pinned: 'chores' } },
+    );
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
 });

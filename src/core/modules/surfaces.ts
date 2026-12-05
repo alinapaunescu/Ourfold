@@ -1,5 +1,5 @@
 // Surface composition rules (§5), pure so they can be tested exhaustively. Inputs are the enabled manifests in
-// registry order; outputs are what Today, Track, Quick-Log and Calendar render.
+// registry order; outputs are what Today, Quick-Log and Calendar render.
 import { compareDates, compareInstants } from '@/core/time';
 
 import type {
@@ -69,27 +69,6 @@ export function rankTodayWidgets(
   return { visible: plain.slice(0, cap), more: plain.slice(cap) };
 }
 
-export type TrackHubPlan =
-  | { kind: 'none' }
-  | { kind: 'single'; manifest: ModuleManifest }
-  | { kind: 'many'; manifests: ModuleManifest[] };
-
-/** Hidden with no panel, the module itself with one, a segmented hub (sorted by `order`) with several. */
-export function planTrackHub(enabled: readonly ModuleManifest[]): TrackHubPlan {
-  const withPanel = enabled
-    .map((manifest, index) => ({ manifest, index }))
-    .filter(({ manifest }) => manifest.trackHub !== undefined)
-    .sort(
-      (a, b) =>
-        (a.manifest.trackHub?.order ?? 0) - (b.manifest.trackHub?.order ?? 0) || a.index - b.index,
-    )
-    .map(({ manifest }) => manifest);
-  const [first] = withPanel;
-  if (!first) return { kind: 'none' };
-  if (withPanel.length === 1) return { kind: 'single', manifest: first };
-  return { kind: 'many', manifests: withPanel };
-}
-
 export interface PlacedQuickAction extends QuickAction {
   key: string;
   moduleId: ModuleId;
@@ -104,11 +83,6 @@ export function collectQuickActions(enabled: readonly ModuleManifest[]): PlacedQ
       moduleId: manifest.id,
     })),
   );
-}
-
-/** The Home tab exists only while Household is on. */
-export function showHomeTab(enabled: ReadonlySet<ModuleId>): boolean {
-  return enabled.has('household');
 }
 
 /**

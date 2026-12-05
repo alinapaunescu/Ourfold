@@ -1,4 +1,4 @@
-// Surface composition (Phase 4 task 8): Today ranking + cap, Track hub 0/1/many, Quick-Log union, calendar merge.
+// Surface composition (Phase 4 task 8): Today ranking + cap, Quick-Log union, calendar merge.
 import * as fc from 'fast-check';
 
 import { calendarDate, FixedClock, instant, timeZoneId } from '@/core/time';
@@ -7,9 +7,7 @@ import { presetChanges, PRESET_IDS, PRESET_MODULES } from '../presets';
 import {
   collectQuickActions,
   mergeCalendarItems,
-  planTrackHub,
   rankTodayWidgets,
-  showHomeTab,
   TODAY_CAP,
 } from '../surfaces';
 import type { CalendarItem, ModuleContext, ModuleId, ModuleManifest, TodayWidget } from '../types';
@@ -49,14 +47,14 @@ const widget = (id: string, priority: number | null | (() => number | null)): To
 describe('rankTodayWidgets', () => {
   it('ranks hook-based widgets by their reported priority, hidden until reported', () => {
     const hooked: TodayWidget = { id: 'hook', Component: () => null, usePriority: () => 0 };
-    const enabled = [manifest('household', { todayWidgets: [hooked, widget('plain', 50)] })];
-    expect(rankTodayWidgets(enabled, ctx).visible.map((w) => w.key)).toEqual(['household:plain']);
-    const reported = new Map([['household:hook', 90]]);
+    const enabled = [manifest('chores', { todayWidgets: [hooked, widget('plain', 50)] })];
+    expect(rankTodayWidgets(enabled, ctx).visible.map((w) => w.key)).toEqual(['chores:plain']);
+    const reported = new Map([['chores:hook', 90]]);
     expect(rankTodayWidgets(enabled, ctx, undefined, reported).visible.map((w) => w.key)).toEqual([
-      'household:hook',
-      'household:plain',
+      'chores:hook',
+      'chores:plain',
     ]);
-    const hidden = new Map<string, number | null>([['household:hook', null]]);
+    const hidden = new Map<string, number | null>([['chores:hook', null]]);
     expect(rankTodayWidgets(enabled, ctx, undefined, hidden).visible).toHaveLength(1);
   });
 
@@ -77,11 +75,11 @@ describe('rankTodayWidgets', () => {
     const plan = rankTodayWidgets(
       [
         manifest('infant', { todayWidgets: [widget('x', 5), widget('y', 5)] }),
-        manifest('household', { todayWidgets: [widget('z', 5)] }),
+        manifest('chores', { todayWidgets: [widget('z', 5)] }),
       ],
       ctx,
     );
-    expect(plan.visible.map((w) => w.key)).toEqual(['infant:x', 'infant:y', 'household:z']);
+    expect(plan.visible.map((w) => w.key)).toEqual(['infant:x', 'infant:y', 'chores:z']);
   });
 
   it('shows the first 6 and puts the rest behind "Show more"', () => {
@@ -138,38 +136,6 @@ describe('rankTodayWidgets', () => {
   });
 });
 
-describe('planTrackHub', () => {
-  const panel = (order: number) => ({ trackHub: { order, Panel: Dummy } });
-
-  it('0 panels → none (tab hidden)', () => {
-    expect(planTrackHub([manifest('household'), manifest('calendar')])).toEqual({ kind: 'none' });
-    expect(planTrackHub([])).toEqual({ kind: 'none' });
-  });
-
-  it('1 panel → that module directly', () => {
-    const infant = manifest('infant', panel(1));
-    expect(planTrackHub([manifest('household'), infant])).toEqual({
-      kind: 'single',
-      manifest: infant,
-    });
-  });
-
-  it('several panels → segmented, sorted by order (ties by registry order)', () => {
-    const plan = planTrackHub([
-      manifest('cycle', panel(3)),
-      manifest('infant', panel(1)),
-      manifest('pregnancy', panel(3)),
-      manifest('household'),
-    ]);
-    expect(plan.kind).toBe('many');
-    expect(plan.kind === 'many' ? plan.manifests.map((m) => m.id) : []).toEqual([
-      'infant',
-      'cycle',
-      'pregnancy',
-    ]);
-  });
-});
-
 describe('collectQuickActions', () => {
   it('unions actions in registry order with module-prefixed keys', () => {
     const actions = collectQuickActions([
@@ -179,7 +145,7 @@ describe('collectQuickActions', () => {
           { id: 'diaper', labelKey: 'infant.diaper', icon: 'baby', href: '/infant/diaper' },
         ],
       }),
-      manifest('household'),
+      manifest('chores'),
       manifest('cycle', {
         quickActions: [{ id: 'day', labelKey: 'cycle.day', icon: 'cycle', href: '/cycle/day' }],
       }),
@@ -189,14 +155,7 @@ describe('collectQuickActions', () => {
   });
 
   it('is empty when no module offers one (the "+" is hidden)', () => {
-    expect(collectQuickActions([manifest('household')])).toEqual([]);
-  });
-});
-
-describe('showHomeTab', () => {
-  it('only while household is enabled', () => {
-    expect(showHomeTab(new Set<ModuleId>(['household']))).toBe(true);
-    expect(showHomeTab(new Set<ModuleId>(['calendar', 'infant']))).toBe(false);
+    expect(collectQuickActions([manifest('chores')])).toEqual([]);
   });
 });
 
@@ -239,14 +198,14 @@ describe('mergeCalendarItems', () => {
 describe('presetChanges', () => {
   const registry = [
     manifest('calendar', { scope: 'always-on' }),
-    manifest('household'),
+    manifest('chores'),
     manifest('cycle', { scope: 'user' }),
     manifest('pregnancy'),
   ];
 
   it('switches preset modules on and the others off, never always-on ones', () => {
     expect(presetChanges('ttc', registry)).toEqual([
-      { moduleId: 'household', scope: 'family', enabled: true },
+      { moduleId: 'chores', scope: 'family', enabled: true },
       { moduleId: 'cycle', scope: 'user', enabled: true },
       { moduleId: 'pregnancy', scope: 'family', enabled: false },
     ]);

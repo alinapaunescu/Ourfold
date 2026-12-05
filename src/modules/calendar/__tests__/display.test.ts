@@ -145,7 +145,7 @@ describe('filters', () => {
     item({ id: 'alice', memberIds: ['alice'] }),
     item({ id: 'bob', memberIds: ['bob'] }),
     item({ id: 'family' }),
-    item({ id: 'chore', moduleId: 'household', memberIds: ['bob'] }),
+    item({ id: 'chore', moduleId: 'chores', memberIds: ['bob'] }),
   ];
   it('no filter shows everything', () => {
     expect(applyFilters(items, { members: [], modules: [] })).toHaveLength(4);
@@ -154,8 +154,8 @@ describe('filters', () => {
     expect(applyFilters(items, { members: ['alice'], modules: [] }).map((i) => i.id)).toEqual(['alice', 'family']);
   });
   it('a source filter keeps only those modules; both combine', () => {
-    expect(applyFilters(items, { members: [], modules: ['household'] }).map((i) => i.id)).toEqual(['chore']);
-    expect(applyFilters(items, { members: ['alice'], modules: ['household'] })).toEqual([]);
+    expect(applyFilters(items, { members: [], modules: ['chores'] }).map((i) => i.id)).toEqual(['chore']);
+    expect(applyFilters(items, { members: ['alice'], modules: ['chores'] })).toEqual([]);
   });
 });
 

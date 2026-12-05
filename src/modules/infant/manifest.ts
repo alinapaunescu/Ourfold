@@ -1,9 +1,10 @@
 // Infant tracking (Phase 7): feeds, sleep, diapers, medication, temperature and growth, shared live between the
-// parents. Contributes a Track panel, two Today cards (running timers, ranked first while one runs; the baby card
-// with the quick log), quick actions, and the infant.careEventLogged event (repo.ts).
+// parents. Contributes a Home row ("Last feed 2 h ago"), a pinnable tab (pinned by default while it's on), two Today
+// cards (running timers, ranked first while one runs; the baby card with the quick log), quick actions, and the
+// infant.careEventLogged event (repo.ts).
 import type { ModuleManifest, RequirementResult } from '@/core/modules';
 
-import { InfantPanel } from './components/InfantPanel';
+import { useInfantHomeLine } from './components/homeLine';
 import {
   BabyCard,
   babyPriority,
@@ -38,7 +39,8 @@ export const infantManifest: ModuleManifest = {
           fixLabelKey: 'infant.requirement.addChild',
         };
   },
-  trackHub: { order: 10, Panel: InfantPanel },
+  homeRow: { order: 0, useLine: useInfantHomeLine },
+  tab: { pinnable: true, route: '/(tabs)/baby' },
   todayWidgets: [
     { id: 'running', Component: RunningTimersCard, usePriority: useRunningPriority },
     { id: 'baby', Component: BabyCard, priority: babyPriority },

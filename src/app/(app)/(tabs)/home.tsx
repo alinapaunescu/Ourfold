@@ -1,1 +1,1 @@
-export { default } from '@/modules/household/screens/HomeScreen';
+export { default } from '@/core/modules/screens/HomeScreen';

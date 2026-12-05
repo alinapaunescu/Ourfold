@@ -13,10 +13,15 @@ export {
   computeEnabledModules,
   computeModuleState,
   computeModuleStates,
+  LEGACY_MODULE_IDS,
   type ModuleSettingRow,
   type ModuleState,
   type ModuleStatus,
 } from './enablement';
+export { moveHomeRow, pinnedModule, planHomeRows, planPin, visiblePinnedTab, type PinChange } from './home';
+export { tabName, useHomeNotice, useOpenModule, usePinning, type Pinning } from './pinning';
+export { ModuleRootScreen, type ModuleRootScreenProps } from './shell/ModuleRootScreen';
+export { useIsTabRoot } from './shell/pinnedTab';
 export { MINUTE_MS, SECOND_MS, useNow, useToday, useTodayOn } from './useNow';
 export {
   PRESET_IDS,
@@ -30,6 +35,7 @@ export type {
   CalendarRange,
   CalendarSource,
   ChildSummary,
+  HomeRow,
   ModuleCategory,
   ModuleContext,
   ModuleContextBase,
@@ -38,6 +44,7 @@ export type {
   ModuleNotificationRequest,
   ModuleRegistry,
   ModuleScope,
+  PinnedTabRoute,
   QuickAction,
   RequirementResult,
   TodayWidget,

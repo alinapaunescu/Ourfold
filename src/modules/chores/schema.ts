@@ -1,0 +1,43 @@
+// PowerSync client tables of the Chores module (migration 0014; the Lists module has the other two). Column names match Postgres; types follow
+// R20 (booleans INTEGER, dates and timestamps TEXT). PowerSync adds the text `id` column itself.
+// The table names are also listed in core/db/tables.ts (SYNCED_MODULE_TABLES); the registry test keeps them equal.
+import { column, Table } from '@powersync/react-native';
+
+const audit = {
+  created_at: column.text,
+  updated_at: column.text,
+  deleted_at: column.text,
+  created_by: column.text,
+};
+
+export const choresTables = {
+  chores: new Table(
+    {
+      family_id: column.text,
+      title: column.text,
+      notes: column.text,
+      assignee_user_id: column.text,
+      effort: column.integer,
+      rrule: column.text,
+      dtstart_local: column.text,
+      tzid: column.text,
+      due_date: column.text,
+      sort_key: column.text,
+      ...audit,
+    },
+    { indexes: { family: ['family_id'] } },
+  ),
+  chore_completions: new Table(
+    {
+      family_id: column.text,
+      chore_id: column.text,
+      occurrence_date: column.text,
+      completed_by: column.text,
+      completed_at: column.text,
+      ...audit,
+    },
+    { indexes: { family_date: ['family_id', 'occurrence_date'], chore: ['chore_id'] } },
+  ),
+};
+
+export const CHORES_TABLES = Object.keys(choresTables);

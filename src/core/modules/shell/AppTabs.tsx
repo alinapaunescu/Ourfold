@@ -1,16 +1,22 @@
-// The adaptive 5-tab shell (§5, tech_stack §3.4): Today · Calendar · Track · Home · Family. Every tab is always
-// declared; Track and Home are hidden with `href: null` (never by leaving the screen out, which breaks the
-// navigation state). Track takes the module's name and icon when exactly one module has a Track panel.
+// The tab bar (D4, ADR 010): Home · Calendar · Today · [one pinned module] · Settings, at most five tabs. Every tab
+// is always declared, in this fixed order; the module tabs are hidden with `href: null` unless this person pinned
+// that module and it's on (leaving a screen out breaks the navigation state). The app opens on Today (the anchor).
+// Screens draw their own header (ScreenHeader), so the tab navigator shows none. If the open pinned tab's module is
+// switched off, the layout moves to Home with one quiet line (useLeaveTurnedOffTab).
 import { Tabs } from 'expo-router';
 
-import { SyncStatusBadge } from '@/core/db/SyncStatusBadge';
 import { useTranslation } from '@/core/i18n';
 import { Icon, useTheme, type IconName } from '@/ui';
 
-import { useTrackHubPlan } from '../components/TrackHub';
-import { useEnabledModules } from '../context';
-import { showHomeTab } from '../surfaces';
-import { QuickLogButton } from './QuickLogSheet';
+import { useModules } from '../context';
+import { tabName, usePinning } from '../pinning';
+import { useLeaveTurnedOffTab } from './pinnedTab';
+
+/** Expo Router reads this from the (tabs) layout: Today is the tab under any deep link (router settings). */
+export const unstable_settings = { anchor: 'today' };
+
+/** The pinnable module tabs, in the order they are declared (one shows at most). */
+export const PINNABLE_TABS = ['baby', 'chores', 'lists'] as const;
 
 // The selected tab's icon is filled, the others outlined (D2). The colours match the tint colours below; the
 // tokens are used because the tab bar types its colour as ColorValue and the icons take a plain string.
@@ -26,64 +32,49 @@ function tabIcon(name: IconName) {
 export default function AppTabs() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const enabled = useEnabledModules();
-  const track = useTrackHubPlan();
+  const { registry } = useModules();
+  const { tab } = usePinning();
+  useLeaveTurnedOffTab();
 
-  const trackTitle = track.kind === 'single' ? t(track.manifest.nameKey) : t('tabs.track');
-  const trackIcon: IconName = track.kind === 'single' ? track.manifest.icon : 'track';
-  const hidden = { href: null };
+  const fixed = (name: string, title: string, icon: IconName) => (
+    <Tabs.Screen
+      key={name}
+      name={name}
+      options={{ title, tabBarAccessibilityLabel: title, tabBarIcon: tabIcon(icon) }}
+    />
+  );
+
+  const pinnable = (name: (typeof PINNABLE_TABS)[number]) => {
+    const manifest = registry.find((m) => tabName(m) === name);
+    const title = manifest ? t(manifest.nameKey) : name;
+    const shown = tab !== null && manifest !== undefined && tab.id === manifest.id;
+    return (
+      <Tabs.Screen
+        key={name}
+        name={name}
+        options={{
+          title,
+          tabBarAccessibilityLabel: title,
+          tabBarIcon: tabIcon(manifest?.icon ?? 'home'),
+          ...(shown ? {} : { href: null }),
+        }}
+      />
+    );
+  };
 
   return (
     <Tabs
       screenOptions={{
+        headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        headerRight: () => <QuickLogButton />,
       }}
     >
-      <Tabs.Screen
-        name="today"
-        options={{
-          title: t('tabs.today'),
-          tabBarAccessibilityLabel: t('tabs.today'),
-          tabBarIcon: tabIcon('today'),
-        }}
-      />
-      <Tabs.Screen
-        name="calendar"
-        options={{
-          title: t('tabs.calendar'),
-          tabBarAccessibilityLabel: t('tabs.calendar'),
-          tabBarIcon: tabIcon('calendar'),
-        }}
-      />
-      <Tabs.Screen
-        name="track"
-        options={{
-          title: trackTitle,
-          tabBarAccessibilityLabel: trackTitle,
-          tabBarIcon: tabIcon(trackIcon),
-          ...(track.kind === 'none' ? hidden : {}),
-        }}
-      />
-      <Tabs.Screen
-        name="home"
-        options={{
-          title: t('tabs.home'),
-          tabBarAccessibilityLabel: t('tabs.home'),
-          tabBarIcon: tabIcon('home'),
-          ...(showHomeTab(enabled) ? {} : hidden),
-        }}
-      />
-      <Tabs.Screen
-        name="family"
-        options={{
-          title: t('tabs.family'),
-          tabBarAccessibilityLabel: t('tabs.family'),
-          tabBarIcon: tabIcon('family'),
-          headerRight: () => <SyncStatusBadge />,
-        }}
-      />
+      {fixed('home', t('tabs.home'), 'home')}
+      {fixed('calendar', t('tabs.calendar'), 'calendar')}
+      {fixed('today', t('tabs.today'), 'today')}
+      {PINNABLE_TABS.map(pinnable)}
+      {fixed('settings', t('tabs.settings'), 'settings')}
     </Tabs>
   );
 }

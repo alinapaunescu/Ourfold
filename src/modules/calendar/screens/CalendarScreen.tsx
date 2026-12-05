@@ -19,7 +19,7 @@ import {
   type CalendarDate,
   type LocalDateTime,
 } from '@/core/time';
-import { Button, Screen, SegmentedControl, UndoToast, spacing } from '@/ui';
+import { Button, Screen, ScreenHeader, SegmentedControl, UndoToast, spacing } from '@/ui';
 
 import { useCalendarStore, type CalendarView } from '../components/calendarStore';
 import { AgendaView } from '../components/AgendaView';
@@ -107,6 +107,8 @@ export default function CalendarScreen() {
 
   const header = (
     <>
+      {/* D4: the tab bar has no header any more; D6 restyles this screen. */}
+      <ScreenHeader title={t('tabs.calendar')} testID="calendar-header" />
       <SegmentedControl
         segments={VIEWS.map((value) => ({ value, label: t(`calendar.views.${value}`) }))}
         value={view}
@@ -137,13 +139,13 @@ export default function CalendarScreen() {
     <View style={styles.fill}>
       <CalendarSourcesProvider range={range}>
         {timeline ? (
-          <Screen edges={[]} scroll={false} testID="calendar-screen">
+          <Screen edges={['top']} scroll={false} testID="calendar-screen">
             {header}
             {/* The timeline reads its start day once: 'Today' remounts it there. */}
             <Views key={jumps} view={view} anchor={anchor} range={range} setAnchor={setAnchor} />
           </Screen>
         ) : (
-          <Screen edges={[]} testID="calendar-screen">
+          <Screen edges={['top']} testID="calendar-screen">
             {header}
             <Views view={view} anchor={anchor} range={range} setAnchor={setAnchor} />
           </Screen>

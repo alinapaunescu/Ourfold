@@ -1,4 +1,4 @@
-// The infant overview: the Track tab's panel and the /infant screen. Child switcher, running timers, the quick
+// The infant overview on the Baby screen (the pinned tab or /infant). Child switcher, running timers, the quick
 // log, the summary and links to History, Charts and Growth.
 import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';

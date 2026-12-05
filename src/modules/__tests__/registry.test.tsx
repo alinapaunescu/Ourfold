@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { SYNCED_MODULE_TABLES } from '@/core/db';
+import { PINNABLE_TABS } from '@/core/modules/shell/AppTabs';
 import en from '@/core/i18n/en.json';
 
 import { moduleTables, registry } from '../registry';
@@ -60,6 +61,14 @@ describe('registry', () => {
         '_layout.tsx',
       );
       expect(existsSync(layout)).toBe(true);
+    }
+  });
+
+  it('every pinnable module has a (tabs) route file the tab bar declares (D4)', () => {
+    const pinnable = registry.flatMap((m) => (m.tab ? [m.tab.route.replace('/(tabs)/', '')] : []));
+    expect([...pinnable].sort()).toEqual([...PINNABLE_TABS].sort());
+    for (const name of pinnable) {
+      expect(existsSync(join(__dirname, '..', '..', 'app', '(app)', '(tabs)', `${name}.tsx`))).toBe(true);
     }
   });
 

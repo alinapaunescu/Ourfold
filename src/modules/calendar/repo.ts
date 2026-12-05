@@ -40,7 +40,9 @@ import {
 // Row shapes
 // ---------------------------------------------------------------------------------------------------------
 
-const MODULE_IDS = [
+// The values the server allows (migration 0015). 'household' is the module Chores and Lists split from (D4); the
+// calendar only ever writes 'calendar', but an old row reads as Chores rather than being dropped.
+const SOURCE_MODULES = [
   'calendar',
   'household',
   'infant',
@@ -49,7 +51,10 @@ const MODULE_IDS = [
   'pregnancy',
   'handoff',
   'fairshare',
-] as const satisfies readonly ModuleId[];
+] as const;
+const sourceModule = z
+  .enum(SOURCE_MODULES)
+  .transform((value): ModuleId => (value === 'household' ? 'chores' : value));
 
 const dateText = z.string().transform((value, ctx) => {
   const date = parseCalendarDate(value.slice(0, 10));
@@ -93,7 +98,7 @@ const idsText = z.string().transform((value, ctx) => {
 const eventRow = z
   .object({
     id: z.string(),
-    source_module: z.enum(MODULE_IDS),
+    source_module: sourceModule,
     title: z.string(),
     notes: z.string().nullable(),
     location: z.string().nullable(),

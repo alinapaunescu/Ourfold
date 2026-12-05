@@ -1,10 +1,12 @@
-// Family tab (minimal, Phase 3 task 8): members, invite, children, account, sign out.
+// The Settings tab (D4: the old Family tab under its new name; D12 redesigns it): members, invite, children,
+// account, sign out. The sync status sits in its header.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { signOut, useUserId } from '@/core/auth';
 import { usePendingUploads } from '@/core/db';
+import { SyncStatusBadge } from '@/core/db/SyncStatusBadge';
 import { useTranslation } from '@/core/i18n';
 import { ReminderTimingCard } from '@/core/notifications';
 import { formatCalendarDate, parseCalendarDate } from '@/core/time';
@@ -14,6 +16,7 @@ import {
   Card,
   LoadingView,
   Screen,
+  ScreenHeader,
   Text,
   minTouchTarget,
   radii,
@@ -79,7 +82,8 @@ export default function FamilyScreen() {
   };
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={['top']} testID="settings-screen">
+      <ScreenHeader title={t('tabs.settings')} right={<SyncStatusBadge />} testID="settings-header" />
       <View>
         <Text variant="title">{family.name}</Text>
         <Text variant="caption" color="textMuted">

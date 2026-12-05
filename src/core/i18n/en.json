@@ -72,11 +72,26 @@
     "body": "These settings are missing from .env.local. Add them and restart the app:"
   },
   "tabs": {
-    "family": "Family",
-    "today": "Today",
+    "home": "Home",
     "calendar": "Calendar",
-    "track": "Track",
-    "home": "Home"
+    "today": "Today",
+    "settings": "Settings"
+  },
+  "home": {
+    "names": "{{rest}} and {{last}}",
+    "inTabBar": "In your tab bar",
+    "edit": "Edit",
+    "done": "Done",
+    "editA11y": "Change the order",
+    "doneA11y": "Done changing the order",
+    "reorder": "Move {{name}}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "manage": "Add or remove modules",
+    "notice": {
+      "partnerTurnedOff": "{{partner}} turned off {{name}}.",
+      "turnedOff": "{{name}} was turned off."
+    }
   },
   "auth": {
     "signIn": {
@@ -265,22 +280,14 @@
   },
   "today": {
     "emptyTitle": "Nothing for today yet",
-    "emptyBody": "Cards from the parts of Ourfold you use will show up here. Choose them in Family → Life stage & modules.",
+    "emptyBody": "Cards from the parts of Ourfold you use will show up here. Choose them in Settings → Life stage & modules.",
     "showMore_one": "Show {{count}} more",
     "showMore_other": "Show {{count}} more",
     "showLess": "Show less"
   },
-  "track": {
-    "emptyTitle": "Nothing to track yet",
-    "emptyBody": "Turn on a life-stage module in Family → Life stage & modules."
-  },
-  "household": {
-    "name": "Household",
-    "description": "Shared chores and lists for the whole family.",
-    "segments": {
-      "chores": "Chores",
-      "lists": "Lists"
-    },
+  "chores": {
+    "name": "Chores",
+    "description": "Who does what, and when.",
     "undo": "Undo",
     "chores": {
       "overdue": "Overdue",
@@ -358,6 +365,25 @@
       "6": "Saturday",
       "7": "Sunday"
     },
+    "today": {
+      "title": "Chores due today",
+      "overdue_one": "{{count}} overdue",
+      "overdue_other": "{{count}} overdue",
+      "open_one": "{{count}} to do today",
+      "open_other": "{{count}} to do today",
+      "allDone": "All done for today",
+      "openHome": "Open chores"
+    },
+    "home": {
+      "overdue": "{{overdue}} overdue · {{today}} today",
+      "today": "{{count}} today",
+      "nothing": "Nothing due today"
+    }
+  },
+  "lists": {
+    "name": "Lists",
+    "description": "Shopping, to-do and packing lists.",
+    "undo": "Undo",
     "lists": {
       "emptyTitle": "No lists yet",
       "emptyBody": "Shopping, packing, to-dos: everyone in the family sees the same list as it changes.",
@@ -408,14 +434,11 @@
       "makeList": "Make a list",
       "added": "Added to {{name}}"
     },
-    "today": {
-      "title": "Chores due today",
-      "overdue_one": "{{count}} overdue",
-      "overdue_other": "{{count}} overdue",
-      "open_one": "{{count}} to do today",
-      "open_other": "{{count}} to do today",
-      "allDone": "All done for today",
-      "openHome": "Open chores"
+    "home": {
+      "shopping": "{{name}} · {{count}} to get",
+      "todo": "{{name}} · {{count}} to do",
+      "packing": "{{name}} · {{count}} to pack",
+      "none": "No lists yet"
     }
   },
   "calendar": {
@@ -443,7 +466,7 @@
     },
     "sources": {
       "calendar": "Events",
-      "household": "Chores"
+      "chores": "Chores"
     },
     "nextUp": {
       "title": "Next up",
@@ -568,24 +591,31 @@
       "presetTitle": "Life stage",
       "presetIntro": "Pick a stage to switch on the right parts of Ourfold. You can change single modules below. Nothing is deleted when you turn something off.",
       "presetApplied": "Done. Your family’s phones update in a moment.",
-      "modulesTitle": "Modules"
+      "modulesTitle": "Modules",
+      "inTabBar": "In the tab bar",
+      "onHomeAndToday": "On Home and Today",
+      "onA11y": "{{name}} on",
+      "pinA11y": "{{name}} in the tab bar",
+      "pinned": "{{name}} is in your tab bar.",
+      "replaced": "{{name}} replaced {{old}} in the tab bar.",
+      "unpinned": "{{name}} left the tab bar. It’s still in Home."
     },
     "preset": {
       "ttc": {
         "name": "Trying to conceive",
-        "description": "Cycle tracking (private to you) and household."
+        "description": "Cycle tracking (private to you), chores and lists."
       },
       "expecting": {
         "name": "Expecting",
-        "description": "Pregnancy, household and Fair Share."
+        "description": "Pregnancy, chores, lists and Fair Share."
       },
       "newBaby": {
         "name": "New baby",
-        "description": "Baby tracking, development, night shifts, household and Fair Share."
+        "description": "Baby tracking, development, night shifts, chores, lists and Fair Share."
       },
       "familyWithKids": {
         "name": "Family with kids",
-        "description": "Household, development and Fair Share."
+        "description": "Chores, lists, development and Fair Share."
       },
       "custom": {
         "name": "Custom",

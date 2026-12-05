@@ -15,7 +15,7 @@ export const SYNCED_CORE_TABLES = [
  * Only the names live here, so core never imports a module (R11); the registry test checks they match.
  */
 export const SYNCED_MODULE_TABLES = [
-  // household (migration 0014)
+  // chores and lists (migration 0014)
   'chores',
   'chore_completions',
   'lists',

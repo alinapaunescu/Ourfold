@@ -1,10 +1,11 @@
-// The signed-in app: module enablement, the stack with one guard per module route group (Phase 4 task 4),
+// The signed-in app: module enablement, the person's prefs (pinned tab, Home order), the stack with one guard per module route group (Phase 4 task 4),
 // the Quick-Log sheet, and the notification scheduler. src/app/(app)/_layout.tsx passes the registry in.
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Stack } from 'expo-router';
 
 import { useTranslation } from '@/core/i18n';
 import { useNotificationRouting, useNotificationScheduler } from '@/core/notifications';
+import { PrefsProvider } from '@/core/prefs';
 
 import { useModules } from '../context';
 import { ModulesProvider } from '../ModulesProvider';
@@ -63,10 +64,12 @@ export interface AppShellProps {
 export function AppShell({ registry }: AppShellProps) {
   return (
     <ModulesProvider registry={registry}>
-      <BottomSheetModalProvider>
-        <AppStack />
-        <QuickLogSheet />
-      </BottomSheetModalProvider>
+      <PrefsProvider>
+        <BottomSheetModalProvider>
+          <AppStack />
+          <QuickLogSheet />
+        </BottomSheetModalProvider>
+      </PrefsProvider>
     </ModulesProvider>
   );
 }

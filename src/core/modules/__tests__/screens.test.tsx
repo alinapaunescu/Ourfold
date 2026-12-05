@@ -1,20 +1,25 @@
-// Smoke tests (R29) for the Phase 4 shell: each screen renders and its primary action calls the (mocked) repo.
+// Smoke tests (R29) for the shell (Phase 4, D4): each screen renders and its primary action calls the (mocked) repo.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
 import { i18n } from '@/core/i18n';
+import { PrefsContext, type Prefs, type PrefsPatch } from '@/core/prefs';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { ModulesContext, type ModulesValue } from '../context';
 import { computeModuleStates, type ModuleSettingRow } from '../enablement';
+import { useHomeNotice } from '../pinning';
 import { usePresetStore } from '../presetStore';
 import type { ModuleWrites } from '../repo';
+import HomeScreen from '../screens/HomeScreen';
 import LifeStageScreen from '../screens/LifeStageScreen';
 import ModuleDisabledScreen from '../screens/ModuleDisabledScreen';
 import ModulesSettingsScreen from '../screens/ModulesSettingsScreen';
 import TodayScreen from '../screens/TodayScreen';
-import TrackScreen from '../screens/TrackScreen';
+import { pinnedTab } from '../shell/pinnedTab';
 import { QuickLogButton, QuickLogSheet } from '../shell/QuickLogSheet';
 import { useQuickLogStore } from '../shell/quickLogStore';
 import type { ModuleContextBase, ModuleId, ModuleManifest, ModuleRegistry } from '../types';
@@ -23,16 +28,37 @@ import type { ModuleContextBase, ModuleId, ModuleManifest, ModuleRegistry } from
 i18n.addResourceBundle(
   'en',
   'translation',
-  { test: { name: 'Test module', description: 'A module for tests.', quickAction: 'Test action' } },
+  {
+    test: {
+      name: 'Test module',
+      description: 'A module for tests.',
+      quickAction: 'Test action',
+      baby: 'Test baby',
+      chores: 'Test chores',
+      lists: 'Test lists',
+    },
+  },
   true,
   true,
 );
 
-const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  useIsFocused: () => true,
+}));
+
+// The family boundary (PowerSync queries): Alex (this user) and Sam, with one child.
+const mockMembers = [
+  { id: 'm1', user_id: 'user-1', role: 'owner', display_name: 'Alex', color: '#3E8E7E' },
+  { id: 'm2', user_id: 'sam', role: 'adult', display_name: 'Sam', color: '#607D8B' },
+];
+jest.mock('@/core/family/repo', () => ({
+  useActiveFamily: () => ({ family: { id: 'family-1' }, isLoading: false }),
+  useMembers: () => ({ rows: mockMembers, isLoading: false }),
+  useChildren: () => ({ rows: [{ id: 'c1', name: 'Robin' }], isLoading: false }),
 }));
 
 const writes = {
@@ -101,8 +127,25 @@ const on = (moduleId: string): ModuleSettingRow => ({
   hidden: false,
 });
 
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+
+// The person's prefs, held in the test so a write shows up on the next render (like the live query).
+let mockPrefs: Prefs = {};
+const setPrefs = jest.fn(async (patch: PrefsPatch) => {
+  mockPrefs = { ...mockPrefs, ...patch };
+});
+
 async function renderWith(v: ModulesValue, ui: React.ReactElement) {
-  return render(<ModulesContext.Provider value={v}>{ui}</ModulesContext.Provider>);
+  const result = await render(
+    <GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ModulesContext.Provider value={v}>
+          <PrefsContext.Provider value={{ prefs: mockPrefs, isLoading: false, setPrefs }}>{ui}</PrefsContext.Provider>
+        </ModulesContext.Provider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>,
+  );
+  return result;
 }
 
 beforeEach(() => {
@@ -110,6 +153,8 @@ beforeEach(() => {
   mockParams = {};
   useQuickLogStore.setState({ open: false });
   usePresetStore.setState({ pendingPreset: null });
+  useHomeNotice.setState({ notice: null });
+  mockPrefs = {};
 });
 
 describe('Today', () => {
@@ -154,39 +199,6 @@ describe('Today', () => {
     );
     expect(screen.queryByText('pregnancy card')).toBeNull();
     expect(screen.getByText('Nothing for today yet')).toBeTruthy();
-  });
-});
-
-describe('Track', () => {
-  it('0 panels: an empty state', async () => {
-    await renderWith(value([manifest('pregnancy')], [on('pregnancy')]), <TrackScreen />);
-    expect(screen.getByText('Nothing to track yet')).toBeTruthy();
-  });
-
-  it('1 panel: the panel itself, no segments', async () => {
-    const registry = [
-      manifest('pregnancy', { trackHub: { order: 1, Panel: label('pregnancy panel') } }),
-    ];
-    await renderWith(value(registry, [on('pregnancy')]), <TrackScreen />);
-    expect(screen.getByText('pregnancy panel')).toBeTruthy();
-    expect(screen.queryByTestId('track-segments')).toBeNull();
-  });
-
-  it('several panels: a segmented control in order', async () => {
-    const registry = [
-      manifest('pregnancy', {
-        nameKey: 'test.name',
-        trackHub: { order: 2, Panel: label('pregnancy panel') },
-      }),
-      manifest('infant', {
-        nameKey: 'calendar.name',
-        trackHub: { order: 1, Panel: label('infant panel') },
-      }),
-    ];
-    await renderWith(value(registry, [on('pregnancy'), on('infant')]), <TrackScreen />);
-    expect(screen.getByText('infant panel')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Test module' }));
-    expect(screen.getByText('pregnancy panel')).toBeTruthy();
   });
 });
 
@@ -311,5 +323,117 @@ describe('Onboarding → life stage', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Expecting' }));
     expect(usePresetStore.getState().pendingPreset).toBe('expecting');
     expect(mockRouter.push).toHaveBeenCalledWith('/create-family');
+  });
+});
+
+// --- D4: Home, pinning, the pinned tab ------------------------------------------------------------------------
+
+function pinnable(id: ModuleId, tab: 'baby' | 'chores' | 'lists', line: string | null): ModuleManifest {
+  return manifest(id, {
+    nameKey: `test.${tab}`,
+    category: id === 'infant' ? 'life-stage' : 'household',
+    routeGroup: `/${id}-stack`,
+    homeRow: { order: 0, useLine: () => line },
+    tab: { pinnable: true, route: `/(tabs)/${tab}` },
+  });
+}
+
+const calendar = manifest('calendar', {
+  scope: 'always-on',
+  nameKey: 'calendar.name',
+  descriptionKey: 'calendar.description',
+});
+const infant = pinnable('infant', 'baby', 'Fed 2 hours ago');
+const chores = pinnable('chores', 'chores', '2 today');
+const lists = pinnable('lists', 'lists', null);
+
+describe('Home', () => {
+  const registry = [calendar, lists, chores, infant];
+
+  it('one row per module that is on, life stage first; the pinned one opens its tab', async () => {
+    await renderWith(value(registry, [on('infant'), on('chores'), on('lists')]), <HomeScreen />);
+    expect(screen.getByTestId('home-header')).toHaveTextContent(/Alex, Sam and Robin/);
+    const rows = screen.getAllByTestId(/^home-row-/).map((r) => r.props.testID as string);
+    expect(rows).toEqual(['home-row-infant', 'home-row-chores', 'home-row-lists']);
+    expect(screen.getByTestId('home-row-infant')).toHaveTextContent('Test babyIn your tab barFed 2 hours ago');
+    expect(screen.getByTestId('home-row-chores')).not.toHaveTextContent(/In your tab bar/);
+
+    await fireEvent.press(screen.getByTestId('home-row-infant'));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/baby');
+    await fireEvent.press(screen.getByTestId('home-row-chores'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/chores-stack');
+  });
+
+  it('follows the saved order; modules it does not mention follow in the default order', async () => {
+    mockPrefs = { homeOrder: ['lists', 'gone'], pinned: 'chores' };
+    await renderWith(value(registry, [on('infant'), on('chores'), on('lists')]), <HomeScreen />);
+    const rows = screen.getAllByTestId(/^home-row-/).map((r) => r.props.testID as string);
+    expect(rows).toEqual(['home-row-lists', 'home-row-infant', 'home-row-chores']);
+    expect(screen.getByTestId('home-row-chores')).toHaveTextContent(/In your tab bar/);
+  });
+
+  it('Edit reorders with Move down and saves the order for this person', async () => {
+    await renderWith(value(registry, [on('infant'), on('chores')]), <HomeScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Change the order' }));
+    await fireEvent(screen.getByTestId('home-order-handle-infant'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'moveDown' },
+    });
+    expect(setPrefs).toHaveBeenCalledWith({ homeOrder: ['chores', 'infant'] });
+  });
+
+  it('is never empty: "Add or remove modules" opens Settings › Modules', async () => {
+    await renderWith(value(registry, []), <HomeScreen />);
+    expect(screen.queryAllByTestId(/^home-row-/)).toHaveLength(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add or remove modules' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/settings/modules');
+  });
+
+  it('shows the quiet line once', async () => {
+    useHomeNotice.setState({ notice: 'Sam turned off Test lists.' });
+    await renderWith(value(registry, []), <HomeScreen />);
+    expect(screen.getByTestId('home-notice')).toHaveTextContent('Sam turned off Test lists.');
+  });
+});
+
+describe('Settings → Modules: the tab bar', () => {
+  const registry = [calendar, infant, lists];
+
+  it('pinning Lists swaps out Baby, says so, and Undo puts Baby back', async () => {
+    await renderWith(value(registry, [on('infant'), on('lists')]), <ModulesSettingsScreen />);
+    expect(screen.getByTestId('module-pin-infant').props.value).toBe(true);
+    expect(screen.getByTestId('module-pin-lists').props.value).toBe(false);
+    await act(async () => {
+      fireEvent(screen.getByTestId('module-pin-lists'), 'valueChange', true);
+    });
+    expect(setPrefs).toHaveBeenLastCalledWith({ pinned: 'lists' });
+    expect(await screen.findByText('Test lists replaced Test baby in the tab bar.')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('undo-toast-undo'));
+    });
+    expect(setPrefs).toHaveBeenLastCalledWith({ pinned: 'infant' });
+  });
+
+  it('a module that is off has no tab-bar switch', async () => {
+    await renderWith(value(registry, [on('infant')]), <ModulesSettingsScreen />);
+    expect(screen.queryByTestId('module-pin-lists')).toBeNull();
+  });
+});
+
+describe('pinned tab', () => {
+  const ListsTab = pinnedTab('lists', label('lists screen'));
+
+  it('shows the module while it is on', async () => {
+    await renderWith(value([lists], [on('lists')]), <ListsTab />);
+    expect(screen.getByText('lists screen')).toBeTruthy();
+  });
+
+  it('shows nothing while it is off (the tab layout moves to Home)', async () => {
+    await renderWith(value([lists], []), <ListsTab />);
+    expect(screen.queryByText('lists screen')).toBeNull();
+  });
+
+  it('shows the module while the module settings load', async () => {
+    await renderWith({ ...value([lists], []), isLoading: true }, <ListsTab />);
+    expect(screen.getByText('lists screen')).toBeTruthy();
   });
 });

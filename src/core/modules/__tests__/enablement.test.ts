@@ -242,26 +242,97 @@ describe('computeModuleStates', () => {
   it('keeps registry order and handles several modules at once', () => {
     const registry = [
       manifest('calendar', 'always-on'),
-      manifest('household', 'family'),
+      manifest('chores', 'family'),
       manifest('cycle', 'user'),
       manifest('infant', 'family', needsChild),
     ];
     const rows = [
-      familyRow('household', true),
+      familyRow('chores', true),
       userRow('cycle', { enabled: true }),
       familyRow('infant', true),
     ];
     const states = computeModuleStates(rows, baseCtx, registry);
     expect(states.map((s) => [s.id, s.status])).toEqual([
       ['calendar', 'on'],
-      ['household', 'on'],
+      ['chores', 'on'],
       ['cycle', 'on'],
       ['infant', 'blocked'],
     ]);
     expect([...computeEnabledModules(rows, baseCtx, registry)]).toEqual([
       'calendar',
-      'household',
+      'chores',
       'cycle',
     ]);
+  });
+});
+
+// D4: Household split into Chores and Lists. Families that turned on 'household' keep both, with no migration:
+// a module with no rows of its own in a scope reads the legacy module's rows in that scope.
+type LegacyCase = { name: string; rows: ModuleSettingRow[]; chores: string; lists: string };
+
+const legacyCases: LegacyCase[] = [
+  { name: 'household on → both on', rows: [familyRow('household', true)], chores: 'on', lists: 'on' },
+  { name: 'household off → both off', rows: [familyRow('household', false)], chores: 'off', lists: 'off' },
+  { name: 'no rows at all → both off', rows: [], chores: 'off', lists: 'off' },
+  {
+    name: 'a new row wins over the legacy one',
+    rows: [familyRow('household', true), familyRow('chores', false)],
+    chores: 'off',
+    lists: 'on',
+  },
+  {
+    name: 'turning one on after household was off',
+    rows: [familyRow('household', false), familyRow('lists', true)],
+    chores: 'off',
+    lists: 'on',
+  },
+  {
+    name: '"hide household for me" hides both',
+    rows: [familyRow('household', true), userRow('household', { hidden: true })],
+    chores: 'hidden',
+    lists: 'hidden',
+  },
+  {
+    name: 'a personal row of its own replaces the legacy personal row',
+    rows: [
+      familyRow('household', true),
+      userRow('household', { hidden: true }),
+      userRow('lists', { hidden: false }),
+    ],
+    chores: 'hidden',
+    lists: 'on',
+  },
+  {
+    name: 'the partner hiding household does not hide it for me',
+    rows: [familyRow('household', true), userRow('household', { hidden: true, userId: PARTNER })],
+    chores: 'on',
+    lists: 'on',
+  },
+  {
+    name: 'another family’s household row is ignored',
+    rows: [familyRow('household', true, OTHER_FAMILY)],
+    chores: 'off',
+    lists: 'off',
+  },
+];
+
+describe('legacy household fallback', () => {
+  const registry = [manifest('chores', 'family'), manifest('lists', 'family')];
+
+  it.each(legacyCases)('$name', ({ rows, chores, lists }) => {
+    const states = computeModuleStates(rows, baseCtx, registry);
+    expect(states.map((s) => s.status)).toEqual([chores, lists]);
+  });
+
+  it('ignores rows that are not modules (prefs, unknown ids)', () => {
+    const rows = [
+      familyRow('chores', true),
+      userRow('prefs', { enabled: false }),
+      familyRow('household', true),
+      familyRow('someday', true),
+    ];
+    const states = computeModuleStates(rows, baseCtx, [manifest('chores', 'family')]);
+    expect(states.map((s) => [s.id, s.status])).toEqual([['chores', 'on']]);
+    expect([...computeEnabledModules(rows, baseCtx, [manifest('chores', 'family')])]).toEqual(['chores']);
   });
 });

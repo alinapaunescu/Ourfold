@@ -32,3 +32,16 @@ If the partner switches off the module whose tab you're on, you land on Home wit
 migration or sync-config change is needed. Later D-phases add keys (theme, units, week start, night look,
 notifications). `prefs` is not a module: enablement, Home, Settings › Modules and export lists must skip it.
 The default pin is `infant` if it's on, otherwise none.
+
+**Implementation notes (D4, 2026-12-05).**
+- **Route names.** The pinned tabs are `(tabs)/baby`, `(tabs)/chores` and `(tabs)/lists`. Their stack copies
+  (opened from Home, with a back button) are `/infant`, `/chore` and `/list`, because `chores/index` would be the
+  same URL as the `chores` tab.
+- **Opening Today.** The app opens on Today through the tab layout's `unstable_settings = { anchor: 'today' }`.
+  `initialRouteName` is deprecated in Expo Router 58.
+- **Leaving a switched-off tab.** The move to Home lives in the tab layout (`useLeaveTurnedOffTab`), not in the
+  tab. Once a module is off its tab is hidden, and the navigator falls back to its anchor (Today) before the tab
+  can react. This was found on device.
+- **The partner's name.** "Sam turned off Lists" names the partner only when the family has exactly one other
+  adult, because `module_settings` doesn't record who changed a row. Otherwise the line reads "Lists was turned
+  off."

@@ -13,10 +13,10 @@ export const PRESET_IDS: readonly PresetId[] = [
 
 /** Modules each preset switches on. `custom` changes nothing. Modules not built yet are skipped when applied. */
 export const PRESET_MODULES: Record<Exclude<PresetId, 'custom'>, readonly ModuleId[]> = {
-  ttc: ['cycle', 'household'],
-  expecting: ['pregnancy', 'household', 'fairshare'],
-  newBaby: ['infant', 'development', 'handoff', 'household', 'fairshare'],
-  familyWithKids: ['household', 'development', 'fairshare'],
+  ttc: ['cycle', 'chores', 'lists'],
+  expecting: ['pregnancy', 'chores', 'lists', 'fairshare'],
+  newBaby: ['infant', 'development', 'handoff', 'chores', 'lists', 'fairshare'],
+  familyWithKids: ['chores', 'lists', 'development', 'fairshare'],
 };
 
 export interface ModuleChange {

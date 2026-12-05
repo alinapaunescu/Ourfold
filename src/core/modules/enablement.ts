@@ -2,7 +2,9 @@
 //   scope === 'always-on'
 //   OR (family row enabled for family scope / user row enabled for user scope)
 //      AND no user-level `hidden` override AND requirement(ctx).ok
-// Pure: rows come from module_settings (already filtered to deleted_at IS NULL by the repo).
+// Pure: rows come from module_settings (already filtered to deleted_at IS NULL by the repo). Rows whose
+// module_id no module has (the legacy 'household', the per-person 'prefs' row, a module from a newer app) are
+// ignored, except where LEGACY_MODULE_IDS says a module reads an old id.
 import type {
   ModuleContextBase,
   ModuleId,
@@ -35,6 +37,27 @@ export interface ModuleState {
 
 const OK: RequirementResult = { ok: true };
 
+/**
+ * Household split into Chores and Lists (D4, ADR 010). A family that switched Household on or off before has
+ * only a 'household' row; each new module reads it until it gets a row of its own, per scope. No migration.
+ */
+export const LEGACY_MODULE_IDS: Partial<Record<ModuleId, string>> = {
+  chores: 'household',
+  lists: 'household',
+};
+
+/** The module's rows in one scope, or the legacy module's rows in that scope when it has none of its own. */
+function rowsInScope(
+  rows: readonly ModuleSettingRow[],
+  moduleId: ModuleId,
+  inScope: (row: ModuleSettingRow) => boolean,
+): ModuleSettingRow[] {
+  const own = rows.filter((row) => row.module_id === moduleId && inScope(row));
+  const legacy = LEGACY_MODULE_IDS[moduleId];
+  if (own.length > 0 || legacy === undefined) return own;
+  return rows.filter((row) => row.module_id === legacy && inScope(row));
+}
+
 function checkRequirement(manifest: ModuleManifest, ctx: ModuleContextBase): RequirementResult {
   if (!manifest.requirement) return OK;
   try {
@@ -51,11 +74,16 @@ export function computeModuleState(
   rows: readonly ModuleSettingRow[],
   ctx: ModuleContextBase,
 ): ModuleState {
-  const forModule = rows.filter((row) => row.module_id === manifest.id);
-  const familyRows = forModule.filter(
+  const familyRows = rowsInScope(
+    rows,
+    manifest.id,
     (row) => row.family_id !== null && row.family_id === ctx.familyId,
   );
-  const userRows = forModule.filter((row) => row.user_id !== null && row.user_id === ctx.userId);
+  const userRows = rowsInScope(
+    rows,
+    manifest.id,
+    (row) => row.user_id !== null && row.user_id === ctx.userId,
+  );
 
   const requirement = checkRequirement(manifest, ctx);
 

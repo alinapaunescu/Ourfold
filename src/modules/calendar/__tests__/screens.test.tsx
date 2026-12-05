@@ -112,19 +112,19 @@ const NY = timeZoneId('America/New_York');
 const clock = new FixedClock(instant('2027-03-17T13:30:00Z')); // Wednesday 17 March, 09:30 in New York
 
 const choresSource: ModuleManifest = {
-  id: 'household',
-  nameKey: 'household.name',
-  descriptionKey: 'household.description',
-  icon: 'household',
+  id: 'chores',
+  nameKey: 'chores.name',
+  descriptionKey: 'chores.description',
+  icon: 'chores',
   category: 'household',
   scope: 'family',
-  routeGroup: '/household',
+  routeGroup: '/chore',
   calendarSources: [
     {
       id: 'chores',
       useItems: (range) =>
         range.from <= '2027-03-17' && range.to >= '2027-03-17'
-          ? [{ id: 'bins', moduleId: 'household', title: 'Bins', date: range.from < '2027-03-17' ? ('2027-03-17' as typeof range.from) : range.from, allDay: true, memberIds: ['sam'], href: '/household/chore/bins' }]
+          ? [{ id: 'bins', moduleId: 'chores', title: 'Bins', date: range.from < '2027-03-17' ? ('2027-03-17' as typeof range.from) : range.from, allDay: true, memberIds: ['sam'], href: '/chore/bins' }]
           : [],
     },
   ],
@@ -135,7 +135,7 @@ const choresSource: ModuleManifest = {
 const ctxValue: ModulesValue = {
   registry: [calendarManifest, choresSource],
   states: [],
-  enabled: new Set(['calendar', 'household']),
+  enabled: new Set(['calendar', 'chores']),
   enabledManifests: [calendarManifest, choresSource],
   ctx: {
     userId: 'alex',
@@ -143,7 +143,7 @@ const ctxValue: ModulesValue = {
     children: [{ id: 'ada', name: 'Ada', birthDate: null, dueDate: null }],
     clock,
     timeZone: NY,
-    enabledModules: new Set(['calendar', 'household']),
+    enabledModules: new Set(['calendar', 'chores']),
   },
   isLoading: false,
   writes: { setEnabled: jest.fn(), setHiddenForMe: jest.fn(), applyChanges: jest.fn() },
@@ -221,7 +221,7 @@ describe('Calendar tab', () => {
     expect(screen.getByText('Party')).toBeTruthy();
     expect(screen.getByText('Bins')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('calendar-filter-members-sam'));
-    await fireEvent.press(screen.getByTestId('calendar-filter-sources-household'));
+    await fireEvent.press(screen.getByTestId('calendar-filter-sources-chores'));
     expect(screen.queryByText('Dentist')).toBeNull();
     expect(screen.getByText('Bins')).toBeTruthy();
   });

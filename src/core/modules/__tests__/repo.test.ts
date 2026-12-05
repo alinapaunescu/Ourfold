@@ -97,7 +97,7 @@ describe('useModuleWrites', () => {
     mockDb.writeTransaction = writeTransaction;
     const { result } = await renderHook(() => useModuleWrites('u1', 'f1'));
     await result.current.applyChanges([
-      { moduleId: 'household', scope: 'family', enabled: true },
+      { moduleId: 'chores', scope: 'family', enabled: true },
       { moduleId: 'cycle', scope: 'user', enabled: true },
     ]);
     await result.current.applyChanges([]);
@@ -106,7 +106,7 @@ describe('useModuleWrites', () => {
     expect(writeTransaction).toHaveBeenCalledTimes(3);
     const inserts = calls.filter((c) => c.sql.startsWith('INSERT'));
     expect(inserts.map((c) => c.params.slice(1, 5))).toEqual([
-      ['household', 'f1', 1, 0],
+      ['chores', 'f1', 1, 0],
       ['cycle', 'u1', 1, 0],
       ['pregnancy', 'f1', 0, 0],
       ['pregnancy', 'u1', 0, 1],

@@ -1,1 +1,1 @@
-export { default } from '@/core/modules/shell/AppTabs';
+export { default, unstable_settings } from '@/core/modules/shell/AppTabs';
