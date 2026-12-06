@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D7: Calendar data (2026-12-06)
 
-**Status:** 🟡 complete, waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-06.
 
 ### Built (tasks 1–7)
 - **Migration `0018_calendar_tasks.sql`** (pushed to ourfold-dev with the owner's OK):
