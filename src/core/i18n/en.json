@@ -538,6 +538,7 @@
     "openItem": "{{title}}, {{when}}",
     "filters": {
       "members": "Whose",
+      "mine": "Mine",
       "sources": "Show"
     },
     "sources": {

@@ -307,6 +307,9 @@ describe('Calendar tab', () => {
     mockRows.events = [eventRow('dentist', 'Dentist', { attendee_user_ids: '["alex"]' }), eventRow('party', 'Party')];
     await show(<CalendarScreen />);
     expect(screen.getByTestId('calendar-filters')).toBeTruthy();
+    // Your own chip reads "Mine" and comes first.
+    expect(screen.getByTestId('calendar-filter-members-alex')).toHaveTextContent(/Mine$/);
+    expect(screen.getByTestId('calendar-filters')).toHaveTextContent(/Mine.*Sam.*Anyone/);
     await fireEvent.press(screen.getByTestId('calendar-filter-members-sam'));
     expect(screen.queryByText('Dentist')).toBeNull();
     expect(screen.queryByText('Party')).toBeNull();

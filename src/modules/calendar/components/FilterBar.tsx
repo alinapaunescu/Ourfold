@@ -1,11 +1,11 @@
-// Filter chips in one scrolling row (D6, ourfold-calendar.html): Whose (each member with their avatar, and "Anyone"
-// with the two-circles mark for items that are for no one in particular) and Show (each source: Events, Chores, and
+// Filter chips in one scrolling row (D6, ourfold-calendar.html): Whose ("Mine" first, then each other member with
+// their avatar, and "Anyone" with the two-circles mark for items that are for no one in particular) and Show (each source: Events, Chores, and
 // later sources). Nothing picked in a group = all of it.
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useEnabledManifests } from '@/core/modules';
+import { useEnabledManifests, useModuleContext } from '@/core/modules';
 import { Avatar, FamilyMark, Text, minTouchTarget, radii, spacing, useTheme } from '@/ui';
 
 import { ANYONE } from '../logic/display';
@@ -56,6 +56,9 @@ export function FilterBar() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { members } = useSharedMembers();
+  const { userId } = useModuleContext();
+  // Your own chip reads "Mine" and comes first (the design's Whose row).
+  const people = [...members.filter((m) => m.userId === userId), ...members.filter((m) => m.userId !== userId)];
   const filters = useCalendarStore((state) => state.filters);
   const toggleMember = useCalendarStore((state) => state.toggleMember);
   const toggleModule = useCalendarStore((state) => state.toggleModule);
@@ -78,10 +81,10 @@ export function FilterBar() {
           <Text variant="overline" color="textMuted" style={styles.group}>
             {t('calendar.filters.members')}
           </Text>
-          {members.map((m) => (
+          {people.map((m) => (
             <Chip
               key={m.userId}
-              label={m.name}
+              label={m.userId === userId ? t('calendar.filters.mine') : m.name}
               on={filters.members.includes(m.userId)}
               onPress={() => toggleMember(m.userId)}
               lead={<Avatar name={m.name} color={m.color} size={MARK} />}
