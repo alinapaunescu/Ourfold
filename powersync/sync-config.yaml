@@ -34,6 +34,8 @@ streams:
       # Infant (Phase 7, migration 0016)
       - SELECT * FROM care_events WHERE family_id IN my_families
       - SELECT * FROM growth_measurements WHERE family_id IN my_families
+      # Infant notes (D10, migration 0020)
+      - SELECT * FROM child_notes WHERE family_id IN my_families
 
   # Display names and colours of everyone the user shares a family with (RLS: "profiles: co-members read").
   # A separate stream because its filter is on profiles.id, not family_id.

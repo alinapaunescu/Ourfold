@@ -22,14 +22,17 @@ export { DotsThreeVerticalIcon } from 'phosphor-react-native/src/icons/DotsThree
 export { DropIcon } from 'phosphor-react-native/src/icons/Drop';
 export { ExportIcon } from 'phosphor-react-native/src/icons/Export';
 export { FootprintsIcon } from 'phosphor-react-native/src/icons/Footprints';
+export { HeartIcon } from 'phosphor-react-native/src/icons/Heart';
 export { HouseIcon } from 'phosphor-react-native/src/icons/House';
 export { ListBulletsIcon } from 'phosphor-react-native/src/icons/ListBullets';
 export { ListChecksIcon } from 'phosphor-react-native/src/icons/ListChecks';
 export { LockIcon } from 'phosphor-react-native/src/icons/Lock';
+export { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 export { NoteIcon } from 'phosphor-react-native/src/icons/Note';
 export { PillIcon } from 'phosphor-react-native/src/icons/Pill';
 export { PlantIcon } from 'phosphor-react-native/src/icons/Plant';
 export { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
+export { PushPinIcon } from 'phosphor-react-native/src/icons/PushPin';
 export { RulerIcon } from 'phosphor-react-native/src/icons/Ruler';
 export { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork';
 export { SlidersHorizontalIcon } from 'phosphor-react-native/src/icons/SlidersHorizontal';

@@ -80,6 +80,186 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D10: Baby notes (2026-12-06)
+
+**Status:** ⏳ built and checked on two emulators, waiting for the owner's approval.
+
+### Built (tasks 1–5)
+- **Migration `0020_child_notes.sql`:**
+  - a new table `child_notes`:
+    - `kind` is weight | health | feeding | sleep | other;
+    - `text` is at most 2000 characters;
+    - `pinned` defaults to false;
+    - `measurement_id` is a nullable link to `growth_measurements`;
+    - `edited_by` and the usual audit columns.
+  - Foreign keys:
+    - `(family_id, child_id)` to the child, cascade;
+    - `(family_id, child_id, measurement_id)` to the measurement, set null. A note can only point at its own
+      child's measurement. This needs a new unique `(family_id, child_id, id)` on `growth_measurements`.
+  - Triggers:
+    - the usual audit triggers: delete wins; family and child can't move;
+    - `private.child_note_rules`: the server stamps `edited_by` with the real editor, and a new note has none.
+  - RLS: members read, insert and update. No hard delete.
+  - Publication and `powersync_role` grant. Sync Streams: `child_notes` added to the `family` stream.
+- **Client:**
+  - `schema.ts` has the `child_notes` table. It is in `SYNCED_MODULE_TABLES`, so the sync guard test covers it.
+  - `logic/notes.ts`:
+    - kinds and filters;
+    - LIKE escaping;
+    - grouping into Pinned and months;
+    - the two pinned notes for the Baby tab;
+    - the "+0.3 kg since Dec 3" change;
+    - steppers (0.1 kg, 1 cm, clamped to the Growth limits, starting at the last values);
+    - the empty-note rule.
+  - `repo.ts` reads:
+    - `useChildNotes(childId, {query, kind, pinnedOnly})` searches in SQL with LIKE. A query matches the words, a
+      kind's name ("health"), or a weight note's numbers ("4.5", "55 cm"; "4,5" works too). Newest first;
+    - `useChildNote` and `useLastWeight`.
+  - `repo.ts` writes:
+    - `addNote`: a weight note writes **one `growth_measurements` row and the note in one transaction**;
+    - `updateNote`: only the changed columns; `edited_by` when the words, kind or numbers change;
+    - `setNotePinned`;
+    - `deleteNote` / `restoreNote` (the note and its measurement together);
+    - `undoAddNote`.
+  - `deleteMeasurement` in Growth now also deletes its weight note, and its Undo brings both back.
+  - `formatMonthHeading` in `core/time` ("December", "January 2025").
+  - Icons: `pin`, `heart`, `search` (Phosphor).
+- **UI:**
+  - **The Notes section on the Baby tab:** the last weight ("4.5 kg · 55 cm / Last weight · Today · Alina", which
+    opens Growth), up to two pinned notes, "Add a note", and "See all N".
+  - **The Notes screen** (`/infant/notes`):
+    - "Lisa · shared with Alex";
+    - search, then the filter chips: All, Pinned, Weight and size, Health, Feeding, Sleep, Other;
+    - groups: Pinned, then months (the year shows when it isn't this year);
+    - each note shows the kind and date, the author's avatar, a weight note's numbers and change, the words,
+      "edited by Alex", and a pin button;
+    - swipe (or the screen reader action) to delete, with the floating Undo;
+    - the + button adds a note of the filtered kind;
+    - empty states: "Notes you add about Lisa stay here.", "No notes match “zebra”.", "No notes here yet."
+  - **The note editor** (`/infant/notes/new`, `/infant/notes/<id>`):
+    - the kind chips;
+    - for Weight and size, two steppers (− / + in 0.1 kg and 1 cm; tap the number to type it);
+    - the words (up to 2000);
+    - "Pin to the top";
+    - "Shared with Alex. Weights also appear on Growth.";
+    - Save, and Delete when editing.
+    - An empty note shows "Write a few words first." in the calm accent colour. A weight note with no numbers
+      shows "Enter a weight or a length first."
+    - Saving or deleting goes back and offers Undo there ("Note saved" / "Note deleted").
+  - Strings: `infant.notes.*` in `en.json`.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1104 tests**, all 6 time zones.
+- pgTAP: `supabase/tests/110-child-notes.sql` has 23 assertions:
+  - stamping and `edited_by`;
+  - a weight note with its measurement;
+  - another child's or a missing measurement is refused;
+  - kind and length checks (2000 is fine, 2001 is not);
+  - another family's child;
+  - family and child can't move;
+  - the co-parent reads and edits;
+  - unpin keeps `edited_by`;
+  - delete wins; no hard delete;
+  - non-members can't read, insert or update.
+  - `001-schema.sql` lists `child_notes` in the publication.
+  - The whole suite: 259 assertions in 13 files, PASS (local stack).
+- New and changed tests:
+  - `infant/__tests__/notes.test.ts` (28): pure logic, plus real SQL against Node's built-in `node:sqlite`:
+    - search by words, kind and numbers;
+    - LIKE wildcards are taken literally;
+    - the filters;
+    - a weight note is one transaction with one measurement;
+    - edits only touch changed columns;
+    - Undo of add and delete;
+    - a deleted measurement hides its numbers;
+  - `infant/__tests__/repo.test.ts`: deleting a measurement deletes its note, and Undo restores both;
+  - `infant/__tests__/screens.test.tsx` (10 more):
+    - the Baby tab section;
+    - the screen's search, filters, empty states, pin and delete with Undo;
+    - the editor's calm error;
+    - steppers that start at the last weight;
+    - a weight note saved with Undo;
+    - "edited by".
+  - `core/time/__tests__/dayPart.test.ts`: month headings.
+
+### On-device results (2026-12-06, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS + migration)
+- **Migration 0020 pushed to ourfold-dev** with the owner's OK. A dry run first showed only 0020.
+- **Sync Streams version 7 deployed** in the PowerSync dashboard, with the owner's OK. The only change is the
+  `child_notes` line in the `family` stream, and Validate passed.
+- **A, Baby tab:** the Notes section showed "4.2 kg · 55 cm / Last weight · Dec 3, 2026 · Alina" and "Add a note".
+- **A, new weight note:**
+  - the steppers started at 4.2 kg and 55 cm; three taps on "0.1 kg more" gave 4.5;
+  - "Checkup at the clinic", then Save;
+  - "Note saved · Undo", and the Baby tab read "Last weight · Today · Alina".
+- **B got it within about 7 s:** the note was there on the first look at B (a look takes about 2.5 s). Growth on
+  B listed **Sun, Dec 6, 2026 · 4.5 kg · 55 cm**, and the chart included Dec 6.
+- **B, Notes screen:** "December", "Weight and size · Today", Alina's avatar, 4.5 kg · 55 cm, **"+0.3 kg since Dec
+  3, 2026"**, the words.
+- **B edited the note** (", all good"): B showed **"edited by Alex"**, and so did A moments later.
+- **A, empty Health note:** Save showed **"Write a few words first."** in terracotta, and typing cleared it.
+- **Pin:** pinning from the list moved the note under **Pinned** on A, and B showed it pinned too. The Baby tab
+  showed "Checkup at the clinic, all good / Pinned · Weight and size · Alina".
+- **Search on A:**
+  - "vitamin" found the Health note;
+  - "4.5" found the weight note by its number;
+  - "health" found it by kind;
+  - "zebra" showed "No notes match “zebra”. Tap + to add one."
+- **Filters on A:** Pinned, Weight and size and All filtered as expected; Feeding showed "No notes here yet."
+- **Swipe to delete:** "Note deleted · Undo" floated over the content.
+  - The first time, my tap reached the Undo bar too late (adb is slow), so that Health note stayed deleted.
+  - The second time (the weight note), Undo brought it back, and Growth on B still listed 4.5 kg.
+- **Found and fixed on device:** on A (1080 px wide) the note's meta line drew "Weight and size ·" without
+  "Today". The shrink-wrapped text was measured a hair too narrow and wrapped onto a clipped line. The text now
+  fills the row and the avatar sits at its end. Checked again on A after Fast Refresh.
+- **Dark mode on B:** the Notes screen looked right (tokens, nothing white).
+- Not checked on device: large text, TalkBack (labels are unit-tested), iPhone.
+- Test entries stay in the dev family: the 4.5 kg note and measurement, and a deleted Health note.
+
+### Deviations
+- **The editor is a full screen, not a sheet**, so the keyboard and a long note have room. Editing and deleting
+  happen there; the list has swipe-to-delete and the pin button.
+- **One record, two places:** deleting a measurement in Growth deletes its weight note, and deleting a weight note
+  deletes its measurement. Undo brings both back.
+- **A first weight note has empty steppers.** Ourfold never suggests a weight (G11). After that they start at the
+  last values.
+- **A typed value takes a decimal comma** ("4,5").
+- **The server stamps `edited_by`** with whoever really edited. The app also writes it, so it shows at once.
+- **Undo for adds and deletes only**, not for edits.
+- **The calm error uses the accent colour** (design `.err`), never the danger red.
+- **Tests use Node's built-in `node:sqlite`** for real SQL. This is not a new dependency.
+- **The stack header reads "Baby" with back**, and the screen draws the big "Notes" title under it, like the other
+  module screens.
+
+### Owner's steps (Android; iPhone paused)
+- None needed: 0020 is already on ourfold-dev, Sync Streams version 7 is deployed (both with your OK), and there's
+  no new dependency or dev build (JS only).
+- Optional, on your phone:
+  - open Baby, then "Add a note" → Weight and size, tap + once, then Save;
+  - check that Growth shows the weight and that the other phone shows the note;
+  - search for the number on the Notes screen.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- **Undo for edits?** Today only adding and deleting have Undo. Proposed: not needed, since an edit can be edited
+  back.
+- **"Pin to the top" only toggles on the switch**, not on its label. That's the existing `ToggleRow` in the kit,
+  used everywhere. Proposed: make the whole row tappable in a later kit pass, not in D10.
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D9 approved)
+- [x] Only this phase's tasks
+- [x] `npm run verify` green; pgTAP green
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators (two people, one family): sync, Growth, edit by the partner, search,
+      filters, pin, delete with Undo, the empty note
+- [x] Accessibility labels on new touchables (notes, pin, steppers, search, chips, Add a note, See all), and a
+      screen-reader delete action
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D9: The night look (2026-12-06)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-06.

@@ -64,3 +64,12 @@ export function formatDayHeading(date: CalendarDate, locale?: string): string {
     calendarDateToPickerValue(date),
   );
 }
+
+/** A month as a heading, e.g. "December" or, with `withYear`, "December 2025" (en-US). */
+export function formatMonthHeading(date: CalendarDate, withYear = false, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    ...(withYear ? { year: 'numeric' as const } : {}),
+    timeZone: 'UTC',
+  }).format(calendarDateToPickerValue(date));
+}

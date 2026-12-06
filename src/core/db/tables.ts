@@ -26,6 +26,8 @@ export const SYNCED_MODULE_TABLES = [
   // infant (migration 0016)
   'care_events',
   'growth_measurements',
+  // infant notes (migration 0020)
+  'child_notes',
 ] as const;
 
 /** Every synced table. A test checks it against the publication, the grants and the Sync Streams (§6.8). */

@@ -1,4 +1,4 @@
-// PowerSync client tables of the Infant module (migration 0016). Column names match Postgres; types follow R20
+// PowerSync client tables of the Infant module (migrations 0016 and 0020). Column names match Postgres; types follow R20
 // (JSON and timestamps TEXT, numbers INTEGER). PowerSync adds the text `id` column itself.
 // The table names are also listed in core/db/tables.ts (SYNCED_MODULE_TABLES); the registry test keeps them equal.
 import { column, Table } from '@powersync/react-native';
@@ -38,6 +38,20 @@ export const infantTables = {
       ...audit,
     },
     { indexes: { child: ['child_id'] } },
+  ),
+  // D10 (migration 0020): notes about a baby. `pinned` is 0/1 (R20); a weight note links its measurement.
+  child_notes: new Table(
+    {
+      family_id: column.text,
+      child_id: column.text,
+      kind: column.text,
+      text: column.text,
+      pinned: column.integer,
+      measurement_id: column.text,
+      edited_by: column.text,
+      ...audit,
+    },
+    { indexes: { child: ['child_id'], measurement: ['measurement_id'] } },
   ),
 };
 

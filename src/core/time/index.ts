@@ -69,6 +69,7 @@ export {
   formatCalendarDate,
   formatCalendarDateLong,
   formatDayHeading,
+  formatMonthHeading,
   formatWallTime,
   pickerValueToCalendarDate,
   pickerValueToWallTime,

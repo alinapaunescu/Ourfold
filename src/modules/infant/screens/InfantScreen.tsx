@@ -15,6 +15,7 @@ import { Button, ModuleScreen, UndoOfferProvider, useUndoOffers } from '@/ui';
 import { shouldAutoOpenNightLook } from '../logic/night';
 import { useChildStore } from '../components/childStore';
 import { InfantPanel } from '../components/InfantPanel';
+import { useTakeNoteUndo } from '../components/noteUndo';
 import { useInfantChildren } from '../components/useInfantChildren';
 
 const NIGHT_HREF = '/infant/night' as Href;
@@ -30,6 +31,8 @@ export default function InfantScreen() {
   const { children, selected } = useInfantChildren();
   const nightShownAt = useChildStore((state) => state.nightShownAt);
   const undo = useUndoOffers({ undoLabel: t('infant.undo'), undoAvailable: t('common.undoAvailable') });
+  // "Note saved" / "Note deleted" from the note editor (D10), with Undo, when the parent comes back here.
+  useTakeNoteUndo(focused, undo.show);
 
   // Night shifts (Phase 12) will pass whether this parent is on duty; until then the night window decides.
   const autoNight =

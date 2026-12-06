@@ -44,8 +44,9 @@ export default function GrowthScreen() {
   const weights = growthSeries(rows, 'weightG');
 
   const remove = async (row: Measurement) => {
-    await writes.deleteMeasurement(row.id);
-    undo.show(t('infant.toast.measurementDeleted'), () => writes.restoreMeasurement(row.id));
+    // A weight note is the same record (D10): it goes too, and Undo brings both back.
+    const { noteIds } = await writes.deleteMeasurement(row.id);
+    undo.show(t('infant.toast.measurementDeleted'), () => writes.restoreMeasurement(row.id, noteIds));
   };
 
   const values = (row: Measurement) =>

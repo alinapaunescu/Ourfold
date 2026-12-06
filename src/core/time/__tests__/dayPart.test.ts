@@ -3,6 +3,7 @@ import {
   calendarDate,
   dayPart,
   formatDayHeading,
+  formatMonthHeading,
   instant,
   isSundayEvening,
   timeZoneId,
@@ -66,4 +67,10 @@ describe('isSundayEvening', () => {
 it('formatDayHeading names the weekday and the month in full', () => {
   expect(formatDayHeading(calendarDate('2026-12-04'), 'en-US')).toBe('Friday, December 4');
   expect(formatDayHeading(calendarDate('2026-12-04'), 'en-GB')).toBe('Friday 4 December');
+});
+
+it('formatMonthHeading names the month, with the year when asked, whatever the device zone', () => {
+  expect(formatMonthHeading(calendarDate('2026-12-01'), false, 'en-US')).toBe('December');
+  expect(formatMonthHeading(calendarDate('2025-01-01'), true, 'en-US')).toBe('January 2025');
+  expect(formatMonthHeading(calendarDate('2028-02-29'), true, 'en-GB')).toBe('February 2028');
 });

@@ -251,11 +251,26 @@ describe('growth', () => {
     expect(calls[0]?.params).toEqual([id, 'fam', 'ada', '2026-11-30', 4870, 560, null, 'alina', NOW]);
     await writes.updateMeasurement({ id, ...input }, { ...input, headMm: 380 });
     expect(calls[1]).toEqual({ sql: 'UPDATE growth_measurements SET head_mm = ? WHERE id = ?', params: [380, id] });
-    await writes.deleteMeasurement(id);
+    expect(await writes.deleteMeasurement(id)).toEqual({ noteIds: [] });
     await writes.restoreMeasurement(id);
     expect(calls.slice(2).map((c) => c.params)).toEqual([
+      [id], // D10: the weight notes linked to it
       [NOW, id],
       [null, id],
+    ]);
+  });
+
+  it('deletes the weight notes that are the same record, and Undo brings them back (D10)', async () => {
+    const { db, calls } = fakeDb({ 'm1|undefined': 'n1' });
+    const writes = make(db);
+    const { noteIds } = await writes.deleteMeasurement('m1');
+    expect(noteIds).toEqual(['n1']);
+    await writes.restoreMeasurement('m1', noteIds);
+    expect(calls.slice(1).map((c) => [c.sql, c.params])).toEqual([
+      ['UPDATE growth_measurements SET deleted_at = ? WHERE id = ?', [NOW, 'm1']],
+      ['UPDATE child_notes SET deleted_at = ? WHERE id = ?', [NOW, 'n1']],
+      ['UPDATE growth_measurements SET deleted_at = ? WHERE id = ?', [null, 'm1']],
+      ['UPDATE child_notes SET deleted_at = ? WHERE id = ?', [null, 'n1']],
     ]);
   });
 });

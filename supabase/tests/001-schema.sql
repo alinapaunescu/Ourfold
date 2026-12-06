@@ -38,7 +38,7 @@ select set_eq(
   $$ select tablename::text from pg_publication_tables where pubname = 'powersync' $$,
   array['profiles', 'families', 'family_members', 'children', 'module_settings', 'consents', 'duty_shifts',
         'chores', 'chore_completions', 'lists', 'list_items', 'calendar_events', 'calendar_event_overrides',
-        'care_events', 'growth_measurements'],
+        'care_events', 'growth_measurements', 'child_notes'],
   'the powersync publication lists exactly the synced tables'
 );
 

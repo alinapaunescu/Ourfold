@@ -10,11 +10,13 @@ import { z } from 'zod';
 
 import { useParsedQuery, usePowerSync } from '@/core/db';
 import { events } from '@/core/events';
+import { useTranslation } from '@/core/i18n';
 import { useModuleContext } from '@/core/modules';
 import { newId } from '@/core/sync';
 import {
   parseCalendarDate,
   parseInstant,
+  localDateOf,
   parseTimeZoneId,
   type CalendarDate,
   type Clock,
@@ -32,6 +34,14 @@ import {
   type TypedCareData,
 } from './logic/dataSchemas';
 import type { Measurement } from './logic/growth';
+import {
+  isNoteKind,
+  kindsMatching,
+  likeContains,
+  weightSearchText,
+  type ChildNote,
+  type NoteKind,
+} from './logic/notes';
 import { stoppedData, switchSide, type CareEvent, type MergeGroup } from './logic/timers';
 
 // ---------------------------------------------------------------------------------------------------------
@@ -184,6 +194,158 @@ export function useMeasurement(id: string): {
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// Notes (D10)
+// ---------------------------------------------------------------------------------------------------------
+
+const noteRow = z
+  .object({
+    id: z.string(),
+    child_id: z.string(),
+    kind: z.string(),
+    text: z.string().nullable(),
+    pinned: z.number().nullable(),
+    measurement_id: z.string().nullable(),
+    created_at: z.string(),
+    created_by: z.string().nullable(),
+    edited_by: z.string().nullable(),
+    weight_g: z.number().int().nullable(),
+    length_mm: z.number().int().nullable(),
+    measured_on: z.string().nullable(),
+  })
+  .transform((row, ctx): ChildNote => {
+    const createdAt = parseInstant(row.created_at);
+    const measuredOn = row.measured_on === null ? null : parseCalendarDate(row.measured_on.slice(0, 10));
+    if (!isNoteKind(row.kind) || createdAt === null || (row.measured_on !== null && measuredOn === null)) {
+      ctx.addIssue({ code: 'custom', message: 'child note' });
+      return z.NEVER;
+    }
+    return {
+      id: row.id,
+      childId: row.child_id,
+      kind: row.kind,
+      text: row.text ?? '',
+      pinned: row.pinned === 1,
+      measurementId: row.measurement_id,
+      createdAt,
+      createdBy: row.created_by,
+      editedBy: row.edited_by,
+      weightG: row.weight_g,
+      lengthMm: row.length_mm,
+      measuredOn,
+    };
+  });
+
+/** What the Notes screen asks for: words to find, one kind, or only the pinned notes. */
+export interface NoteSearch {
+  query?: string;
+  kind?: NoteKind | null;
+  pinnedOnly?: boolean;
+}
+
+/**
+ * The SQL of a child's notes, newest first, with the linked measurement's values (R13: search runs here, with
+ * LIKE). A search matches the words, the kinds whose name contains it (`matchingKinds`, worked out in the
+ * reader's language) and the weight or length as the list writes them ("4.87 kg", "56 cm").
+ */
+export function childNotesQuery(
+  childId: string,
+  search: NoteSearch,
+  matchingKinds: readonly NoteKind[],
+): { sql: string; params: unknown[] } {
+  const where = ['n.child_id = ?', 'n.deleted_at IS NULL'];
+  const params: unknown[] = [childId];
+  if (search.pinnedOnly) where.push('n.pinned = 1');
+  if (search.kind) {
+    where.push('n.kind = ?');
+    params.push(search.kind);
+  }
+  const query = search.query?.trim() ?? '';
+  if (query !== '') {
+    const words = likeContains(query);
+    const numbers = likeContains(weightSearchText(query));
+    const kinds = matchingKinds.length > 0 ? ` OR n.kind IN (${placeholders(matchingKinds.length)})` : '';
+    where.push(
+      `(n.text LIKE ? ESCAPE '\\'${kinds}
+        OR (g.weight_g IS NOT NULL AND printf('%g kg', g.weight_g / 1000.0) LIKE ? ESCAPE '\\')
+        OR (g.length_mm IS NOT NULL AND printf('%g cm', g.length_mm / 10.0) LIKE ? ESCAPE '\\'))`,
+    );
+    params.push(words, ...matchingKinds, numbers, numbers);
+  }
+  return {
+    sql: `SELECT n.id, n.child_id, n.kind, n.text, n.pinned, n.measurement_id, n.created_at, n.created_by,
+                 n.edited_by, g.weight_g, g.length_mm, g.measured_on
+            FROM child_notes n
+            LEFT JOIN growth_measurements g ON g.id = n.measurement_id AND g.deleted_at IS NULL
+           WHERE ${where.join(' AND ')}
+           ORDER BY julianday(n.created_at) DESC, n.id`,
+    params,
+  };
+}
+
+/** Parses rows of `childNotesQuery` (also used by the SQL tests). */
+export function parseNoteRows(rows: readonly unknown[]): ChildNote[] {
+  const parsed: ChildNote[] = [];
+  for (const row of rows) {
+    const result = noteRow.safeParse(row);
+    if (result.success) parsed.push(result.data);
+  }
+  return parsed;
+}
+
+/** A child's notes, newest first, narrowed by a search, a kind or "pinned" (the Notes screen, the Baby tab). */
+export function useChildNotes(childId: string, search: NoteSearch = {}) {
+  const { t } = useTranslation();
+  const kinds = kindsMatching(search.query ?? '', (kind) => t(`infant.notes.kinds.${kind}`));
+  const { sql, params } = childNotesQuery(childId, search, kinds);
+  return useParsedQuery(noteRow, 'child_notes', sql, params);
+}
+
+export function useChildNote(id: string): { note: ChildNote | null; isLoading: boolean } {
+  const { rows, isLoading } = useParsedQuery(
+    noteRow,
+    'child_notes',
+    `SELECT n.id, n.child_id, n.kind, n.text, n.pinned, n.measurement_id, n.created_at, n.created_by,
+            n.edited_by, g.weight_g, g.length_mm, g.measured_on
+       FROM child_notes n
+       LEFT JOIN growth_measurements g ON g.id = n.measurement_id AND g.deleted_at IS NULL
+      WHERE n.id = ? AND n.deleted_at IS NULL`,
+    [id],
+  );
+  return { note: rows[0] ?? null, isLoading };
+}
+
+const lastWeightRow = z
+  .object({
+    id: z.string(),
+    measured_on: dateText,
+    weight_g: z.number().int(),
+    length_mm: z.number().int().nullable(),
+    created_by: z.string().nullish(),
+  })
+  .transform((row) => ({
+    id: row.id,
+    measuredOn: row.measured_on,
+    weightG: row.weight_g,
+    lengthMm: row.length_mm,
+    createdBy: row.created_by ?? null,
+  }));
+
+export type LastWeight = z.infer<typeof lastWeightRow>;
+
+/** The child's newest weight, from a note or from Growth (they share one record): the Baby tab's Notes section. */
+export function useLastWeight(childId: string): LastWeight | null {
+  const { rows } = useParsedQuery(
+    lastWeightRow,
+    'growth_measurements',
+    `SELECT id, measured_on, weight_g, length_mm, created_by FROM growth_measurements
+      WHERE child_id = ? AND deleted_at IS NULL AND weight_g IS NOT NULL
+      ORDER BY measured_on DESC, julianday(created_at) DESC, id LIMIT 1`,
+    [childId],
+  );
+  return rows[0] ?? null;
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // Writes
 // ---------------------------------------------------------------------------------------------------------
 
@@ -222,6 +384,18 @@ export interface MeasurementInput {
   lengthMm: number | null;
   headMm: number | null;
 }
+
+/** A new note. A weight note carries its numbers, which become one growth measurement measured today. */
+export interface NoteInput {
+  childId: string;
+  kind: NoteKind;
+  text: string;
+  pinned: boolean;
+  measurement: { weightG: number | null; lengthMm: number | null } | null;
+}
+
+/** An edit of a note (the child stays). */
+export type NoteEdit = Omit<NoteInput, 'childId'>;
 
 async function update(
   db: Pick<WriteTx, 'execute'>,
@@ -276,6 +450,23 @@ export function createInfantWrites(db: WriteDb, deps: WriteDeps) {
 
   function announce(ids: readonly { id: string; childId: string }[], type: CareType) {
     for (const { id, childId } of ids) deps.onLogged(id, childId, type);
+  }
+
+  /** A weight note's measurement: measured today in this phone's zone. */
+  async function insertMeasurement(
+    tx: Pick<WriteTx, 'execute'>,
+    childId: string,
+    values: { weightG: number | null; lengthMm: number | null },
+    now: Instant,
+  ): Promise<string> {
+    const id = newId();
+    await tx.execute(
+      `INSERT INTO growth_measurements (id, family_id, child_id, measured_on, weight_g, length_mm, head_mm,
+                                        created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, familyId, childId, localDateOf(now, timeZone), values.weightG, values.lengthMm, null, userId, now],
+    );
+    return id;
   }
 
   return {
@@ -473,12 +664,140 @@ export function createInfantWrites(db: WriteDb, deps: WriteDeps) {
       await update(db, 'growth_measurements', before.id, changes);
     },
 
-    async deleteMeasurement(id: string): Promise<void> {
-      await update(db, 'growth_measurements', id, { deleted_at: clock.now() });
+    /**
+     * Deletes a measurement, and the weight notes that are the same record (D10), in one write. Returns those
+     * notes' ids for Undo.
+     */
+    async deleteMeasurement(id: string): Promise<{ noteIds: string[] }> {
+      const now = clock.now();
+      return db.writeTransaction(async (tx) => {
+        const notes = await tx.getAll<{ id: string }>(
+          'SELECT id FROM child_notes WHERE measurement_id = ? AND deleted_at IS NULL',
+          [id],
+        );
+        await update(tx, 'growth_measurements', id, { deleted_at: now });
+        for (const note of notes) await update(tx, 'child_notes', note.id, { deleted_at: now });
+        return { noteIds: notes.map((note) => note.id) };
+      });
     },
 
-    async restoreMeasurement(id: string): Promise<void> {
-      await update(db, 'growth_measurements', id, { deleted_at: null });
+    async restoreMeasurement(id: string, noteIds: readonly string[] = []): Promise<void> {
+      await db.writeTransaction(async (tx) => {
+        await update(tx, 'growth_measurements', id, { deleted_at: null });
+        for (const noteId of noteIds) await update(tx, 'child_notes', noteId, { deleted_at: null });
+      });
+    },
+
+    // --- notes (D10) ---------------------------------------------------------------------------------------
+
+    /**
+     * Adds a note. A weight note writes one growth measurement (measured today, in this phone's zone) and the
+     * note linked to it, in one transaction, so Growth and Notes always show the same record.
+     */
+    async addNote(input: NoteInput): Promise<{ noteId: string; measurementId: string | null }> {
+      const now = clock.now();
+      return db.writeTransaction(async (tx) => {
+        const measurementId =
+          input.kind === 'weight' && input.measurement
+            ? await insertMeasurement(tx, input.childId, input.measurement, now)
+            : null;
+        const noteId = newId();
+        await tx.execute(
+          `INSERT INTO child_notes (id, family_id, child_id, kind, text, pinned, measurement_id, created_by,
+                                    created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            noteId,
+            familyId,
+            input.childId,
+            input.kind,
+            input.text.trim(),
+            input.pinned ? 1 : 0,
+            measurementId,
+            userId,
+            now,
+          ],
+        );
+        return { noteId, measurementId };
+      });
+    },
+
+    /**
+     * Saves an edit: only changed columns, plus edited_by ("edited by Sam") when the words, the kind or the
+     * numbers change. A weight note's numbers update its measurement (or add one); a note that stops being a
+     * weight note lets go of it, and the measurement stays in Growth. One transaction.
+     */
+    async updateNote(before: ChildNote, input: NoteEdit): Promise<void> {
+      const now = clock.now();
+      await db.writeTransaction(async (tx) => {
+        const changes: Record<string, unknown> = {};
+        let edited = false;
+        const text = input.text.trim();
+        if (text !== before.text) {
+          changes.text = text;
+          edited = true;
+        }
+        if (input.kind !== before.kind) {
+          changes.kind = input.kind;
+          edited = true;
+        }
+        if (input.pinned !== before.pinned) changes.pinned = input.pinned ? 1 : 0;
+
+        if (input.kind === 'weight' && input.measurement) {
+          const { weightG, lengthMm } = input.measurement;
+          if (before.measurementId !== null && before.measuredOn !== null) {
+            const values: Record<string, unknown> = {};
+            if (weightG !== before.weightG) values.weight_g = weightG;
+            if (lengthMm !== before.lengthMm) values.length_mm = lengthMm;
+            if (Object.keys(values).length > 0) {
+              await update(tx, 'growth_measurements', before.measurementId, values);
+              edited = true;
+            }
+          } else {
+            changes.measurement_id = await insertMeasurement(tx, before.childId, input.measurement, now);
+            edited = true;
+          }
+        } else if (input.kind !== 'weight' && before.measurementId !== null) {
+          changes.measurement_id = null;
+        }
+
+        if (edited) changes.edited_by = userId;
+        await update(tx, 'child_notes', before.id, changes);
+      });
+    },
+
+    /** Pins a note to the top, or unpins it. Pinning isn't an edit (no "edited by"). */
+    async setNotePinned(id: string, pinned: boolean): Promise<void> {
+      await update(db, 'child_notes', id, { pinned: pinned ? 1 : 0 });
+    },
+
+    /** Deletes a note, and a weight note's measurement with it (one record), in one write. */
+    async deleteNote(note: ChildNote): Promise<void> {
+      const now = clock.now();
+      await db.writeTransaction(async (tx) => {
+        await update(tx, 'child_notes', note.id, { deleted_at: now });
+        if (note.measurementId !== null && note.measuredOn !== null)
+          await update(tx, 'growth_measurements', note.measurementId, { deleted_at: now });
+      });
+    },
+
+    /** Undo of a delete: the note, and its measurement, come back. */
+    async restoreNote(note: ChildNote): Promise<void> {
+      await db.writeTransaction(async (tx) => {
+        await update(tx, 'child_notes', note.id, { deleted_at: null });
+        if (note.measurementId !== null && note.measuredOn !== null)
+          await update(tx, 'growth_measurements', note.measurementId, { deleted_at: null });
+      });
+    },
+
+    /** Undo of an add: the new note and its measurement go. */
+    async undoAddNote(added: { noteId: string; measurementId: string | null }): Promise<void> {
+      const now = clock.now();
+      await db.writeTransaction(async (tx) => {
+        await update(tx, 'child_notes', added.noteId, { deleted_at: now });
+        if (added.measurementId !== null)
+          await update(tx, 'growth_measurements', added.measurementId, { deleted_at: now });
+      });
     },
   };
 }

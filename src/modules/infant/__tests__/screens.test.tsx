@@ -26,12 +26,15 @@ import HistoryScreen from '../screens/HistoryScreen';
 import InfantScreen from '../screens/InfantScreen';
 import MeasurementEditorScreen from '../screens/MeasurementEditorScreen';
 import MedicineScreen from '../screens/MedicineScreen';
+import NoteEditorScreen from '../screens/NoteEditorScreen';
+import NotesScreen from '../screens/NotesScreen';
 import NightLookScreen from '../screens/NightLookScreen';
 import { useMyStops } from '../components/myStops';
+import { useNoteUndo } from '../components/noteUndo';
 
 // --- boundaries -------------------------------------------------------------------------------------------
 
-type Rows = { care: Record<string, unknown>[]; growth: unknown[]; members: unknown[] };
+type Rows = { care: Record<string, unknown>[]; growth: unknown[]; members: unknown[]; notes: Record<string, unknown>[] };
 let mockRows: Rows;
 const mockCalls: { sql: string; params: unknown[] }[] = [];
 
@@ -45,6 +48,10 @@ function mockRowsFor(sql: string, params: unknown[]): unknown[] {
     if (sql.includes('family_id = ? AND ended_at IS NULL')) return mockRows.care.filter((r) => r.ended_at === null);
     if (sql.includes('WHERE id = ?')) return mockRows.care.filter((r) => r.id === params[0]);
     return mockRows.care.filter((r) => params.includes(r.child_id));
+  }
+  if (sql.includes('FROM child_notes')) {
+    if (sql.includes('n.id = ?')) return mockRows.notes.filter((r) => r.id === params[0]);
+    return mockRows.notes.filter((r) => r.child_id === params[0] && (!sql.includes('n.pinned = 1') || r.pinned === 1));
   }
   if (sql.includes('FROM growth_measurements')) return mockRows.growth;
   if (sql.includes('FROM family_members')) return mockRows.members;
@@ -156,7 +163,8 @@ function careRow(
 const writes = (prefix: string) => mockCalls.filter((c) => c.sql.startsWith(prefix));
 
 beforeEach(() => {
-  mockRows = { care: [], growth: [], members: [] };
+  mockRows = { care: [], growth: [], members: [], notes: [] };
+  useNoteUndo.setState({ pending: null });
   mockCalls.length = 0;
   mockParams = {};
   mockRouter.push.mockClear();
@@ -755,5 +763,199 @@ describe('growth', () => {
       null,
       380,
     ]);
+  });
+});
+
+// --- notes (D10) ----------------------------------------------------------------------------------------------
+
+function noteRow(id: string, kind: string, text: string, createdAt: string, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    child_id: 'ada',
+    kind,
+    text,
+    pinned: 0,
+    measurement_id: null,
+    created_at: createdAt,
+    created_by: 'sam',
+    edited_by: null,
+    weight_g: null,
+    length_mm: null,
+    measured_on: null,
+    ...extra,
+  };
+}
+
+const MEMBERS = [
+  { id: 'm-a', user_id: 'alina', role: 'owner', display_name: 'Alina', color: '#5F6D2F' },
+  { id: 'm-s', user_id: 'sam', role: 'adult', display_name: 'Sam', color: '#4F6D8F' },
+];
+
+describe('notes (D10)', () => {
+  it('the Baby tab shows the last weight, the newest two pinned notes, "See all" and "Add a note"', async () => {
+    mockRows.members = MEMBERS;
+    mockRows.growth = [
+      { id: 'g1', child_id: 'ada', measured_on: '2026-11-27', weight_g: 4900, length_mm: 560, head_mm: null, created_by: 'sam' },
+    ];
+    mockRows.notes = [
+      noteRow('n1', 'other', 'Paediatrician: Dr Lee.', '2026-11-30T09:00:00Z', { pinned: 1 }),
+      noteRow('n2', 'feeding', 'Slower teat on bottles.', '2026-11-29T09:00:00Z', { pinned: 1, created_by: 'alina' }),
+      noteRow('n3', 'sleep', 'White noise helps.', '2026-11-28T09:00:00Z', { pinned: 1 }),
+      noteRow('n4', 'health', 'Check-up went well.', '2026-11-27T09:00:00Z'),
+    ];
+    await show(<InfantPanel />);
+    expect(screen.getByText('4.9 kg · 56 cm')).toBeTruthy();
+    expect(screen.getByText('Last weight · Nov 27, 2026 · Sam')).toBeTruthy();
+    expect(screen.getByText('Paediatrician: Dr Lee.')).toBeTruthy();
+    expect(screen.getByText('Pinned · Feeding · Alina')).toBeTruthy();
+    expect(screen.queryByText('White noise helps.')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('See all notes, 4'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/infant/notes');
+    await fireEvent.press(screen.getByTestId('notes-pinned-n1'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/infant/notes/n1');
+    await fireEvent.press(screen.getByTestId('notes-add'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/infant/notes/new');
+  });
+
+  it('with no notes yet, the Baby tab offers "Add a note" only, and the Notes screen says where notes go', async () => {
+    const panel = await show(<InfantPanel />);
+    expect(screen.getByTestId('notes-add')).toBeTruthy();
+    expect(screen.queryByText(/See all/)).toBeNull();
+    await panel.unmount();
+    await show(<NotesScreen />);
+    expect(screen.getByText('Notes you add about Ada stay here.')).toBeTruthy();
+  });
+
+  it('lists pinned notes first, then by month, with "edited by", the numbers and the change', async () => {
+    mockRows.members = MEMBERS;
+    mockRows.growth = [
+      { id: 'g0', child_id: 'ada', measured_on: '2026-11-13', weight_g: 4400, length_mm: null, head_mm: null },
+      { id: 'g1', child_id: 'ada', measured_on: '2026-11-27', weight_g: 4900, length_mm: 560, head_mm: null },
+    ];
+    mockRows.notes = [
+      noteRow('n1', 'other', 'Dr Lee, Tuesdays.', '2026-12-01T09:00:00Z', { pinned: 1, edited_by: 'alina' }),
+      noteRow('n2', 'weight', 'Weighed at the clinic.', '2026-11-27T09:00:00Z', {
+        measurement_id: 'g1',
+        weight_g: 4900,
+        length_mm: 560,
+        measured_on: '2026-11-27',
+      }),
+    ];
+    await show(<NotesScreen />);
+    expect(screen.getByText('Ada · shared with Sam')).toBeTruthy();
+    expect(screen.getByTestId('notes-group-pinned')).toBeTruthy();
+    expect(screen.getByText('November')).toBeTruthy();
+    expect(screen.getByText('edited by Alina')).toBeTruthy();
+    expect(screen.getByText('4.9 kg · 56 cm')).toBeTruthy();
+    expect(screen.getByText('+0.5 kg since Nov 13, 2026')).toBeTruthy();
+  });
+
+  it('shows calm empty lines for a search and a filter, and "+" adds a note of the chosen kind', async () => {
+    await show(<NotesScreen />);
+    await fireEvent.changeText(screen.getByTestId('notes-search'), 'Weight');
+    expect(screen.getByText('No notes match “Weight”.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('notes-search'), '');
+    await fireEvent.press(screen.getByTestId('notes-filter-pinned'));
+    expect(screen.getByText('No notes here yet.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('notes-fab'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/infant/notes/new');
+    await fireEvent.press(screen.getByTestId('notes-filter-health'));
+    await fireEvent.press(screen.getByTestId('notes-fab'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/infant/notes/new?kind=health');
+  });
+
+  it('pins and unpins, and deletes with Undo', async () => {
+    mockRows.notes = [noteRow('n1', 'other', 'Dr Lee.', '2026-12-01T09:00:00Z')];
+    await show(<NotesScreen />);
+    await fireEvent.press(screen.getByLabelText('Pin to the top'));
+    expect(writes('UPDATE child_notes SET pinned')[0]?.params).toEqual([1, 'n1']);
+    await fireEvent(screen.getByTestId('note-open-n1'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'Delete note' },
+    });
+    await act(async () => undefined);
+    expect(writes('UPDATE child_notes SET deleted_at')[0]?.params).toEqual([clock.now(), 'n1']);
+    expect(screen.getByText('Note deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    await act(async () => undefined);
+    expect(writes('UPDATE child_notes SET deleted_at')[1]?.params).toEqual([null, 'n1']);
+  });
+
+  it('blocks an empty note with a calm line and writes nothing', async () => {
+    await show(<NoteEditorScreen />);
+    expect(screen.getByText('New note')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('note-save'));
+    expect(screen.getByText('Write a few words first.')).toBeTruthy();
+    expect(mockCalls).toEqual([]);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('saves a note, goes back, and the Baby tab offers Undo', async () => {
+    const editor = await show(<NoteEditorScreen />);
+    await fireEvent.press(screen.getByTestId('note-kind-health'));
+    await fireEvent.changeText(screen.getByTestId('note-text'), 'Check-up went well.');
+    await fireEvent(screen.getByTestId('note-pin'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('note-save'));
+    const [insert] = writes('INSERT INTO child_notes');
+    expect(insert?.params.slice(1, 7)).toEqual(['fam', 'ada', 'health', 'Check-up went well.', 1, null]);
+    expect(writes('INSERT INTO growth_measurements')).toEqual([]);
+    expect(mockRouter.back).toHaveBeenCalled();
+    await editor.unmount();
+
+    await show(<InfantScreen />);
+    expect(screen.getByText('Note saved')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Undo'));
+    await act(async () => undefined);
+    expect(writes('UPDATE child_notes SET deleted_at')[0]?.params[1]).toBe(insert?.params[0]);
+  });
+
+  it('a weight note starts at the last weight, steps 0.1 kg, and writes one measurement plus one linked note', async () => {
+    mockParams = { kind: 'weight' };
+    mockRows.growth = [
+      { id: 'g1', child_id: 'ada', measured_on: '2026-11-27', weight_g: 4900, length_mm: 560, head_mm: null },
+    ];
+    await show(<NoteEditorScreen />);
+    expect(screen.getByTestId('note-weight').props.value).toBe('4.9');
+    expect(screen.getByTestId('note-length').props.value).toBe('56');
+    await fireEvent.press(screen.getByTestId('note-weight-more'));
+    await fireEvent.press(screen.getByTestId('note-length-more'));
+    expect(screen.getByTestId('note-weight').props.value).toBe('5');
+    expect(screen.getByText('Starts at the last weight. Tap a number to type it.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('note-save'));
+    const measurements = writes('INSERT INTO growth_measurements');
+    const notes = writes('INSERT INTO child_notes');
+    expect(measurements).toHaveLength(1);
+    expect(notes).toHaveLength(1);
+    expect(measurements[0]?.params.slice(2, 6)).toEqual(['ada', '2026-12-01', 5000, 570]);
+    expect(notes[0]?.params[6]).toBe(measurements[0]?.params[0]);
+  });
+
+  it('a first weight note has empty steppers (no suggested weight) and needs a number', async () => {
+    mockParams = { kind: 'weight' };
+    await show(<NoteEditorScreen />);
+    expect(screen.getByTestId('note-weight').props.value).toBe('');
+    await fireEvent.press(screen.getByTestId('note-save'));
+    expect(screen.getByText('Enter a weight or a length first.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('note-weight'), '49');
+    await fireEvent.press(screen.getByTestId('note-save'));
+    expect(screen.getByText('Check the weight: kilograms, e.g. 4.87.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('note-weight'), '3,45');
+    await fireEvent.press(screen.getByTestId('note-save'));
+    expect(writes('INSERT INTO growth_measurements')[0]?.params[4]).toBe(3450);
+  });
+
+  it('edits a note as this parent ("edited by") and deletes it with Undo offered back on the list', async () => {
+    mockParams = { id: 'n1' };
+    mockRows.notes = [noteRow('n1', 'other', 'Dr Lee.', '2026-12-01T09:00:00Z')];
+    await show(<NoteEditorScreen />);
+    expect(screen.getByText('Edit note')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('note-text'), 'Dr Lee, Tuesdays.');
+    await fireEvent.press(screen.getByTestId('note-save'));
+    expect(writes('UPDATE child_notes SET text')[0]).toEqual({
+      sql: 'UPDATE child_notes SET text = ?, edited_by = ? WHERE id = ?',
+      params: ['Dr Lee, Tuesdays.', 'alina', 'n1'],
+    });
+    await fireEvent.press(screen.getByTestId('note-delete'));
+    expect(writes('UPDATE child_notes SET deleted_at')[0]?.params).toEqual([clock.now(), 'n1']);
+    expect(useNoteUndo.getState().pending?.message).toBe('Note deleted');
   });
 });

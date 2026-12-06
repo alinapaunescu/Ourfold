@@ -1,6 +1,7 @@
 // The Baby tab by day (D8, ourfold-baby.html "The rest of Baby, by day"), top to bottom: the twins' name switch,
-// anything running (terracotta, the screen's one accent), the summary figures, the quick log, today's log, and the
-// links to History, Charts, Growth and Medicine. Notes join in D10 (hidden until then, G10).
+// anything running (terracotta, the screen's one accent), the summary figures, the quick log, today's log, the
+// Notes section (D10: last weight, pinned notes, "Add a note") and the links to History, Charts, Growth and
+// Medicine.
 import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
@@ -10,6 +11,7 @@ import { Card, Icon, Text, minTouchTarget, radii, spacing, useTheme, type IconNa
 
 import { BabySummary } from './BabySummary';
 import { ChildSwitcher } from './ChildSwitcher';
+import { NotesSection } from './NotesSection';
 import { QuickButtons } from './QuickButtons';
 import { RunningTimers } from './RunningTimers';
 import { StoppedByOther } from './StoppedByOther';
@@ -80,6 +82,7 @@ export function InfantPanel() {
       <QuickButtons events={events} running={running} now={now} feedback={undo.show} />
       {undo.element}
       <TodayLog events={events} now={now} />
+      <NotesSection childId={selected.id} />
       <Links />
     </View>
   );
