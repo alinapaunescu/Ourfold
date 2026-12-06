@@ -1,9 +1,9 @@
-// Child switcher (Phase 7 task 8): only when more than one baby is tracked. "Log for both" (twins) makes the quick
-// buttons log once per baby.
+// Child switcher (Phase 7 task 8, D8): only when more than one baby is tracked, a big name switch at the top.
+// "Log for both" (twins) makes diapers, bottles and sleep log once per baby; feeds stay per baby, and two can run.
 import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { ChoiceChips, ToggleRow, spacing } from '@/ui';
+import { SegmentedControl, ToggleRow, spacing } from '@/ui';
 
 import { useChildStore } from './childStore';
 import { useInfantChildren } from './useInfantChildren';
@@ -16,11 +16,10 @@ export function ChildSwitcher({ showLogForAll = true }: { showLogForAll?: boolea
   if (children.length < 2 || selected === null) return null;
   return (
     <View style={styles.wrap}>
-      <ChoiceChips
-        label={t('infant.children.label')}
-        choices={children.map((child) => ({ value: child.id, label: child.name }))}
-        selected={[selected.id]}
-        onToggle={select}
+      <SegmentedControl
+        segments={children.map((child) => ({ value: child.id, label: child.name }))}
+        value={selected.id}
+        onChange={select}
         testID="infant-child"
       />
       {showLogForAll ? (

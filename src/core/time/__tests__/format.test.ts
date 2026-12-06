@@ -5,6 +5,7 @@ import {
   addMinutes,
   calendarDate,
   formatAge,
+  formatChildAge,
   formatDaysPastDue,
   formatDuration,
   formatGestationalAge,
@@ -85,5 +86,32 @@ describe('pregnancy and due-date text', () => {
     expect(formatUntilDue(6, t)).toBe('6 days until due date');
     expect(formatUntilDue(7, t)).toBe('1 week until due date');
     expect(formatUntilDue(20, t)).toBe('2 weeks until due date');
+  });
+});
+
+describe('formatChildAge (D8: born early shows both ages)', () => {
+  const child = (birth: string | null, due: string | null) => ({
+    birthDate: birth === null ? null : d(birth),
+    dueDate: due === null ? null : d(due),
+  });
+
+  it.each([
+    // Born on time, or without a due date: the age alone.
+    [child('2027-06-01', '2027-06-10'), '2027-08-10', '10 weeks old'],
+    [child('2027-06-01', null), '2027-08-10', '10 weeks old'],
+    // 22 days early (more than 3 weeks): both, the corrected age counted from the due date.
+    [child('2027-06-01', '2027-06-23'), '2027-08-10', '10 weeks · 6 weeks corrected'],
+    // Before the due date: how long until it.
+    [child('2027-06-01', '2027-07-15'), '2027-06-22', '3 weeks · 3 weeks until due date'],
+    // From two years on, the age alone.
+    [child('2027-06-01', '2027-07-15'), '2029-06-02', '2 years old'],
+    // Not born yet.
+    [child(null, '2027-07-15'), '2027-06-22', ''],
+  ])('%j on %s → %j', (c, on, text) => {
+    expect(formatChildAge(c, d(on), t)).toBe(text);
+  });
+
+  it('exactly 3 weeks early is not corrected (the 37-week line)', () => {
+    expect(formatChildAge(child('2027-06-01', '2027-06-22'), d('2027-08-10'), t)).toBe('10 weeks old');
   });
 });

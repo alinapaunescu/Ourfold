@@ -111,6 +111,7 @@ export {
 
 export {
   formatAge,
+  formatChildAge,
   formatDaysPastDue,
   formatDuration,
   formatGestationalAge,

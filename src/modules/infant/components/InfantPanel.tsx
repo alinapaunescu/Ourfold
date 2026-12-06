@@ -1,23 +1,63 @@
-// The infant overview on the Baby screen (the pinned tab or /infant). Child switcher, running timers, the quick
-// log, the summary and links to History, Charts and Growth.
+// The Baby tab by day (D8, ourfold-baby.html "The rest of Baby, by day"), top to bottom: the twins' name switch,
+// anything running (terracotta, the screen's one accent), the summary figures, the quick log, today's log, and the
+// links to History, Charts, Growth and Medicine. Notes join in D10 (hidden until then, G10).
 import { useRouter, type Href } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { MINUTE_MS, SECOND_MS, useModuleContext, useNow } from '@/core/modules';
-import { Button, Card, Text, spacing } from '@/ui';
+import { Card, Icon, Text, minTouchTarget, radii, spacing, useTheme, type IconName } from '@/ui';
 
+import { BabySummary } from './BabySummary';
 import { ChildSwitcher } from './ChildSwitcher';
 import { QuickButtons } from './QuickButtons';
 import { RunningTimers } from './RunningTimers';
-import { SummaryLines } from './SummaryLines';
+import { TodayLog } from './TodayLog';
 import { useBabyData } from './useBabyData';
 import { useInfantChildren } from './useInfantChildren';
 import { useUndoBar } from './UndoBar';
 
-export function InfantPanel() {
+const LINKS: readonly { key: string; icon: IconName; href: string }[] = [
+  { key: 'history', icon: 'history', href: '/infant/history' },
+  { key: 'charts', icon: 'chart', href: '/infant/charts' },
+  { key: 'growth', icon: 'growth', href: '/infant/growth' },
+  { key: 'medicine', icon: 'medication', href: '/infant/medicine' },
+];
+
+/** From this text size the four links sit two per row, so their names don't break mid-word. */
+const TWO_PER_ROW_FONT_SCALE = 1.3;
+
+function Links() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { colors } = useTheme();
+  const twoPerRow = useWindowDimensions().fontScale >= TWO_PER_ROW_FONT_SCALE;
+  return (
+    <View style={styles.links} accessibilityRole="menu">
+      {LINKS.map((link) => (
+        <Pressable
+          key={link.key}
+          accessibilityRole="link"
+          accessibilityLabel={t(`infant.links.${link.key}`)}
+          onPress={() => router.push(link.href as Href)}
+          style={({ pressed }) => [
+            styles.link,
+            twoPerRow && styles.linkHalf,
+            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.6 : 1 },
+          ]}
+          testID={`infant-${link.key}`}
+        >
+          <Icon name={link.icon} colorToken="primary" />
+          <Text variant="caption" color="primary" style={styles.linkLabel}>
+            {t(`infant.links.${link.key}`)}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function InfantPanel() {
   const { timeZone } = useModuleContext();
   const { selected } = useInfantChildren();
   const { events, running } = useBabyData(selected?.id ?? null);
@@ -25,49 +65,20 @@ export function InfantPanel() {
   const undo = useUndoBar();
 
   if (selected === null) return null;
-  const open = (href: string) => router.push(href as Href);
 
   return (
     <View style={styles.wrap} testID="infant-panel">
       <ChildSwitcher />
       {running.length > 0 ? (
-        <Card testID="infant-running">
-          <Text variant="heading">{t('infant.timers.title')}</Text>
+        <Card variant="live" testID="infant-running">
           <RunningTimers timers={running} now={now} feedback={undo.show} />
         </Card>
       ) : null}
-      <Card>
-        <Text variant="heading">{selected.name}</Text>
-        <QuickButtons events={events} running={running} now={now} feedback={undo.show} />
-        {undo.element}
-        <SummaryLines events={events} now={now} timeZone={timeZone} />
-      </Card>
-      <View style={styles.links}>
-        <Button
-          label={t('infant.links.history')}
-          variant="secondary"
-          onPress={() => open('/infant/history')}
-          testID="infant-history"
-        />
-        <Button
-          label={t('infant.links.charts')}
-          variant="secondary"
-          onPress={() => open('/infant/charts')}
-          testID="infant-charts"
-        />
-        <Button
-          label={t('infant.links.growth')}
-          variant="secondary"
-          onPress={() => open('/infant/growth')}
-          testID="infant-growth"
-        />
-        <Button
-          label={t('infant.links.logPast')}
-          variant="ghost"
-          onPress={() => open('/infant/entry/new')}
-          testID="infant-log-past"
-        />
-      </View>
+      <BabySummary events={events} now={now} timeZone={timeZone} />
+      <QuickButtons events={events} running={running} now={now} feedback={undo.show} />
+      {undo.element}
+      <TodayLog events={events} now={now} />
+      <Links />
     </View>
   );
 }
@@ -75,4 +86,16 @@ export function InfantPanel() {
 const styles = StyleSheet.create({
   wrap: { gap: spacing.lg },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  link: {
+    flex: 1,
+    minHeight: minTouchTarget * 1.5,
+    borderRadius: radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xxs,
+    padding: spacing.xs,
+  },
+  linkHalf: { flexBasis: '40%' },
+  linkLabel: { textAlign: 'center' },
 });

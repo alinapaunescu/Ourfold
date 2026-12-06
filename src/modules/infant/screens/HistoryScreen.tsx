@@ -1,5 +1,6 @@
-// History (/infant/history, Phase 7 task 6): the selected baby's entries grouped by local day (viewer's zone),
-// newest first, in a FlashList. Tap to edit; swipe left to delete, with Undo. A banner hints at probable
+// History (/infant/history, Phase 7 task 6, D8 look): the selected baby's entries grouped by local day (viewer's
+// zone), newest first, in a FlashList, each with its glyph. "Add earlier" logs a past entry. Tap to edit; swipe left
+// to delete, with Undo. A banner hints at probable
 // duplicates (both parents logged the same thing within 3 minutes, §7) and offers to remove the later one.
 import { FlashList } from '@shopify/flash-list';
 import { useRouter, type Href } from 'expo-router';
@@ -13,6 +14,7 @@ import {
   Banner,
   Button,
   EmptyState,
+  Icon,
   SwipeableRow,
   Text,
   minTouchTarget,
@@ -21,6 +23,7 @@ import {
   useTheme,
 } from '@/ui';
 
+import { careIcon } from '../components/careIcons';
 import { ChildSwitcher } from '../components/ChildSwitcher';
 import { useRecentSince } from '../components/useBabyData';
 import { useCareText } from '../components/useCareText';
@@ -110,7 +113,7 @@ export default function HistoryScreen() {
   const renderItem = ({ item }: { item: Item }) => {
     if (item.kind === 'day') {
       return (
-        <Text variant="label" color="textMuted" style={styles.day} accessibilityRole="header">
+        <Text variant="overline" color="textMuted" style={styles.day} accessibilityRole="header">
           {formatCalendarDateLong(item.date)}
         </Text>
       );
@@ -136,6 +139,7 @@ export default function HistoryScreen() {
           <Text variant="label" style={styles.time}>
             {time}
           </Text>
+          <Icon name={careIcon(event)} size={18} />
           <View style={styles.rowText}>
             <Text>{what}</Text>
             <Text variant="caption" color="textMuted">
@@ -159,6 +163,12 @@ export default function HistoryScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <ChildSwitcher showLogForAll={false} />
+            <Button
+              label={t('infant.history.addEarlier')}
+              variant="secondary"
+              onPress={() => router.push('/infant/entry/new' as Href)}
+              testID="history-add-earlier"
+            />
             {duplicates.map(duplicateBanner)}
           </View>
         }

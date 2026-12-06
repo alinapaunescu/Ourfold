@@ -80,6 +80,142 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D8: Baby by day (2026-12-06)
+
+**Status:** ✅ complete, waiting for the owner's approval.
+
+### Built (tasks 1–8)
+- **The Baby screen** (`InfantScreen.tsx`) is on `ModuleScreen`: the pinned tab, or `/infant` from Home (one
+  component, G13).
+  - Header: the baby's name ("Ada and Ben" for twins), then "8 weeks old · Sunday, December 6".
+  - Top to bottom:
+    - the twins' name switch;
+    - running timers in terracotta (the screen's only accent);
+    - the summary card: since feed (with the side or bottle), next side, wet · dirty today, then the existing
+      lines in short form;
+    - the quick log;
+    - today's log;
+    - links to History · Charts · Growth · Medicine.
+  - `ModuleScreen.back` is now optional (see Deviations).
+- **A start ends the other timer** (`repo.startTimer(…, end)`, `undoStart`):
+  - a feed start stops that baby's running sleep, and a sleep start stops the running feeds, in **one write
+    transaction**;
+  - the toast reads "Breastfeed started · sleep stopped";
+  - **one Undo** removes the new timer and resumes the stopped one with its old data, also in one transaction.
+- **The quick log grid**: Left, Right, Bottle, Sleep / Woke up, Diaper, More, with icons. The suggested side says
+  "Next side".
+  - **Bottle in 2 taps**: Bottle opens a sheet with last time's amount and milk ("120 · ml · same as last time"),
+    − and + in 10 ml steps (10–1000), and "Save 120 ml". It reads the last bottle from the log, so there's no
+    schema change. The first bottle ever opens the full form, so Ourfold never suggests an amount (G11).
+  - **More** (sheet):
+    - the baby's medicines, each with "Next from 4:00 PM" or "Last 10:00 AM", which log again with the same
+      details;
+    - "Add a medicine";
+    - temperature, pumping, note, bath, solids, weight or length.
+- **"Still going?"**:
+  - a running feed of 2 h or more, or a sleep of 14 h or more, shows "Still going? Stop it at…" with a time field
+    (default now) and "Stop at 06:10";
+  - the stop is the latest such wall time after the start and not after now (across midnight and DST changes);
+  - the limits are app constants (`STILL_GOING_AFTER_MS`), not advice.
+- **Born early** (due − birth > 21 days): `formatChildAge` in `core/time` writes "10 weeks · 6 weeks corrected", or
+  "3 weeks · 3 weeks until due date" before the due date; from age 2, the age alone.
+- **Medicine before the interval**:
+  - a calm line in the editor: "Your interval allows the next dose from 4:00 PM. You can still log it." Saving
+    still works, with no red;
+  - the same wording in the summary and on the new **Medicine screen** (`/infant/medicine`): each medicine's last
+    dose and interval, tapping logs it again (`/infant/entry/new?from=<id>`, prefilled, note cleared), plus
+    "Add a medicine" and a footer saying the name, dose and interval come from the parent.
+- **Twins**:
+  - a big name switch (segmented control);
+  - "Log for both" covers diapers, bottles and sleep;
+  - feeds stay with the baby shown, so two can run at once.
+- **Restyled with the kit, no logic change:**
+  - History: overline day headers, an icon per row, "Add earlier" in the header;
+  - Growth: rows in a grouped list;
+  - the measurement editor: fields in a card;
+  - the entry editor: What / When / Details cards.
+- **Today's log**: today's entries (up to 8), each with time, icon, "what · details" and who logged it. Tapping
+  one opens its editor.
+- Strings: the five that D8 stopped using are removed. "Today: 1 feed" is now singular (it said "1 feeds" before
+  D8, and this screen shows it).
+- Hidden until later phases (G10): the Notes slot (D10) and the "Night" button (D9).
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1010 tests**, all 6 time zones.
+- New and changed tests:
+  - `core/time/__tests__/format.test.ts`: `formatChildAge`, including exactly 3 weeks early, before the due date, age 2,
+    and not born yet;
+  - `infant/__tests__/repo.test.ts`: a start stops the other timer in the same transaction, and one Undo restores
+    both in one transaction (the transactions are counted); nothing stops when no timer started;
+  - `infant/__tests__/logic.test.ts`:
+    - still going at 2 h and 14 h, only while running;
+    - the stop time across midnight, at now, before the start, and on the October DST night;
+    - the last bottle;
+    - the 10 ml step and its limits;
+  - `infant/__tests__/screens.test.tsx`:
+    - sleep then feed (one Undo restores both) and feed then sleep;
+    - Bottle → Save logs last time's amount and milk in 2 taps, and − / + step 10 ml;
+    - twins: a feed per baby, sleep for both, the name switch;
+    - "Still going?" after 14 h, with the stop at the chosen time, and not before;
+    - today's log and its empty line;
+    - More (medicines, log again, other entries);
+    - the born-early header;
+    - the Medicine screen;
+    - the editor: log again with the calm line, and no line once the interval has passed;
+    - the panel links.
+
+### On-device results (2026-12-06, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS only)
+- **Sleep, then a feed:** on A's Baby tab, Sleep, then Left. The sleep stopped and the feed ran, with the toast
+  "Breastfeed started · sleep stopped". One **Undo**: the feed went and the sleep ran on from its first start
+  (0:17 a moment later).
+- **Bottle → Save:**
+  - the first bottle went through the form (120 ml breast milk);
+  - then **Bottle, Save** logged "Bottle · 120 ml Breast milk" again in 2 taps, with the sheet showing "same as
+    last time".
+- **B** saw the restored sleep running and all four feeds on Today (sync).
+- **Dark mode and 200% text:** everything readable. The four links broke mid-word ("Histor y"), so they now sit
+  two per row from 130% text. Checked again after the fix.
+- **Android back** on the Bottle sheet closes the sheet and stays on Baby; nothing is logged.
+- The test entries stay in the dev family. A sleep for Lisa is still running on the emulators.
+
+### Deviations
+- **"Sam stopped it at 03:21" isn't built.** It needs a `stopped_by` column (a migration). Also, two phones that
+  stop the same timer while offline each write `ended_at`, and the last sync wins, not the earliest stop. Each
+  phone's own stop works, and the stop button only shows while the timer runs on that phone. See Open questions.
+- **Diaper stays inline** (Wet / Dirty / Wet + dirty under the grid), not a sheet: still 2 taps.
+- **From Home, the Baby screen keeps the app's header with Back** (the module stack's header); `ModuleScreen` shows
+  no second back button there.
+- **The Medicine screen and "log again"** were added for the design's Medicine link. They reuse the entry editor;
+  there's no new table.
+- **Medicine is 3 taps** (More → medicine → Save), as the owner approved in the redesign.
+- **Today's log shows at most 8** entries; History has the rest.
+- **"Next side" during a running feed** already points to the other side.
+
+### Owner's steps (Android; iPhone paused)
+- None. JS only: no migration, no new dependency, no new dev build.
+- Optional: on your phone, start a sleep, then a feed, and tap Undo; then Bottle → Save.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- **"Sam stopped it at 03:21"**: add a `stopped_by` column and keep the earliest stop when both phones stop a
+  timer (a migration and a small server rule)? Proposed: in D9 (night look), where it matters most.
+- **The Undo bar moves the screen**: when it appears or leaves (after 6 s), the content below shifts by one row.
+  On the emulator, a tap on Undo just as it left opened the Today log entry beneath it (nothing was changed).
+  Float the bar over the content instead (a kit change, all Undo bars)? Proposed: yes, in D9.
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D7 approved)
+- [x] Only this phase's tasks
+- [x] `npm run verify` green
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators (two people, one family), light, dark and 200% text
+- [x] Accessibility labels on new touchables (grid, Bottle −/+, links, today's log, "Stop at")
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D7: Calendar data (2026-12-06)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-06.

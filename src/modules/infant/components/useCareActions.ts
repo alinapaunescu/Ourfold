@@ -1,5 +1,9 @@
-// The quick actions behind every "log" button (Today card, Track panel, History): write, give haptic feedback and
+// The quick actions behind every "log" button (Today card, Baby tab, History): write, give haptic feedback and
 // offer Undo (product principle: two taps, haptics, undo instead of confirm).
+//
+// D8: starting a feed ends that baby's running sleep, and starting a sleep ends a running feed, in one write; one
+// Undo brings both back. Feeds are per baby (twins can feed at once); diapers, bottles and sleep go to every baby
+// with "Log for both" on.
 import { useCallback } from 'react';
 
 import { useModuleContext } from '@/core/modules';
@@ -14,10 +18,15 @@ import { useInfantChildren } from './useInfantChildren';
 
 export type Feedback = (message: string, undo?: (() => Promise<void> | void) | null) => void;
 
-export function useCareActions(feedback: Feedback) {
+export type BottleContent = 'breastmilk' | 'formula';
+
+/**
+ * @param running the family's running timers (to end the other one on a start). Without them nothing else stops.
+ */
+export function useCareActions(feedback: Feedback, running: readonly CareEvent[] = []) {
   const writes = useInfantWrites();
   const { clock } = useModuleContext();
-  const { targets, nameOf } = useInfantChildren();
+  const { targets, selected, nameOf } = useInfantChildren();
   const text = useCareText();
   const { t } = text;
 
@@ -34,8 +43,8 @@ export function useCareActions(feedback: Feedback) {
   );
 
   const logMoment = useCallback(
-    async (value: TypedCareData, what: string) => {
-      const ids = targets.map((child) => child.id);
+    async (value: TypedCareData, what: string, childIds?: readonly string[]) => {
+      const ids = childIds ?? targets.map((child) => child.id);
       if (ids.length === 0) return;
       const created = await writes.logMoment(ids, value);
       hapticSuccess();
@@ -47,36 +56,57 @@ export function useCareActions(feedback: Feedback) {
   );
 
   const startTimer = useCallback(
-    async (value: TypedCareData, at: Instant) => {
-      const ids = targets.map((child) => child.id);
+    async (value: TypedCareData, at: Instant, ids: readonly string[], ends: CareEvent['type']) => {
       if (ids.length === 0) return;
       const what = text.what(value.type);
-      const { started } = await writes.startTimer(ids, value, at);
+      const end = running.filter(
+        (event) => event.type === ends && event.endedAt === null && ids.includes(event.childId),
+      );
+      const { started, stopped } = await writes.startTimer(ids, value, at, end);
       hapticSuccess();
       if (started.length === 0) {
         feedback(t('infant.toast.alreadyRunning', { what }));
         return;
       }
-      feedback(forWhom(what, ids, 'started'), async () => {
-        for (const id of started) await writes.deleteEntry(id);
-      });
+      const message = forWhom(what, ids, 'started');
+      feedback(
+        stopped.length > 0
+          ? t('infant.toast.andStopped', { started: message, stopped: t(`infant.toast.stoppedToo.${ends}`) })
+          : message,
+        () => writes.undoStart(started, stopped),
+      );
     },
-    [targets, writes, feedback, forWhom, text, t],
+    [running, writes, feedback, forWhom, text, t],
   );
 
   return {
+    /** A feed for the baby shown (feeds are per baby, even with "Log for both"); ends its running sleep. */
     startFeed: (side: Side) => {
       const now = clock.now();
-      return startTimer({ type: 'breastfeed', data: startBreastfeedData(side, now) }, now);
+      return startTimer(
+        { type: 'breastfeed', data: startBreastfeedData(side, now) },
+        now,
+        selected ? [selected.id] : [],
+        'sleep',
+      );
     },
-    startSleep: () => startTimer({ type: 'sleep', data: {} }, clock.now()),
-    logDiaper: (kind: DiaperKind) =>
-      logMoment(
-        { type: 'diaper', data: { kind } },
-        `${text.what('diaper')} · ${text.diaperKind(kind)}`,
+    /** A sleep for every target baby; ends their running feeds. */
+    startSleep: () =>
+      startTimer(
+        { type: 'sleep', data: {} },
+        clock.now(),
+        targets.map((child) => child.id),
+        'breastfeed',
       ),
-    stop: async (event: CareEvent) => {
-      await writes.stopTimer(event);
+    logDiaper: (kind: DiaperKind) =>
+      logMoment({ type: 'diaper', data: { kind } }, `${text.what('diaper')} · ${text.diaperKind(kind)}`),
+    logBottle: (ml: number, content: BottleContent) =>
+      logMoment(
+        { type: 'bottle', data: { ml, content } },
+        t('infant.toast.bottle', { ml }),
+      ),
+    stop: async (event: CareEvent, at?: Instant) => {
+      await writes.stopTimer(event, at);
       hapticSuccess();
       feedback(t('infant.toast.stopped', { what: text.what(event.type) }), () =>
         writes.resumeTimer(event),

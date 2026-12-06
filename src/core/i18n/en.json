@@ -55,6 +55,19 @@
       "weeksDays": "{{weeks}}w {{days}}d",
       "daysPastDue_one": "{{count}} day past due date",
       "daysPastDue_other": "{{count}} days past due date"
+    },
+    "ageShort": {
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "weeks_one": "{{count}} week",
+      "weeks_other": "{{count}} weeks",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years",
+      "yearsMonths": "{{years}} {{months}}",
+      "corrected": "{{age}} · {{corrected}} corrected",
+      "beforeDue": "{{age}} · {{due}}"
     }
   },
   "common": {
@@ -770,7 +783,13 @@
       "deleted": "Entry deleted",
       "merged": "Kept the earlier timer",
       "saved": "Saved",
-      "measurementDeleted": "Measurement deleted"
+      "measurementDeleted": "Measurement deleted",
+      "andStopped": "{{started}} · {{stopped}}",
+      "stoppedToo": {
+        "sleep": "sleep stopped",
+        "breastfeed": "feed stopped"
+      },
+      "bottle": "Bottle · {{ml}} ml"
     },
     "quickActions": {
       "log": "Feed, sleep, diaper",
@@ -780,8 +799,6 @@
     },
     "quick": {
       "title": "Log",
-      "feedLeft": "Feed left",
-      "feedRight": "Feed right",
       "feedLabel": "Start a breastfeed on the {{side}} side",
       "suggested": "Next side",
       "sleep": "Sleep",
@@ -792,15 +809,17 @@
       "diaperLabel": "Log a diaper: choose wet, dirty or both",
       "diaperKindLabel": "Log a {{kind}} diaper",
       "bottle": "Bottle",
-      "medication": "Medication",
-      "temperature": "Temperature",
-      "more": "Something else"
+      "more": "More",
+      "feedNextLabel": "Start a breastfeed on the {{side}} side, the next side",
+      "bottleLabel": "Bottle: {{ml}} ml like last time, then Save",
+      "bottleFirstLabel": "Log a bottle",
+      "moreLabel": "More: medicines, temperature, pumping, a note and more"
     },
     "children": {
       "label": "Baby",
       "forAll_one": "Log for both",
       "forAll_other": "Log for all {{count}}",
-      "forAllHint": "Each entry is logged once per child.",
+      "forAllHint": "Diapers, bottles and sleep. Feeds stay per baby.",
       "and": "{{first}} and {{second}}"
     },
     "timers": {
@@ -813,7 +832,10 @@
       "stop": "Stop",
       "stopLabel": "Stop {{what}} for {{name}}",
       "mergeBody": "Two {{what}} timers are running for {{name}}: you probably both started one. Keep the one that started first?",
-      "merge": "Keep the earlier one"
+      "merge": "Keep the earlier one",
+      "stillGoing": "Still going? Stop it at…",
+      "stopAt": "Stop it at",
+      "stopAtButton": "Stop at {{time}}"
     },
     "summary": {
       "lastFeed": "Last feed {{ago}}",
@@ -822,9 +844,9 @@
       "lastSide": "Last side: {{side}}",
       "asleep": "Asleep for {{duration}}",
       "awake": "Awake for {{duration}}",
-      "today": "Today: {{feeds}} feeds · {{sleep}} sleep · {{wet}} wet · {{dirty}} dirty",
+      "today": "Today: {{feeds}} · {{sleep}} sleep · {{wet}} wet · {{dirty}} dirty",
       "medicationNoInterval": "{{name}}: given {{ago}}",
-      "medicationWait": "{{name}}: given {{ago}}. Your {{hours}} h interval ends at {{time}}.",
+      "medicationWait": "{{name}}: given {{ago}}. Your interval allows the next dose from {{time}}.",
       "medicationPassed": "{{name}}: given {{ago}}. Your {{hours}} h interval has passed.",
       "open": "Open"
     },
@@ -832,7 +854,7 @@
       "history": "History",
       "charts": "Charts",
       "growth": "Growth",
-      "logPast": "Log something earlier"
+      "medicine": "Medicine"
     },
     "details": {
       "sides": "Left {{left}} · Right {{right}}",
@@ -855,7 +877,8 @@
       "removeSecond": "Remove {{name}}’s",
       "someone": "Someone",
       "you": "You",
-      "older": "Show older entries"
+      "older": "Show older entries",
+      "addEarlier": "Add earlier"
     },
     "charts": {
       "title": "Last 14 days",
@@ -928,13 +951,67 @@
         "range": "This number looks off. Check it.",
         "future": "This is in the future.",
         "endBeforeStart": "The end is before the start."
-      }
+      },
+      "sectionWhat": "What",
+      "sectionWhen": "When",
+      "sectionDetails": "Details",
+      "intervalFrom": "Your interval allows the next dose from {{time}}. You can still log it."
     },
     "calendar": {
       "feeds_one": "{{count}} feed",
       "feeds_other": "{{count}} feeds",
       "diapers_one": "{{count}} diaper",
       "diapers_other": "{{count}} diapers"
+    },
+    "header": {
+      "line": "{{age}} · {{date}}"
+    },
+    "bottle": {
+      "less": "{{ml}} ml less",
+      "more": "{{ml}} ml more",
+      "amountLabel": "{{ml}} ml",
+      "ml": "ml",
+      "sameAsLast": "ml · same as last time",
+      "save": "Save {{ml}} ml",
+      "titleAll": "Bottle · for both"
+    },
+    "more": {
+      "title": "More",
+      "medicines": "Medicines",
+      "nextFrom": "Next from {{time}}",
+      "lastAt": "Last {{time}}",
+      "addMedicine": "Add a medicine",
+      "other": "Something else",
+      "growth": "Weight or length"
+    },
+    "figures": {
+      "sinceFeed": "since feed",
+      "sinceFeedHow": "since feed · {{how}}",
+      "now": "Now",
+      "feeding": "feeding",
+      "bottle": "bottle",
+      "sides": {
+        "left": "left",
+        "right": "right",
+        "both": "both sides"
+      },
+      "nextSide": "next side",
+      "diapersValue": "{{wet}} · {{dirty}}",
+      "diapers": "wet · dirty today"
+    },
+    "todayLog": {
+      "title": "Today",
+      "empty": "Nothing logged yet today",
+      "entryLabel": "{{time}}, {{what}}, {{who}}. Opens it to edit."
+    },
+    "medicine": {
+      "title": "Your medicines",
+      "last": "Last {{time}} ({{ago}}) · {{dose}} {{unit}}",
+      "noInterval": "No interval entered",
+      "intervalPassed": "Your {{hours}} h interval has passed",
+      "nextFrom": "Your interval allows the next dose from {{time}}",
+      "logHint": "Logs a dose with the same details",
+      "yours": "Name, dose and interval come from you, from the label or your doctor. Ourfold never suggests them."
     }
   }
 }

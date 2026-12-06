@@ -297,12 +297,17 @@ export function createInfantWrites(db: WriteDb, deps: WriteDeps) {
     /**
      * Starts a timer for each child. A child that already has a timer of this type running keeps it (§7: start
      * checks the local DB first); its id is returned as `existing`.
+     *
+     * `end`: running timers to stop at the same moment, in the same write (D8: a feed start ends a running sleep,
+     * a sleep start ends a running feed). Only those of a child whose timer started here are stopped; they are
+     * returned as `stopped`, with the data they had, for Undo (`undoStart`).
      */
     async startTimer(
       childIds: readonly string[],
       value: TypedCareData,
       at?: Instant,
-    ): Promise<{ started: string[]; existing: string[] }> {
+      end: readonly CareEvent[] = [],
+    ): Promise<{ started: string[]; existing: string[]; stopped: CareEvent[] }> {
       const when = at ?? clock.now();
       const result = await db.writeTransaction(async (tx) => {
         const started: { id: string; childId: string }[] = [];
@@ -317,13 +322,36 @@ export function createInfantWrites(db: WriteDb, deps: WriteDeps) {
           if (current) existing.push(current.id);
           else started.push({ id: await insert(tx, childId, value, when, null), childId });
         }
-        return { started, existing };
+        const startedFor = new Set(started.map((row) => row.childId));
+        const stopped = end.filter((event) => event.endedAt === null && startedFor.has(event.childId));
+        for (const event of stopped) {
+          await update(tx, 'care_events', event.id, {
+            ended_at: when,
+            data: serializeCareData(stoppedData(event, when)),
+          });
+        }
+        return { started, existing, stopped };
       });
       announce(result.started, value.type);
-      return { started: result.started.map((row) => row.id), existing: result.existing };
+      return {
+        started: result.started.map((row) => row.id),
+        existing: result.existing,
+        stopped: result.stopped,
+      };
     },
 
-    /** Stops a running timer now (or at `at`); returns what Undo needs. */
+    /** Undo of a start: the new timers go, the ones it stopped run again with their old data. One write. */
+    async undoStart(started: readonly string[], stopped: readonly CareEvent[]): Promise<void> {
+      const now = clock.now();
+      await db.writeTransaction(async (tx) => {
+        for (const id of started) await update(tx, 'care_events', id, { deleted_at: now });
+        for (const event of stopped) {
+          await update(tx, 'care_events', event.id, { ended_at: null, data: serializeCareData(event) });
+        }
+      });
+    },
+
+    /** Stops a running timer now (or at `at`, "Still going? Stop it at…"); returns what Undo needs. */
     async stopTimer(event: CareEvent, at?: Instant): Promise<{ endedAt: Instant }> {
       const endedAt = at ?? clock.now();
       await update(db, 'care_events', event.id, {

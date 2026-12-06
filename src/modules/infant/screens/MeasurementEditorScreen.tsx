@@ -9,6 +9,7 @@ import type { CalendarDate } from '@/core/time';
 import {
   Banner,
   Button,
+  Card,
   DateField,
   EmptyState,
   LoadingView,
@@ -70,39 +71,41 @@ function MeasurementForm({
 
   return (
     <Screen edges={['bottom']} testID="infant-measurement-editor">
-      <DateField
-        label={t('infant.growth.date')}
-        value={date}
-        onChange={(value) => value && setDate(value)}
-        placeholder={t('infant.growth.date')}
-        initial={date}
-        maximum={today}
-        testID="growth-date"
-      />
-      <TextField
-        label={t('infant.growth.weight')}
-        value={weight}
-        onChangeText={setWeight}
-        keyboardType="decimal-pad"
-        error={errorOf('weightG')}
-        testID="growth-weight"
-      />
-      <TextField
-        label={t('infant.growth.length')}
-        value={length}
-        onChangeText={setLength}
-        keyboardType="decimal-pad"
-        error={errorOf('lengthMm')}
-        testID="growth-length"
-      />
-      <TextField
-        label={t('infant.growth.head')}
-        value={head}
-        onChangeText={setHead}
-        keyboardType="decimal-pad"
-        error={errorOf('headMm')}
-        testID="growth-head"
-      />
+      <Card>
+        <DateField
+          label={t('infant.growth.date')}
+          value={date}
+          onChange={(value) => value && setDate(value)}
+          placeholder={t('infant.growth.date')}
+          initial={date}
+          maximum={today}
+          testID="growth-date"
+        />
+        <TextField
+          label={t('infant.growth.weight')}
+          value={weight}
+          onChangeText={setWeight}
+          keyboardType="decimal-pad"
+          error={errorOf('weightG')}
+          testID="growth-weight"
+        />
+        <TextField
+          label={t('infant.growth.length')}
+          value={length}
+          onChangeText={setLength}
+          keyboardType="decimal-pad"
+          error={errorOf('lengthMm')}
+          testID="growth-length"
+        />
+        <TextField
+          label={t('infant.growth.head')}
+          value={head}
+          onChangeText={setHead}
+          keyboardType="decimal-pad"
+          error={errorOf('headMm')}
+          testID="growth-head"
+        />
+      </Card>
       {errors.empty ? <Banner tone="error" message={t('infant.growth.errors.empty')} /> : null}
       <Button label={t('infant.growth.save')} onPress={() => void save()} testID="growth-save" />
       {measurement ? (

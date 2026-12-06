@@ -23,7 +23,9 @@ import ChartsScreen from '../screens/ChartsScreen';
 import EntryEditorScreen from '../screens/EntryEditorScreen';
 import GrowthScreen from '../screens/GrowthScreen';
 import HistoryScreen from '../screens/HistoryScreen';
+import InfantScreen from '../screens/InfantScreen';
 import MeasurementEditorScreen from '../screens/MeasurementEditorScreen';
+import MedicineScreen from '../screens/MedicineScreen';
 
 // --- boundaries -------------------------------------------------------------------------------------------
 
@@ -298,12 +300,155 @@ describe('infant panel', () => {
     await fireEvent.press(screen.getByTestId('infant-history'));
     await fireEvent.press(screen.getByTestId('infant-charts'));
     await fireEvent.press(screen.getByTestId('infant-growth'));
+    await fireEvent.press(screen.getByTestId('infant-medicine'));
     await fireEvent.press(screen.getByTestId('quick-bottle'));
     expect(mockRouter.push.mock.calls.map((c) => c[0])).toEqual([
       '/infant/history',
       '/infant/charts',
       '/infant/growth',
+      '/infant/medicine',
       '/infant/entry/new?type=bottle',
+    ]);
+  });
+});
+
+const DROPS = { name: 'Drops', dose: 2.5, unit: 'ml', minIntervalHours: 6 };
+const dropsAt = (at: string) => careRow('m1', 'medication', at, at, DROPS);
+
+describe('baby screen (D8)', () => {
+  it('a feed started during a sleep stops the sleep; one Undo brings both back', async () => {
+    mockRows.care = [careRow('s1', 'sleep', '2026-12-01T09:00:00Z', null, {})];
+    await show(<InfantPanel />);
+    await fireEvent.press(screen.getByTestId('quick-feed-left'));
+    const [insert] = writes('INSERT INTO care_events');
+    expect(insert?.params.slice(2, 4)).toEqual(['ada', 'breastfeed']);
+    expect(writes('UPDATE care_events SET ended_at')[0]?.params).toEqual([clock.now(), '{}', 's1']);
+    expect(screen.getByText('Breastfeed started · sleep stopped')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('infant-undo'));
+    expect(writes('UPDATE care_events SET deleted_at')[0]?.params[1]).toBe(insert?.params[0]);
+    expect(writes('UPDATE care_events SET ended_at')[1]?.params).toEqual([null, '{}', 's1']);
+  });
+
+  it('a sleep started during a feed stops the feed', async () => {
+    mockRows.care = [
+      careRow('f1', 'breastfeed', '2026-12-01T09:40:00Z', null, {
+        side: 'left',
+        switches: [{ side: 'left', at: '2026-12-01T09:40:00Z' }],
+      }),
+    ];
+    await show(<InfantPanel />);
+    await fireEvent.press(screen.getByTestId('quick-sleep'));
+    const [stop] = writes('UPDATE care_events SET ended_at');
+    expect(stop?.params[2]).toBe('f1');
+    expect(JSON.parse(String(stop?.params[1]))).toMatchObject({ leftSeconds: 1200 });
+    expect(screen.getByText('Sleep started · feed stopped')).toBeTruthy();
+  });
+
+  it('Bottle → Save logs last time’s amount and milk in two taps; − and + step 10 ml', async () => {
+    mockRows.care = [
+      careRow('b1', 'bottle', '2026-12-01T07:00:00Z', '2026-12-01T07:00:00Z', { ml: 120, content: 'breastmilk' }),
+    ];
+    await show(<InfantPanel />);
+    expect(screen.getByText(/^Today: 1 feed · /)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('quick-bottle'));
+    await fireEvent.press(screen.getByTestId('bottle-save'));
+    const [first] = writes('INSERT INTO care_events');
+    expect(first?.params.slice(2, 4)).toEqual(['ada', 'bottle']);
+    expect(first?.params[7]).toBe('{"ml":120,"content":"breastmilk"}');
+    expect(screen.getByText('Bottle · 120 ml logged')).toBeTruthy();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('quick-bottle'));
+    await fireEvent.press(screen.getByTestId('bottle-more'));
+    await fireEvent.press(screen.getByTestId('bottle-more'));
+    await fireEvent.press(screen.getByTestId('bottle-less'));
+    expect(screen.getByTestId('bottle-ml')).toHaveTextContent('130');
+    await fireEvent.press(screen.getByTestId('bottle-save'));
+    expect(writes('INSERT INTO care_events')[1]?.params[7]).toBe('{"ml":130,"content":"breastmilk"}');
+  });
+
+  it('twins: feeds stay per baby, sleep and diapers go to both with "Log for both"', async () => {
+    ctxValue = context([ADA, BEN]);
+    await show(<InfantPanel />);
+    await fireEvent(screen.getByTestId('infant-log-for-all'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('quick-feed-left'));
+    expect(writes('INSERT INTO care_events').map((c) => c.params[2])).toEqual(['ada']);
+    await fireEvent.press(screen.getByTestId('quick-sleep'));
+    expect(writes('INSERT INTO care_events').map((c) => c.params[2])).toEqual(['ada', 'ada', 'ben']);
+    await fireEvent.press(screen.getByTestId('segment-ben'));
+    expect(useChildStore.getState().selectedChildId).toBe('ben');
+    await fireEvent.press(screen.getByTestId('quick-feed-right'));
+    expect(writes('INSERT INTO care_events').at(-1)?.params.slice(2, 4)).toEqual(['ben', 'breastfeed']);
+  });
+
+  it('asks "Still going?" after 14 h of sleep and stops it at the chosen time', async () => {
+    mockRows.care = [careRow('s1', 'sleep', '2026-11-30T19:00:00Z', null, {})];
+    await show(<InfantPanel />);
+    expect(screen.getByTestId('timer-still-s1')).toBeTruthy();
+    expect(screen.getByText('Still going? Stop it at…')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('timer-still-stop-s1'));
+    const [stop] = writes('UPDATE care_events SET ended_at');
+    expect(String(stop?.params[0])).toMatch(/^2026-12-01T10:00:00(\.000)?Z$/);
+    expect(stop?.params[2]).toBe('s1');
+  });
+
+  it('does not ask before 14 h', async () => {
+    mockRows.care = [careRow('s1', 'sleep', '2026-12-01T09:00:00Z', null, {})];
+    await show(<InfantPanel />);
+    expect(screen.queryByTestId('timer-still-s1')).toBeNull();
+  });
+
+  it('lists today’s entries, newest first, each opening its editor', async () => {
+    mockRows.care = [
+      careRow('d1', 'diaper', '2026-12-01T08:00:00Z', '2026-12-01T08:00:00Z', { kind: 'wet' }),
+      careRow('old', 'diaper', '2026-11-29T08:00:00Z', '2026-11-29T08:00:00Z', { kind: 'wet' }),
+    ];
+    await show(<InfantPanel />);
+    expect(screen.getByTestId('today-log-d1')).toBeTruthy();
+    expect(screen.queryByTestId('today-log-old')).toBeNull();
+    await fireEvent.press(screen.getByTestId('today-log-d1'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/infant/entry/d1');
+  });
+
+  it('says so calmly when nothing is logged today', async () => {
+    await show(<InfantPanel />);
+    expect(screen.getByText('Nothing logged yet today')).toBeTruthy();
+  });
+
+  it('More lists the baby’s medicines to log again, and the other entries', async () => {
+    mockRows.care = [dropsAt('2026-12-01T08:00:00Z')];
+    await show(<InfantPanel />);
+    await fireEvent.press(screen.getByTestId('quick-more'));
+    expect(screen.getByText('Next from 4:00 PM')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('more-medicine-m1'));
+    await fireEvent.press(screen.getByTestId('quick-more'));
+    await fireEvent.press(screen.getByTestId('more-temperature'));
+    expect(mockRouter.push.mock.calls.map((c) => c[0])).toEqual([
+      '/infant/entry/new?from=m1',
+      '/infant/entry/new?type=temperature',
+    ]);
+  });
+
+  it('shows the age corrected for a baby born early', async () => {
+    ctxValue = context([{ ...ADA, dueDate: calendarDate('2026-11-12') }]);
+    await show(<InfantScreen />);
+    expect(screen.getByTestId('infant-screen')).toBeTruthy();
+    expect(screen.getByText(/corrected · /)).toBeTruthy();
+  });
+});
+
+describe('medicine', () => {
+  it('lists each medicine with the parent’s interval, calmly, and logs it again', async () => {
+    mockRows.care = [dropsAt('2026-12-01T08:00:00Z')];
+    await show(<MedicineScreen />);
+    expect(screen.getByText('Drops')).toBeTruthy();
+    expect(screen.getByText(/Your interval allows the next dose from 4:00 PM/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('medicine-m1'));
+    await fireEvent.press(screen.getByTestId('medicine-add'));
+    expect(mockRouter.push.mock.calls.map((c) => c[0])).toEqual([
+      '/infant/entry/new?from=m1',
+      '/infant/entry/new?type=medication',
     ]);
   });
 });
@@ -388,6 +533,25 @@ describe('entry editor', () => {
       unit: 'ml',
       minIntervalHours: 6,
     });
+  });
+
+  it('logs a medicine again from the last dose, with a calm line before the interval (and still saves)', async () => {
+    mockRows.care = [dropsAt('2026-12-01T08:00:00Z')];
+    mockParams = { from: 'm1' };
+    await show(<EntryEditorScreen />);
+    expect(screen.getByText('Your interval allows the next dose from 4:00 PM. You can still log it.')).toBeTruthy();
+    expect(screen.getByTestId('entry-med-name').props.value).toBe('Drops');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    const [insert] = writes('INSERT INTO care_events');
+    expect(insert?.params[3]).toBe('medication');
+    expect(JSON.parse(String(insert?.params[7]))).toEqual(DROPS);
+  });
+
+  it('has no interval line once the interval has passed', async () => {
+    mockRows.care = [dropsAt('2026-12-01T02:00:00Z')];
+    mockParams = { from: 'm1' };
+    await show(<EntryEditorScreen />);
+    expect(screen.queryByText(/Your interval allows/)).toBeNull();
   });
 
   it('edits an entry (only what changed) and deletes it', async () => {

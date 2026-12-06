@@ -14,8 +14,11 @@ export interface ModuleScreenProps {
   subtitle?: string;
   /** True when the module is the person's pinned tab: then there is no back button. */
   isTabRoot: boolean;
-  /** Where back goes when the screen was opened from Home ("Home"). */
-  back: { label: string; onPress: () => void };
+  /**
+   * Where back goes when the screen was opened from Home ("Home"). Leave it out while the app's stack header
+   * draws the back button (module route groups until they all move onto this pattern).
+   */
+  back?: { label: string; onPress: () => void };
   /** An element on the right of the title, such as a header action. */
   right?: ReactNode;
   /** A filter row under the header, usually ChoiceChips. */
@@ -57,7 +60,7 @@ export function ModuleScreen({
         <ScreenHeader
           title={title}
           {...(subtitle ? { subtitle } : {})}
-          {...(isTabRoot ? {} : { back })}
+          {...(isTabRoot || !back ? {} : { back })}
           {...(right ? { right } : {})}
           testID="module-screen-header"
         />

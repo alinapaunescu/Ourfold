@@ -1,7 +1,17 @@
 // Running timers (§7, Phase 7 task 5). Elapsed time is always derived from started_at and "now", never counted in
 // state (the app gets suspended). A breastfeed timer keeps the side in use as a list of switches, so per-side
 // seconds are computed when it stops, on whichever phone stops it.
-import { instantToMillis, type Instant, type TimeZoneId } from '@/core/time';
+import {
+  addDays,
+  combineLocal,
+  compareDates,
+  instantToMillis,
+  localDateOf,
+  localToInstant,
+  type Instant,
+  type TimeZoneId,
+  type WallTime,
+} from '@/core/time';
 
 import type { BreastfeedData, CareType, Side, TypedCareData } from './dataSchemas';
 
@@ -129,4 +139,39 @@ export function mergeGroups(running: readonly CareEvent[]): MergeGroup[] {
     if (keep) result.push({ childId: keep.childId, type: keep.type, keep, remove });
   }
   return result;
+}
+
+/**
+ * "Still going?" (D8, ourfold-baby.html): after this long a running feed or sleep gets one quiet line with a time
+ * picker to stop it earlier. App settings, not advice about feeding or sleep (G11).
+ */
+export const STILL_GOING_AFTER_MS = { breastfeed: 2 * 60 * 60_000, sleep: 14 * 60 * 60_000 } as const;
+
+/** True for a running breastfeed of 2 hours or more, or a running sleep of 14 hours or more. */
+export function isStillGoing(event: CareEvent, now: Instant): boolean {
+  if (event.endedAt !== null) return false;
+  if (event.type !== 'breastfeed' && event.type !== 'sleep') return false;
+  return elapsedMs(event.startedAt, now) >= STILL_GOING_AFTER_MS[event.type];
+}
+
+/**
+ * The stop instant for "Stop it at 06:10": the latest time at that wall clock time in `tz` that is after the start
+ * and not after now. Null when there is none (e.g. 06:10 picked for a feed that started at 06:30 today).
+ */
+export function stopInstantAt(
+  time: WallTime,
+  startedAt: Instant,
+  now: Instant,
+  tz: TimeZoneId,
+): Instant | null {
+  const first = localDateOf(startedAt, tz);
+  const startMs = instantToMillis(startedAt);
+  const nowMs = instantToMillis(now);
+  for (let day = localDateOf(now, tz); compareDates(day, first) >= 0; day = addDays(day, -1)) {
+    const at = localToInstant(combineLocal(day, time), tz);
+    const ms = instantToMillis(at);
+    if (ms <= nowMs && ms > startMs) return at;
+    if (ms <= startMs) return null;
+  }
+  return null;
 }

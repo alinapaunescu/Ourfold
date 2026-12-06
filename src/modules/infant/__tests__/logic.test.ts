@@ -1,7 +1,10 @@
 // Timers (elapsed, side switches, stop data, merge), data schemas, history grouping/duplicates and growth units.
 import * as fc from 'fast-check';
 
-import { calendarDate, instant, instantFromMillis, instantToMillis, timeZoneId } from '@/core/time';
+import { calendarDate, instant, instantFromMillis, instantToMillis, timeZoneId, wallTime } from '@/core/time';
+
+import { stepBottle } from '../components/BottleSheet';
+import { lastBottle } from '../components/QuickButtons';
 
 import {
   CARE_TYPES,
@@ -24,9 +27,11 @@ import {
   activeSide,
   elapsedMs,
   formatElapsed,
+  isStillGoing,
   mergeGroups,
   sideSeconds,
   startBreastfeedData,
+  stopInstantAt,
   stoppedData,
   switchSide,
 } from '../logic/timers';
@@ -287,5 +292,55 @@ describe('growth', () => {
       { day: 45, date: calendarDate('2026-11-15'), value: 4200 },
     ]);
     expect(growthSeries(rows, 'headMm')).toEqual([]);
+  });
+});
+
+describe('still going (D8)', () => {
+  const feed = (start: string) => care({ type: 'breastfeed', data: startBreastfeedData('left', instant(start)) }, start, null);
+
+  it('asks after 2 h of feeding or 14 h of sleep, only while running', () => {
+    const now = instant('2026-12-01T12:00:00Z');
+    expect(isStillGoing(feed('2026-12-01T10:00:01Z'), now)).toBe(false);
+    expect(isStillGoing(feed('2026-12-01T10:00:00Z'), now)).toBe(true);
+    expect(isStillGoing(sleep('2026-11-30T22:00:01Z', null), now)).toBe(false);
+    expect(isStillGoing(sleep('2026-11-30T22:00:00Z', null), now)).toBe(true);
+    expect(isStillGoing(sleep('2026-11-30T20:00:00Z', '2026-12-01T11:00:00Z'), now)).toBe(false);
+    expect(isStillGoing(bottle('2026-11-30T20:00:00Z', 90), now)).toBe(false);
+  });
+
+  it('stops at the latest such wall time after the start and not after now, across midnight', () => {
+    const tz = timeZoneId('Europe/Bucharest');
+    const start = instant('2026-11-30T19:00:00Z'); // 21:00 local
+    const now = instant('2026-12-01T10:00:00Z'); // 12:00 local
+    expect(stopInstantAt(wallTime('06:10'), start, now, tz)).toBe(instant('2026-12-01T04:10:00Z'));
+    expect(stopInstantAt(wallTime('23:30'), start, now, tz)).toBe(instant('2026-11-30T21:30:00Z'));
+    expect(stopInstantAt(wallTime('20:00'), start, now, tz)).toBeNull();
+    expect(stopInstantAt(wallTime('12:00'), start, now, tz)).toBe(now);
+  });
+
+  it('handles the DST change night', () => {
+    const tz = timeZoneId('Europe/Bucharest'); // clocks went back 04:00 → 03:00 on 2026-10-25
+    const start = instant('2026-10-24T20:00:00Z'); // 23:00 EEST
+    const now = instant('2026-10-25T06:00:00Z'); // 08:00 EET
+    expect(stopInstantAt(wallTime('07:00'), start, now, tz)).toBe(instant('2026-10-25T05:00:00Z'));
+  });
+});
+
+describe('bottle in two taps (D8)', () => {
+  it('remembers the newest bottle', () => {
+    expect(lastBottle([])).toBeNull();
+    const older = bottle('2026-12-01T06:00:00Z', 90);
+    const newer = care({ type: 'bottle', data: { ml: 120, content: 'breastmilk' } }, '2026-12-01T09:00:00Z');
+    expect(lastBottle([older, newer, diaper('2026-12-01T10:00:00Z', 'wet')])).toEqual({
+      ml: 120,
+      content: 'breastmilk',
+    });
+  });
+
+  it('steps 10 ml, between 10 and 1000', () => {
+    expect(stepBottle(120, 1)).toBe(130);
+    expect(stepBottle(120, -1)).toBe(110);
+    expect(stepBottle(10, -1)).toBe(10);
+    expect(stepBottle(1000, 1)).toBe(1000);
   });
 });

@@ -1,11 +1,22 @@
 // Running timers (Phase 7 task 5), on both phones: elapsed time from started_at, Stop from either phone, the side
 // of a breastfeed with a switch button, and the "merge" prompt when two of the same kind run for one baby (§7).
+// D8: after 2 hours of feeding or 14 hours of sleep, one quiet line "Still going? Stop it at…" with a time picker.
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { Instant } from '@/core/time';
-import { Banner, Button, Text, spacing } from '@/ui';
+import { useModuleContext } from '@/core/modules';
+import { instantToLocal, type Instant, type WallTime } from '@/core/time';
+import { Banner, Button, Text, TimeField, spacing } from '@/ui';
 
-import { activeSide, elapsedMs, formatElapsed, mergeGroups, type CareEvent } from '../logic/timers';
+import {
+  activeSide,
+  elapsedMs,
+  formatElapsed,
+  isStillGoing,
+  mergeGroups,
+  stopInstantAt,
+  type CareEvent,
+} from '../logic/timers';
 import { useCareActions, type Feedback } from './useCareActions';
 import { useCareText } from './useCareText';
 import { useInfantChildren } from './useInfantChildren';
@@ -14,6 +25,30 @@ export interface RunningTimersProps {
   timers: readonly CareEvent[];
   now: Instant;
   feedback: Feedback;
+}
+
+/** "Still going? Stop it at…": a calm line, never a warning (the limits are app settings, G11). */
+function StillGoing({ timer, now, onStop }: { timer: CareEvent; now: Instant; onStop: (at: Instant) => void }) {
+  const text = useCareText();
+  const { t } = text;
+  const { timeZone } = useModuleContext();
+  const [time, setTime] = useState<WallTime>(() => instantToLocal(now, timeZone).time);
+  const at = stopInstantAt(time, timer.startedAt, now, timeZone);
+  return (
+    <View style={styles.still} testID={`timer-still-${timer.id}`}>
+      <Text color="textMuted">{t('infant.timers.stillGoing')}</Text>
+      <View style={styles.buttons}>
+        <TimeField label={t('infant.timers.stopAt')} value={time} onChange={setTime} testID={`timer-still-time-${timer.id}`} />
+        <Button
+          label={t('infant.timers.stopAtButton', { time: text.time(at ?? now, timeZone) })}
+          variant="secondary"
+          disabled={at === null}
+          onPress={() => at && onStop(at)}
+          testID={`timer-still-stop-${timer.id}`}
+        />
+      </View>
+    </View>
+  );
 }
 
 export function RunningTimers({ timers, now, feedback }: RunningTimersProps) {
@@ -85,6 +120,9 @@ export function RunningTimers({ timers, now, feedback }: RunningTimersProps) {
                 testID={`timer-stop-${timer.id}`}
               />
             </View>
+            {isStillGoing(timer, now) ? (
+              <StillGoing timer={timer} now={now} onStop={(at) => void actions.stop(timer, at)} />
+            ) : null}
           </View>
         );
       })}
@@ -97,5 +135,6 @@ const styles = StyleSheet.create({
   merge: { gap: spacing.sm },
   timer: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
   text: { flexGrow: 1, flexShrink: 1, gap: spacing.xxs },
-  buttons: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+  buttons: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', alignItems: 'flex-end' },
+  still: { flexBasis: '100%', gap: spacing.xs },
 });

@@ -231,6 +231,8 @@ export function wakeState(events: readonly CareEvent[], now: Instant): WakeState
 }
 
 export interface MedicationStatus {
+  /** The last dose's entry ("log again" starts from it). */
+  eventId: string;
   /** As the parent typed it the last time. */
   name: string;
   lastGivenAt: Instant;
@@ -266,6 +268,7 @@ export function medicationStatus(events: readonly CareEvent[], now: Instant): Me
       const nextAllowedAt =
         hours === null ? null : addMinutes(event.startedAt, Math.round(hours * 60));
       return {
+        eventId: event.id,
         name: event.data.name,
         lastGivenAt: event.startedAt,
         dose: event.data.dose,

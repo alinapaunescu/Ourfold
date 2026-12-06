@@ -13,9 +13,11 @@ export interface SummaryLinesProps {
   events: readonly CareEvent[];
   now: Instant;
   timeZone: TimeZoneId;
+  /** Leave out the last feed and side (the Baby tab shows them as figures above). */
+  brief?: boolean;
 }
 
-export function SummaryLines({ events, now, timeZone }: SummaryLinesProps) {
+export function SummaryLines({ events, now, timeZone, brief = false }: SummaryLinesProps) {
   const text = useCareText();
   const { t } = text;
   const ago = (value: Instant) => formatRelative(value, now, (key, options) => t(key, options));
@@ -27,13 +29,16 @@ export function SummaryLines({ events, now, timeZone }: SummaryLinesProps) {
   const medications = medicationStatus(events, now);
 
   const lines: { key: string; text: string; muted?: boolean }[] = [];
-  if (feed === null) lines.push({ key: 'feed', text: t('infant.summary.noFeed') });
-  else if (feed.endedAt === null)
-    lines.push({ key: 'feed', text: t('infant.summary.lastFeedRunning') });
-  else
-    lines.push({ key: 'feed', text: t('infant.summary.lastFeed', { ago: ago(feed.startedAt) }) });
-  if (side !== null)
-    lines.push({ key: 'side', text: t('infant.summary.lastSide', { side: text.side(side) }) });
+  // `brief`: the Baby tab shows the last feed and the side as figures above.
+  if (!brief) {
+    if (feed === null) lines.push({ key: 'feed', text: t('infant.summary.noFeed') });
+    else if (feed.endedAt === null)
+      lines.push({ key: 'feed', text: t('infant.summary.lastFeedRunning') });
+    else
+      lines.push({ key: 'feed', text: t('infant.summary.lastFeed', { ago: ago(feed.startedAt) }) });
+    if (side !== null)
+      lines.push({ key: 'side', text: t('infant.summary.lastSide', { side: text.side(side) }) });
+  }
   if (wake.kind === 'asleep') {
     lines.push({
       key: 'wake',
@@ -49,7 +54,7 @@ export function SummaryLines({ events, now, timeZone }: SummaryLinesProps) {
     key: 'today',
     muted: true,
     text: t('infant.summary.today', {
-      feeds: totals.feeds,
+      feeds: t('infant.calendar.feeds', { count: totals.feeds }),
       sleep: text.duration(totals.sleepMinutes),
       wet: totals.wetDiapers,
       dirty: totals.dirtyDiapers,

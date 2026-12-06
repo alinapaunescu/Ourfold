@@ -13,7 +13,9 @@ export { CalendarBlankIcon } from 'phosphor-react-native/src/icons/CalendarBlank
 export { CalendarCheckIcon } from 'phosphor-react-native/src/icons/CalendarCheck';
 export { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
 export { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight';
+export { ChartLineIcon } from 'phosphor-react-native/src/icons/ChartLine';
 export { CheckIcon } from 'phosphor-react-native/src/icons/Check';
+export { ClockCounterClockwiseIcon } from 'phosphor-react-native/src/icons/ClockCounterClockwise';
 export { CloudSlashIcon } from 'phosphor-react-native/src/icons/CloudSlash';
 export { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree';
 export { DotsThreeVerticalIcon } from 'phosphor-react-native/src/icons/DotsThreeVertical';

@@ -124,6 +124,53 @@ describe('timers', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('a start ends the other running timer in the same transaction; one Undo restores both', async () => {
+    const { db, calls } = fakeDb();
+    let transactions = 0;
+    const counted: WriteDb = {
+      ...db,
+      writeTransaction: (callback) => {
+        transactions += 1;
+        return db.writeTransaction(callback);
+      },
+    };
+    const writes = make(counted);
+    const nap = sleep('2026-12-01T09:00:00Z', null, { id: 'nap' });
+    const otherBaby = sleep('2026-12-01T09:00:00Z', null, { id: 'ben-nap', childId: 'ben' });
+    const result = await writes.startTimer(
+      [nap.childId],
+      { type: 'breastfeed', data: startBreastfeedData('left', NOW) },
+      NOW,
+      [nap, otherBaby],
+    );
+    expect(transactions).toBe(1);
+    expect(result.started).toHaveLength(1);
+    expect(result.stopped).toEqual([nap]);
+    const [stop] = calls.filter((c) => c.sql.startsWith('UPDATE care_events SET ended_at'));
+    expect(stop?.params).toEqual([NOW, '{}', 'nap']);
+
+    calls.length = 0;
+    await writes.undoStart(result.started, result.stopped);
+    expect(transactions).toBe(2);
+    expect(calls).toEqual([
+      { sql: 'UPDATE care_events SET deleted_at = ? WHERE id = ?', params: [NOW, result.started[0]] },
+      { sql: 'UPDATE care_events SET ended_at = ?, data = ? WHERE id = ?', params: [null, '{}', 'nap'] },
+    ]);
+  });
+
+  it('stops nothing when the timer was already running (nothing new started)', async () => {
+    const { db, calls } = fakeDb({ [`${sleep('2026-12-01T09:00:00Z', null).childId}|breastfeed`]: 'feed-running' });
+    const nap = sleep('2026-12-01T09:00:00Z', null, { id: 'nap' });
+    const result = await make(db).startTimer(
+      [nap.childId],
+      { type: 'breastfeed', data: startBreastfeedData('left', NOW) },
+      NOW,
+      [nap],
+    );
+    expect(result).toEqual({ started: [], existing: ['feed-running'], stopped: [] });
+    expect(calls.filter((c) => c.sql.startsWith('UPDATE'))).toHaveLength(0);
+  });
+
   it('merge soft-deletes the later timers in one transaction', async () => {
     const { db, calls } = fakeDb();
     const keep = sleep('2026-12-01T09:00:00Z', null, { id: 'a' });

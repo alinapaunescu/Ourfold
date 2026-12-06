@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   EmptyState,
+  GroupedList,
   LineChart,
   Screen,
   SwipeableRow,
@@ -94,7 +95,7 @@ export default function GrowthScreen() {
         {sorted.length === 0 ? (
           <EmptyState title={t('infant.growth.empty')} message={t('infant.growth.emptyBody')} />
         ) : (
-          <View>
+          <GroupedList label={t('infant.growth.title')}>
             {sorted.map((row) => {
               const date = formatCalendarDateLong(row.measuredOn, true);
               const del = {
@@ -109,7 +110,7 @@ export default function GrowthScreen() {
                     accessibilityLabel={t('infant.growth.edit', { date })}
                     onPress={() => router.push(`/infant/growth/${row.id}` as Href)}
                     {...swipeAccessibility([del])}
-                    style={[styles.row, { backgroundColor: colors.background }]}
+                    style={[styles.row, { backgroundColor: colors.surface }]}
                     testID={`growth-open-${row.id}`}
                   >
                     <Text variant="label">{date}</Text>
@@ -118,7 +119,7 @@ export default function GrowthScreen() {
                 </SwipeableRow>
               );
             })}
-          </View>
+          </GroupedList>
         )}
       </Screen>
       {undo.element}
@@ -132,6 +133,7 @@ const styles = StyleSheet.create({
     minHeight: minTouchTarget,
     justifyContent: 'center',
     paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     gap: spacing.xxs,
   },
 });

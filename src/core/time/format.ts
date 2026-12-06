@@ -1,5 +1,6 @@
 // Human-readable time text. Every string comes from en.json through `t` (R15); this file only decides
 // which key and numbers to use. Pass the `t` from useTranslation() (or i18n.t).
+import { ageFromDueDateDays, milestoneAge, type ChildDates } from './age';
 import { diffDays, wholeMonthsBetween } from './calendarDate';
 import { weeksAndDays } from './pregnancy';
 import type { CalendarDate, Instant } from './types';
@@ -41,18 +42,39 @@ export function formatDuration(minutes: number, t: Translate): string {
  * days under 2 weeks, weeks under 13 weeks, months under 2 years, then years and months.
  * These thresholds are a display convention only.
  */
-export function formatAge(start: CalendarDate, on: CalendarDate, t: Translate): string {
+export function formatAge(start: CalendarDate, on: CalendarDate, t: Translate, old = true): string {
+  const group = old ? 'time.age' : 'time.ageShort';
   const days = diffDays(start, on);
-  if (days < 14) return t('time.age.days', { count: Math.max(0, days) });
-  if (days < 91) return t('time.age.weeks', { count: Math.floor(days / 7) });
+  if (days < 14) return t(`${group}.days`, { count: Math.max(0, days) });
+  if (days < 91) return t(`${group}.weeks`, { count: Math.floor(days / 7) });
   const months = wholeMonthsBetween(start, on);
-  if (months < 24) return t('time.age.months', { count: months });
+  if (months < 24) return t(`${group}.months`, { count: months });
   const years = Math.floor(months / 12);
   const extraMonths = months - years * 12;
-  if (extraMonths === 0) return t('time.age.years', { count: years });
-  return t('time.age.yearsMonths', {
+  if (extraMonths === 0) return t(`${group}.years`, { count: years });
+  return t(`${group}.yearsMonths`, {
     years: t('time.unit.years', { count: years }),
     months: t('time.unit.months', { count: extraMonths }),
+  });
+}
+
+/**
+ * A baby's age for a header. Born early (more than 3 weeks before the due date, the age.ts rule) and under two:
+ * both ages, "10 weeks · 6 weeks corrected", or "3 weeks · 2 weeks until due date" before the due date.
+ * Otherwise "10 weeks old". Empty before the birth.
+ */
+export function formatChildAge(child: ChildDates, on: CalendarDate, t: Translate): string {
+  const age = milestoneAge(child, on);
+  if (age.kind === 'notBorn' || child.birthDate === null) return '';
+  if (!age.corrected || child.dueDate === null) return formatAge(child.birthDate, on, t);
+  const chronological = formatAge(child.birthDate, on, t, false);
+  const sinceDue = ageFromDueDateDays(child.dueDate, on);
+  if (sinceDue < 0) {
+    return t('time.ageShort.beforeDue', { age: chronological, due: formatUntilDue(-sinceDue, t) });
+  }
+  return t('time.ageShort.corrected', {
+    age: chronological,
+    corrected: formatAge(child.dueDate, on, t, false),
   });
 }
 

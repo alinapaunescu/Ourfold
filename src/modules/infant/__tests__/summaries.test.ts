@@ -341,6 +341,7 @@ describe('medication', () => {
     ];
     const [status] = medicationStatus(events, at('2026-12-01T14:00:00Z'));
     expect(status).toEqual({
+      eventId: events[1]?.id,
       name: 'fever syrup ',
       lastGivenAt: at('2026-12-01T12:00:00Z'),
       dose: 2.5,
