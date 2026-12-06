@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { parseRows, useParsedQuery, usePowerSync } from '@/core/db';
 import { useModuleContext, type ModuleId } from '@/core/modules';
 import { requestReplan } from '@/core/notifications';
+import { parseReminders } from '@/core/notifications/reminders';
 import { newId } from '@/core/sync';
 import {
   addDays,
@@ -113,6 +114,9 @@ const eventRow = z
     child_id: z.string().nullable(),
     color: z.string().nullable(),
     reminder_minutes: z.number().int().nullable(),
+    // D7: nullish, for rows synced before migration 0018 reached this phone.
+    whole_family: z.number().nullish(),
+    reminders: z.string().nullish(),
   })
   .transform((row, ctx): CalendarEvent => {
     const base = {
@@ -123,8 +127,11 @@ const eventRow = z
       location: row.location,
       rrule: row.rrule,
       attendeeIds: row.attendee_user_ids,
+      wholeFamily: row.whole_family === 1 || row.attendee_user_ids.length === 0,
       childId: row.child_id,
       color: row.color,
+      // Broken JSON is logged and read as no reminders; the event still shows (R14).
+      reminders: parseReminders(row.reminders, `event ${row.id}`),
       reminderMinutes: row.reminder_minutes,
     };
     if (row.all_day === 1 && row.start_date !== null) {
@@ -177,7 +184,7 @@ const overrideRow = z
 // ---------------------------------------------------------------------------------------------------------
 
 const EVENT_COLUMNS = `id, source_module, title, notes, location, all_day, start_date, end_date, dtstart_local,
-  dtend_local, tzid, rrule, attendee_user_ids, child_id, color, reminder_minutes`;
+  dtend_local, tzid, rrule, attendee_user_ids, child_id, color, reminder_minutes, whole_family, reminders`;
 const OVERRIDE_COLUMNS = `id, event_id, original_occurrence, cancelled, title, notes, location, start_date,
   end_date, dtstart_local, dtend_local, attendee_user_ids`;
 

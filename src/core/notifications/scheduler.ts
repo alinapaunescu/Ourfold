@@ -81,6 +81,7 @@ export function createNotificationScheduler(
       input.ctx.enabledModules,
       clock.now(),
       input.discreet,
+      input.ctx.timeZone,
       limit,
     );
     const timing = backend.timingMode ? await backend.timingMode().catch(() => '') : '';

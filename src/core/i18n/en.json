@@ -369,7 +369,19 @@
       "dueDate": "Due",
       "noDueDate": "Any time",
       "clearDueDate": "No date",
-      "save": "Save chore"
+      "save": "Save chore",
+      "for": "For",
+      "child": "About",
+      "noChild": "No child",
+      "byTime": "Due by a set time",
+      "dueTime": "By",
+      "remindDoer": "Reminders go to whoever does it, on their own phone.",
+      "remindAnyone": "Reminders go to both of you. The first tick silences the other phone.",
+      "remindNeedsDay": "Give it a day to add reminders.",
+      "tellDone": "Tell me when it’s done",
+      "tellLate": "If it’s not done by a set time, tell me",
+      "lateTime": "Not done by",
+      "tellHint": "For now these show on your Today screen, not as notifications."
     },
     "weekdays": {
       "1": "Mon",
@@ -404,6 +416,25 @@
       "overdue": "{{overdue}} overdue · {{today}} today",
       "today": "{{count}} today",
       "nothing": "Nothing due today"
+    },
+    "reminder": {
+      "dueBy": "Due by {{time}}",
+      "today": "Due today"
+    },
+    "asks": {
+      "askedTitle": "{{name}} asked you",
+      "askedTitleMany": "Asked of you",
+      "someone": "Someone",
+      "line": "{{title}} · {{when}}",
+      "byLine": "{{name}}: {{line}}",
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "dayBy": "{{day}} by {{time}}",
+      "anyTime": "any time",
+      "asksTitle": "Your asks",
+      "finished": "{{name}} finished {{title}}",
+      "late": "{{title}} isn’t done yet. It’s {{name}}’s.",
+      "lateAnyone": "{{title}} isn’t done yet. It’s for anyone."
     }
   },
   "lists": {
@@ -599,8 +630,13 @@
       "deleteThis": "Delete this event",
       "deleted": "“{{title}}” deleted",
       "skipped": "“{{title}}” on {{date}} removed",
-      "notFound": "This event was deleted."
-    }
+      "notFound": "This event was deleted.",
+      "for": "For",
+      "oldReminder": "This event still has a reminder from an earlier version: {{when}}. Picking reminders above replaces it.",
+      "oldReminderOther": "at a time you chose"
+    },
+    "byTime": "by {{time}}",
+    "askedBy": "asked by {{name}}"
   },
   "notifications": {
     "discreet": {
@@ -613,6 +649,16 @@
       "off": "Off. Android may deliver reminders late, sometimes by an hour. Allow “Alarms & reminders” for Ourfold to get them on time.",
       "allow": "Allow in system settings",
       "change": "Open system settings"
+    },
+    "reminders": {
+      "label": "Remind",
+      "morning": "Morning of, {{time}}",
+      "1h": "1 hour before",
+      "at": "At the time",
+      "time": "At a set time",
+      "setTime": "Remind at",
+      "hint": "Up to two.",
+      "full": "That’s two, the most an item can have."
     }
   },
   "modules": {
@@ -882,6 +928,12 @@
         "future": "This is in the future.",
         "endBeforeStart": "The end is before the start."
       }
+    },
+    "calendar": {
+      "feeds_one": "{{count}} feed",
+      "feeds_other": "{{count}} feeds",
+      "diapers_one": "{{count}} diaper",
+      "diapers_other": "{{count}} diapers"
     }
   }
 }

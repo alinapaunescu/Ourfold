@@ -1,6 +1,6 @@
 // Chore writes: soft deletes, field-level patches, deterministic completions, sort keys, the completion event.
 import { stableId } from '@/core/sync';
-import { calendarDate, FixedClock, instant, timeZoneId } from '@/core/time';
+import { calendarDate, FixedClock, instant, timeZoneId, wallTime } from '@/core/time';
 
 import { changedChoreColumns, createChoreWrites, type Chore, type ChoreInput, type WriteDb } from '../repo';
 
@@ -30,6 +30,7 @@ function fakeDb(options: { existing?: { deleted_at: string | null } | null; keys
 
 const now = instant('2027-03-17T10:00:00Z');
 const onCompleted = jest.fn();
+const onRemindersChanged = jest.fn();
 function writes(db: WriteDb) {
   return createChoreWrites(db, {
     userId: 'alex',
@@ -37,10 +38,14 @@ function writes(db: WriteDb) {
     timeZone: timeZoneId('Europe/Bucharest'),
     clock: new FixedClock(now),
     onCompleted,
+    onRemindersChanged,
   });
 }
 
-beforeEach(() => onCompleted.mockClear());
+beforeEach(() => {
+  onCompleted.mockClear();
+  onRemindersChanged.mockClear();
+});
 
 const input: ChoreInput = {
   title: '  Bins ',
@@ -63,6 +68,13 @@ const chore: Chore = {
   dueDate: null,
   sortKey: 'a0',
   sort_key: 'a0',
+  assignedBy: 'alex',
+  createdBy: 'alex',
+  reminders: [],
+  notifyWhenDone: false,
+  notifyIfNotDoneBy: null,
+  dueTime: null,
+  childId: null,
 };
 
 describe('createChore', () => {
@@ -84,7 +96,30 @@ describe('createChore', () => {
       'a4',
       'alex',
       now,
+      // Given to Sam by Alex: "asked by" Alex (D7). No due time, reminders, switches or child.
+      'alex',
+      null,
+      '[]',
+      0,
+      null,
+      null,
     ]);
+    expect(onRemindersChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores reminders, the creator’s switches, a due time and a child; nobody "asked" for your own task', async () => {
+    const { db, calls } = fakeDb();
+    await writes(db).createChore({
+      ...input,
+      assigneeUserId: 'alex',
+      dueTime: wallTime('18:00'),
+      reminders: [{ kind: 'morning' }, { kind: '1h' }, { kind: 'at' }],
+      notifyWhenDone: true,
+      notifyIfNotDoneBy: wallTime('17:00'),
+      childId: 'robin',
+    });
+    const insert = calls.find((c) => c.sql.startsWith('INSERT INTO chores'))!;
+    expect(insert.params.slice(13)).toEqual([null, '18:00', '[{"kind":"morning"},{"kind":"1h"}]', 1, '17:00', 'robin']);
   });
 
   it('keeps the due date of a one-off', async () => {
@@ -103,6 +138,24 @@ describe('updateChore', () => {
     expect(calls).toEqual([{ sql: 'UPDATE chores SET title = ? WHERE id = ?', params: ['Recycling', 'c1'] }]);
   });
 
+  it('giving it to someone else records you as "asked by"; taking it back clears it', async () => {
+    const { db, calls } = fakeDb();
+    await writes(db).updateChore({ ...chore, assigneeUserId: null, assignedBy: null }, { ...input, title: 'Bins', dueDate: null });
+    await writes(db).updateChore(chore, { ...input, title: 'Bins', dueDate: null, assigneeUserId: 'alex' });
+    expect(calls).toEqual([
+      { sql: 'UPDATE chores SET assignee_user_id = ?, assigned_by = ? WHERE id = ?', params: ['sam', 'alex', 'c1'] },
+      { sql: 'UPDATE chores SET assignee_user_id = ?, assigned_by = ? WHERE id = ?', params: ['alex', null, 'c1'] },
+    ]);
+  });
+
+  it('patches reminders as JSON text', async () => {
+    const { db, calls } = fakeDb();
+    await writes(db).updateChore(chore, { ...input, title: 'Bins', dueDate: null, reminders: [{ kind: 'morning' }] });
+    expect(calls).toEqual([
+      { sql: 'UPDATE chores SET reminders = ? WHERE id = ?', params: ['[{"kind":"morning"}]', 'c1'] },
+    ]);
+  });
+
   it('writes nothing when nothing changed', async () => {
     const { db, calls } = fakeDb();
     await writes(db).updateChore(chore, { ...input, title: 'Bins', dueDate: null });
@@ -118,6 +171,11 @@ describe('updateChore', () => {
       rrule: null,
       dtstart_local: '2027-03-15T00:00',
       due_date: null,
+      due_time: null,
+      reminders: '[]',
+      notify_when_done: 0,
+      notify_if_not_done_by: null,
+      child_id: null,
     };
     expect(changedChoreColumns(before, { ...before, effort: 3, rrule: 'FREQ=DAILY' })).toEqual({
       effort: 3,
@@ -173,7 +231,7 @@ describe('chores', () => {
     await w.restoreChore('c1');
     await w.moveChore([{ id: 'a', sort_key: 'a0' }, { id: 'b', sort_key: 'a1' }], 0, 1);
     expect(calls.map((c) => c.sql)).toEqual([
-      'UPDATE chores SET assignee_user_id = ? WHERE id = ?',
+      'UPDATE chores SET assignee_user_id = ?, assigned_by = ? WHERE id = ?',
       'UPDATE chores SET deleted_at = ? WHERE id = ?',
       'UPDATE chores SET deleted_at = ? WHERE id = ?',
       'UPDATE chores SET sort_key = ? WHERE id = ?',

@@ -11,6 +11,7 @@ import { MINUTE_MS } from '@/core/modules';
 import { ModulesContext, type ModulesValue } from '@/core/modules/context';
 import { calendarDate, FixedClock, instant, timeZoneId } from '@/core/time';
 
+import { AskedCard, AsksCard, useAskedRank } from '../components/AskCards';
 import { useChoreCalendarItems } from '../components/calendarSource';
 import {
   AnyoneChoresCard,
@@ -67,6 +68,15 @@ jest.mock('@powersync/react', () => {
     usePowerSync: () => db,
   };
 });
+
+// The OS permission prompt and the scheduler are boundaries (D7: setting a reminder asks once; writes re-plan).
+const mockAskPermission = jest.fn(async () => true);
+const mockReplan = jest.fn();
+jest.mock('@/core/notifications', () => ({
+  ...jest.requireActual('@/core/notifications'),
+  ensureNotificationPermission: () => mockAskPermission(),
+  requestReplan: () => mockReplan(),
+}));
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -471,5 +481,88 @@ describe('contributions', () => {
       ['2027-03-22', undefined],
       ['2027-03-15', '2027-03-15'],
     ]);
+  });
+});
+
+// --- D7: tasks with reminders, "asked by", the creator's switches and baby tasks ---------------------------
+
+describe('D7 tasks', () => {
+  it('the editor gives a task to Sam with a due time, a reminder and both switches; Alex is "asked by"', async () => {
+    await show(<ChoreEditorScreen />);
+    await fireEvent.changeText(screen.getByTestId('chore-title'), 'Buy nappies');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sam' }));
+    await fireEvent(screen.getByTestId('chore-by-time'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('chore-reminders-1h'));
+    await fireEvent(screen.getByTestId('chore-tell-done'), 'valueChange', true);
+    await fireEvent(screen.getByTestId('chore-tell-late'), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save chore' }));
+    const insert = writesTo('INSERT INTO chores')[0]!;
+    // assigned_by, due_time, reminders, notify_when_done, notify_if_not_done_by, child_id
+    expect(insert.params.slice(13)).toEqual(['alex', '18:00', '[{"kind":"1h"}]', 1, '18:00', null]);
+    expect(mockAskPermission).toHaveBeenCalledTimes(1);
+    expect(mockReplan).toHaveBeenCalled();
+  });
+
+  it('your own task has no "tell me" switches, and a task without a day has no reminders', async () => {
+    await show(<ChoreEditorScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Alex' }));
+    expect(screen.queryByTestId('chore-tell-done')).toBeNull();
+    expect(screen.getByTestId('chore-reminders')).toBeTruthy();
+  });
+
+  it('"Sam asked you" lists the task on Alex’s Today (tier 2) and "For you today" leaves it out', async () => {
+    mockRows.chores = [
+      choreRow('nappies', 'Buy nappies', { due_date: '2027-03-17', due_time: '18:00', assignee_user_id: 'alex', assigned_by: 'sam' }),
+      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY', assignee_user_id: 'alex' }),
+    ];
+    const { result } = await renderHook(() => useAskedRank(ctxValue.ctx), { wrapper: Wrapper });
+    expect(result.current?.tier).toBe(2);
+    await show(<AskedCard />);
+    expect(screen.getByText('Sam asked you')).toBeTruthy();
+    expect(screen.getByText(/^Buy nappies · today by (18:00|6:00 PM)$/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('today-asked-nappies'));
+    expect(writesTo('INSERT INTO chore_completions')[0]?.params.slice(2, 4)).toEqual(['nappies', '2027-03-17']);
+
+    await show(<MyChoresCard />);
+    expect(screen.getByText('Dishes')).toBeTruthy();
+    expect(screen.queryByText('Buy nappies')).toBeNull();
+  });
+
+  it('"Your asks": the creator sees "Sam finished…" and "…isn’t done yet"', async () => {
+    mockRows.chores = [
+      choreRow('nappies', 'Buy nappies', { due_date: '2027-03-17', assignee_user_id: 'sam', assigned_by: 'alex', created_by: 'alex', notify_when_done: 1 }),
+      choreRow('bins', 'Bins', { due_date: '2027-03-17', assignee_user_id: 'sam', assigned_by: 'alex', created_by: 'alex', notify_if_not_done_by: '11:00' }),
+    ];
+    mockRows.completions = [
+      { id: 'c1', chore_id: 'nappies', occurrence_date: '2027-03-17', completed_by: 'sam', completed_at: '2027-03-17 09:00:00+00' },
+    ];
+    await show(<AsksCard />);
+    expect(screen.getByText('Your asks')).toBeTruthy();
+    expect(screen.getByText('Sam finished Buy nappies')).toBeTruthy();
+    // 12:00 in Bucharest, past 11:00.
+    expect(screen.getByText('Bins isn’t done yet. It’s Sam’s.')).toBeTruthy();
+  });
+
+  it('calendar source: a due time, who asked, and a child’s task as a baby item', async () => {
+    mockRows.chores = [
+      choreRow('nappies', 'Buy nappies', { due_date: '2027-03-18', due_time: '18:00', assignee_user_id: 'alex', assigned_by: 'sam' }),
+      choreRow('drops', 'Vitamin drops', { rrule: 'FREQ=DAILY', dtstart_local: '2027-03-18T00:00', child_id: 'robin' }),
+    ];
+    const range = { from: calendarDate('2027-03-18'), to: calendarDate('2027-03-18') };
+    const { result } = await renderHook(() => useChoreCalendarItems(range), { wrapper: Wrapper });
+    expect(result.current).toEqual([
+      expect.objectContaining({ id: 'nappies:2027-03-18', kind: 'task', allDay: false, start: '2027-03-18T16:00:00.000Z', askedBy: 'sam' }),
+      expect.objectContaining({ id: 'drops:2027-03-18', kind: 'baby', allDay: true, setDone: expect.any(Function) }),
+    ]);
+  });
+
+  it('a broken reminders value is logged and read as none; the task still shows', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockRows.chores = [choreRow('nappies', 'Buy nappies', { due_date: '2027-03-18', reminders: '[{"kind":"2h"}]' })];
+    const range = { from: calendarDate('2027-03-18'), to: calendarDate('2027-03-18') };
+    const { result } = await renderHook(() => useChoreCalendarItems(range), { wrapper: Wrapper });
+    expect(result.current.map((item) => item.title)).toEqual(['Buy nappies']);
+    expect(warn).toHaveBeenCalledWith('reminders: invalid', 'chore nappies');
+    warn.mockRestore();
   });
 });

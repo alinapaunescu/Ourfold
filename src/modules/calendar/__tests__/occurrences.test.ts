@@ -36,8 +36,10 @@ function timed(start: string, end: string, tz: TimeZoneId, rrule: string | null 
     timing: { kind: 'timed', startLocal: localDateTime(start), endLocal: localDateTime(end), tzid: tz },
     rrule,
     attendeeIds: [],
+    wholeFamily: false,
     childId: null,
     color: null,
+    reminders: [],
     reminderMinutes: null,
   };
 }

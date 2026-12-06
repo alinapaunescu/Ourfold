@@ -29,6 +29,9 @@ export const calendarTables = {
       child_id: column.text,
       color: column.text,
       reminder_minutes: column.integer,
+      // D7 (migration 0018): "Whole family" (0/1) and up to two reminders (JSON).
+      whole_family: column.integer,
+      reminders: column.text,
       ...audit,
     },
     { indexes: { family: ['family_id'] } },

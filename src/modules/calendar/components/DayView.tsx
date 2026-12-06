@@ -10,7 +10,7 @@ import type { CalendarDate, LocalDateTime } from '@/core/time';
 import { Text, spacing } from '@/ui';
 
 import { itemsByDay } from '../logic/display';
-import { AllDayRow, BabyChip, TaskRow } from './shapes';
+import { AllDayRow, BabyChip, DaySummaryLine, TaskRow } from './shapes';
 import { TimelineView } from './TimelineView';
 import { WeekStrip } from './WeekStrip';
 
@@ -29,7 +29,10 @@ export interface DayViewProps {
   onPressSlot: (at: LocalDateTime) => void;
 }
 
-/** What's above the timeline on a day: all-day events, baby items and tasks (overdue ones first, on today). */
+/**
+ * What's above the timeline on a day: the day's summary lines (D7: the baby's logs), all-day events, baby items and
+ * tasks (overdue ones first, on today).
+ */
 export function dayLists(
   items: readonly CalendarItem[],
   day: CalendarDate,
@@ -39,7 +42,8 @@ export function dayLists(
   const allDay = onDay.filter(
     (item) => item.kind !== 'task' && item.kind !== 'baby' && (item.allDay || !item.start),
   );
-  const baby = onDay.filter((item) => item.kind === 'baby');
+  const summaries = onDay.filter((item) => item.summary === true);
+  const baby = onDay.filter((item) => item.kind === 'baby' && item.summary !== true);
   const dayTasks = onDay.filter((item) => item.kind === 'task');
   const late =
     day === today
@@ -51,7 +55,7 @@ export function dayLists(
             item.date < today,
         )
       : [];
-  return { allDay, baby, tasks: [...late, ...dayTasks.filter((item) => !late.includes(item))] };
+  return { summaries, allDay, baby, tasks: [...late, ...dayTasks.filter((item) => !late.includes(item))] };
 }
 
 export function DayView({
@@ -71,12 +75,13 @@ export function DayView({
     () => itemsByDay(items, shown, shown, timeZone).get(shown) ?? [],
     [items, shown, timeZone],
   );
-  const { allDay, baby, tasks } = useMemo(
+  const { summaries, allDay, baby, tasks } = useMemo(
     () => dayLists(items, shown, today, onDay),
     [items, shown, today, onDay],
   );
   const timed =
     onDay.length -
+    summaries.length -
     allDay.length -
     baby.length -
     onDay.filter((item) => item.kind === 'task').length;
@@ -85,17 +90,22 @@ export function DayView({
     () => items.filter((item) => item.kind !== 'task' && item.kind !== 'baby'),
     [items],
   );
-  const empty = allDay.length + baby.length + tasks.length + timed === 0;
+  const empty = summaries.length + allDay.length + baby.length + tasks.length + timed === 0;
+  // The strip's dots are for things on the calendar, not the day's summary lines.
+  const stripItems = useMemo(() => items.filter((item) => item.summary !== true), [items]);
 
   return (
     <View style={styles.fill}>
-      <WeekStrip items={items} shown={shown} today={today} onPick={onPick} />
+      <WeekStrip items={stripItems} shown={shown} today={today} onPick={onPick} />
       <ScrollView
         style={[styles.list, { maxHeight: height * LIST_SHARE }]}
         contentContainerStyle={styles.listContent}
         testID="calendar-day-list"
       >
         {empty ? <Text color="textMuted">{t('calendar.emptyDay')}</Text> : null}
+        {summaries.map((item) => (
+          <DaySummaryLine key={`${item.moduleId}:${item.id}`} item={item} />
+        ))}
         {allDay.map((item) => (
           <AllDayRow key={`${item.moduleId}:${item.id}`} item={item} />
         ))}

@@ -1,6 +1,20 @@
 // Which local notifications get scheduled (Phase 4 task 6). iOS keeps at most 64 pending notifications per app,
 // so the soonest 60 win, leaving room for the system. Pure: the scheduler feeds it and applies the result.
-import { compareInstants, instantToMillis, parseInstant, type Instant } from '@/core/time';
+// Nights stay quiet (D7): a reminder that isn't urgent and would fire between 22:00 and 07:00 on this phone's clock
+// waits until 07:00.
+import {
+  addDays,
+  combineLocal,
+  compareInstants,
+  instantToLocal,
+  instantToMillis,
+  localToInstant,
+  parseInstant,
+  wallTime,
+  wallTimeToMinutes,
+  type Instant,
+  type TimeZoneId,
+} from '@/core/time';
 import type { ModuleId, ModuleNotificationRequest } from '@/core/modules/types';
 
 export const SCHEDULE_LIMIT = 60;
@@ -29,6 +43,26 @@ export interface DiscreetText {
   body: string;
 }
 
+/** Quiet nights: from 22:00 (inclusive) to 07:00 (exclusive), local time. */
+export const QUIET_FROM = wallTime('22:00');
+export const QUIET_UNTIL = wallTime('07:00');
+
+/**
+ * Where a non-urgent reminder fires: unchanged by day; in the night, at 07:00 that morning (after midnight) or the
+ * next morning (from 22:00). Wall-clock 07:00 in `tz`, so DST changes don't move it.
+ */
+export function quietNightShift(fireAt: Instant, tz: TimeZoneId): Instant {
+  const local = instantToLocal(fireAt, tz);
+  const minutes = wallTimeToMinutes(local.time);
+  if (minutes >= wallTimeToMinutes(QUIET_FROM)) {
+    return localToInstant(combineLocal(addDays(local.date, 1), QUIET_UNTIL), tz);
+  }
+  if (minutes < wallTimeToMinutes(QUIET_UNTIL)) {
+    return localToInstant(combineLocal(local.date, QUIET_UNTIL), tz);
+  }
+  return fireAt;
+}
+
 export function notificationIdentifier(moduleId: ModuleId, requestId: string): string {
   return `${moduleId}:${requestId}`;
 }
@@ -46,6 +80,8 @@ export function planNotifications(
   enabled: ReadonlySet<ModuleId>,
   now: Instant,
   discreet: DiscreetText,
+  /** This phone's zone, for quiet nights. */
+  tz: TimeZoneId,
   limit: number = SCHEDULE_LIMIT,
 ): PlannedNotification[] {
   const nowMs = instantToMillis(now);
@@ -54,8 +90,10 @@ export function planNotifications(
   for (const batch of batches) {
     if (!enabled.has(batch.moduleId)) continue;
     for (const request of batch.requests) {
-      const fireAt = parseInstant(request.fireAt);
-      if (fireAt === null || instantToMillis(fireAt) <= nowMs) continue;
+      const asked = parseInstant(request.fireAt);
+      if (asked === null) continue;
+      const fireAt = request.urgent === true ? asked : quietNightShift(asked, tz);
+      if (instantToMillis(fireAt) <= nowMs) continue;
       const identifier = notificationIdentifier(batch.moduleId, request.id);
       if (seen.has(identifier)) continue;
       seen.add(identifier);

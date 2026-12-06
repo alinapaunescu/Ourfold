@@ -86,6 +86,13 @@ export interface CalendarItem {
    * repeating chore's latest missed day). The calendar lists these under today's "To do".
    */
   overdueSince?: CalendarDate;
+  /** Tasks: who gave it to the doer (D7, "asked by Sam"), when that isn't the doer. */
+  askedBy?: string;
+  /**
+   * A one-line summary of a day (D7: the baby's "6 feeds · 5 diapers"). Shown in the Day view only: it isn't
+   * something on the calendar, so the month dots and the List leave it out.
+   */
+  summary?: boolean;
 }
 
 export type CalendarItemKind = 'event' | 'task' | 'baby';
@@ -99,6 +106,11 @@ export interface ModuleNotificationRequest {
   body: string;
   /** Opened when the notification is tapped. Goes through the module guards like any other link. */
   url?: `/${string}`;
+  /**
+   * Fires even at night (a baby's dose at 02:00). Other reminders that would fire between 22:00 and 07:00 wait
+   * until 07:00 (D7, "Nights stay quiet").
+   */
+  urgent?: boolean;
 }
 
 /**

@@ -149,9 +149,12 @@ export function planFor<C extends ChoreSchedule & { assigneeUserId: string | nul
   plan: ChorePlan<C>,
   audience: ChoreAudience,
   userId: string,
+  /** Chores shown elsewhere (D7: the "asked" card), left out. */
+  except: ReadonlySet<string> = new Set(),
 ): ChorePlan<C> {
   const keep = (entry: DueChore<C>) =>
-    audience === 'mine' ? entry.chore.assigneeUserId === userId : entry.chore.assigneeUserId === null;
+    !except.has(entry.chore.id) &&
+    (audience === 'mine' ? entry.chore.assigneeUserId === userId : entry.chore.assigneeUserId === null);
   return {
     overdue: plan.overdue.filter(keep),
     today: plan.today.filter(keep),

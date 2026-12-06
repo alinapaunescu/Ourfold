@@ -38,7 +38,8 @@ export const SYNCED_TABLES: readonly string[] = [...SYNCED_CORE_TABLES, ...SYNCE
  */
 export const JSON_TEXT_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   module_settings: ['config'],
-  calendar_events: ['attendee_user_ids'],
+  chores: ['reminders'],
+  calendar_events: ['attendee_user_ids', 'reminders'],
   calendar_event_overrides: ['attendee_user_ids'],
   care_events: ['data'],
 };

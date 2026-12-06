@@ -39,8 +39,10 @@ const weekly: CalendarEvent = {
   },
   rrule: 'FREQ=WEEKLY',
   attendeeIds: [],
+  wholeFamily: false,
   childId: null,
   color: null,
+  reminders: [],
   reminderMinutes: null,
 };
 

@@ -3,5 +3,20 @@
 export { ensureNotificationPermission } from './expoBackend';
 export { ReminderTimingCard } from './ReminderTimingCard';
 export { requestReplan } from './replan';
-export { SCHEDULE_LIMIT, planNotifications, type PlannedNotification } from './plan';
+export { SCHEDULE_LIMIT, planNotifications, quietNightShift, type PlannedNotification } from './plan';
+export {
+  MAX_REMINDERS,
+  MORNING_TIME,
+  REMINDER_KINDS,
+  needsItemTime,
+  normalizeReminders,
+  parseReminders,
+  reminderFireAt,
+  remindersSchema,
+  sameReminders,
+  serializeReminders,
+  type Reminder,
+  type ReminderKind,
+  type RemindedItem,
+} from './reminders';
 export { useNotificationRouting, useNotificationScheduler } from './useNotifications';

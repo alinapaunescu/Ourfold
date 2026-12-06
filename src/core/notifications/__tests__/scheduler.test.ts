@@ -31,6 +31,7 @@ jest.mock('@/core/auth/supabase', () => ({ getSupabase: jest.fn() }));
 const NOW = instant('2027-03-14T10:00:00Z');
 const clock = new FixedClock(NOW);
 const discreet = { title: 'Ourfold', body: 'You have an update in Ourfold.' };
+const UTC = timeZoneId('UTC');
 
 function requests(
   prefix: string,
@@ -107,6 +108,7 @@ describe('planNotifications', () => {
       new Set<ModuleId>(['infant', 'chores']),
       NOW,
       discreet,
+      UTC,
     );
     expect(SCHEDULE_LIMIT).toBe(60);
     expect(planned).toHaveLength(60);
@@ -139,6 +141,7 @@ describe('planNotifications', () => {
       new Set<ModuleId>(['infant', 'pregnancy']),
       NOW,
       discreet,
+      UTC,
     );
     expect(planned.map((n) => n.identifier)).toEqual([
       'pregnancy:future',
@@ -154,6 +157,7 @@ describe('planNotifications', () => {
       new Set<ModuleId>(['infant']),
       NOW,
       discreet,
+      UTC,
     );
     expect(first).toEqual({
       identifier: 'infant:i0',
@@ -172,6 +176,7 @@ describe('planNotifications', () => {
       new Set<ModuleId>(['cycle']),
       NOW,
       discreet,
+      UTC,
     );
     expect(first?.title).toBe(discreet.title);
     expect(first?.body).toBe(discreet.body);
@@ -194,6 +199,7 @@ describe('planNotifications', () => {
       new Set<ModuleId>(['infant']),
       NOW,
       discreet,
+      UTC,
     );
     expect(planned.map((n) => `${n.identifier}:${n.title}`)).toEqual([
       'infant:a:a',
@@ -225,7 +231,7 @@ describe('planNotifications', () => {
               body: 'b',
             })),
         }));
-        const planned = planNotifications(batches, enabled, NOW, discreet, limit);
+        const planned = planNotifications(batches, enabled, NOW, discreet, UTC, limit);
         expect(planned.length).toBeLessThanOrEqual(limit);
         for (const n of planned) {
           expect(enabled.has(n.moduleId)).toBe(true);

@@ -13,6 +13,8 @@ import { MINUTE_MS, type CalendarItem, type ModuleManifest } from '@/core/module
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { useCalendarStore } from '../components/calendarStore';
+import { DayView } from '../components/DayView';
+import { MemberDirectoryProvider } from '../components/members';
 import { NextUpCard, useNextUpRank } from '../components/NextUpCard';
 import { overrideId } from '../logic/edit';
 import { calendarManifest } from '../manifest';
@@ -250,6 +252,29 @@ describe('Calendar tab', () => {
     expect(mockSetDone).toHaveBeenLastCalledWith(false);
   });
 
+  it('day (D7): the baby’s summary line, a baby task to tick, and a task due by a time that someone asked for', async () => {
+    const tick = jest.fn();
+    const day = '2027-03-17' as CalendarItem['date'];
+    const items: CalendarItem[] = [
+      { id: 'ada:2027-03-17', moduleId: 'infant', kind: 'baby', summary: true, title: '6 feeds · 5 diapers', date: day, allDay: true, href: '/infant/history' },
+      { id: 'drops:2027-03-17', moduleId: 'chores', kind: 'baby', title: 'Vitamin drops', date: day, allDay: true, done: false, setDone: tick, href: '/chore/drops' },
+      { id: 'nappies:2027-03-17', moduleId: 'chores', kind: 'task', title: 'Buy nappies', date: day, allDay: false, start: instant('2027-03-17T22:00:00Z'), memberIds: ['alex'], askedBy: 'sam', href: '/chore/nappies' },
+    ];
+    await show(
+      <MemberDirectoryProvider>
+        <DayView items={items} shown={day} today={day} jump={0} onPick={jest.fn()} onVisibleDate={jest.fn()} onOpen={jest.fn()} onPressSlot={jest.fn()} />
+      </MemberDirectoryProvider>,
+    );
+    expect(screen.getByText('6 feeds · 5 diapers')).toBeTruthy();
+    // The summary isn't a task: "To do" counts only Buy nappies.
+    expect(screen.getByText('1 open')).toBeTruthy();
+    expect(screen.getByText(/^by (18:00|6:00 PM) · Alex · asked by Sam$/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('calendar-task-check-drops:2027-03-17'));
+    expect(tick).toHaveBeenCalledWith(true);
+    // Summaries stay off the week strip's dots and the timeline.
+    expect(screen.queryByText(/6 feeds · 5 diapers @/)).toBeNull();
+  });
+
   it('day: a strip day shows that day; swiping moves it; “+” makes an event on the shown day', async () => {
     await show(<CalendarScreen />);
     await fireEvent.press(screen.getByTestId('calendar-strip-2027-03-19'));
@@ -345,22 +370,61 @@ describe('Calendar tab', () => {
 // --- Event editor -------------------------------------------------------------------------------------------
 
 describe('Event editor', () => {
-  it('creates an event in the device zone with attendees, child and reminder', async () => {
+  it('creates an event in the device zone with attendees, child and two reminders', async () => {
     mockParams = { date: '2027-03-20' };
     await show(<EventEditorScreen />);
     await fireEvent.changeText(screen.getByTestId('event-title'), 'Swimming');
     await fireEvent.press(screen.getByTestId('event-attendees-sam'));
     await fireEvent.press(screen.getByTestId('event-child-ada'));
     await fireEvent.press(screen.getByTestId('event-repeat-weekly'));
-    await fireEvent.press(screen.getByTestId('event-reminder-30'));
+    await fireEvent.press(screen.getByTestId('event-reminder-1h'));
+    await fireEvent.press(screen.getByTestId('event-reminder-morning'));
+    // A third is refused: at most two.
+    await fireEvent.press(screen.getByTestId('event-reminder-at'));
+    expect(screen.getByText('That’s two, the most an item can have.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('event-save'));
     const [insert] = writesTo('INSERT INTO calendar_events');
     expect(insert?.params).toEqual(
-      expect.arrayContaining(['Swimming', '2027-03-20T09:00', '2027-03-20T10:00', 'America/New_York', '["sam"]', 'ada', 30, 'FREQ=WEEKLY;BYDAY=SA']),
+      expect.arrayContaining([
+        'Swimming',
+        '2027-03-20T09:00',
+        '2027-03-20T10:00',
+        'America/New_York',
+        '["sam"]',
+        0,
+        'ada',
+        '[{"kind":"1h"},{"kind":"morning"}]',
+        'FREQ=WEEKLY;BYDAY=SA',
+      ]),
     );
     expect(mockAskPermission).toHaveBeenCalledTimes(1);
     expect(mockReplan).toHaveBeenCalled();
     expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('"Whole family" is picked when nobody is, and picking it clears the people', async () => {
+    mockParams = { date: '2027-03-20' };
+    await show(<EventEditorScreen />);
+    expect(screen.getByTestId('event-attendees-whole-family')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
+    await fireEvent.press(screen.getByTestId('event-attendees-sam'));
+    expect(screen.getByTestId('event-attendees-whole-family')).toHaveProp('accessibilityState', expect.objectContaining({ checked: false }));
+    await fireEvent.press(screen.getByTestId('event-attendees-whole-family'));
+    await fireEvent.changeText(screen.getByTestId('event-title'), 'Party');
+    await fireEvent.press(screen.getByTestId('event-save'));
+    expect(writesTo('INSERT INTO calendar_events')[0]?.params).toEqual(expect.arrayContaining(['[]', 1]));
+  });
+
+  it('an event with an old single reminder says so until new reminders replace it', async () => {
+    mockRows.events = [eventRow('dentist', 'Dentist', { reminder_minutes: 1440 })];
+    mockParams = { id: 'dentist' };
+    await show(<EventEditorScreen />);
+    expect(screen.getByTestId('event-old-reminder')).toHaveTextContent(/1 day before/);
+    await fireEvent.press(screen.getByTestId('event-reminder-at'));
+    expect(screen.queryByTestId('event-old-reminder')).toBeNull();
+    await fireEvent.press(screen.getByTestId('event-save'));
+    expect(writesTo('UPDATE')).toEqual([
+      { sql: 'UPDATE calendar_events SET reminders = ?, reminder_minutes = ? WHERE id = ?', params: ['[{"kind":"at"}]', null, 'dentist'] },
+    ]);
   });
 
   it('needs a title', async () => {

@@ -18,13 +18,19 @@ import { Button, Card, Checkbox, Text, spacing, useInlineUndo } from '@/ui';
 
 import { dueTodayRank, planFor, summarize, type ChoreAudience } from '../logic/occurrences';
 import { useChoresForDate, useChoreWrites } from '../repo';
+import { useAskedChoreIds } from './AskCards';
 import { useTodayHold } from './todayHold';
 
 const SHOWN = 4;
 
-function useAudiencePlan(audience: ChoreAudience, ctx: Pick<ModuleContext, 'userId' | 'timeZone'>) {
+function useAudiencePlan(
+  audience: ChoreAudience,
+  ctx: Pick<ModuleContext, 'userId' | 'familyId' | 'timeZone'>,
+) {
   const plan = useChoresForDate(useToday(ctx.timeZone));
-  return { plan: planFor(plan, audience, ctx.userId), isLoading: plan.isLoading };
+  // D7: a task someone just gave you is on the "asked" card until its first tick, not here as well.
+  const asked = useAskedChoreIds(ctx);
+  return { plan: planFor(plan, audience, ctx.userId, asked), isLoading: plan.isLoading };
 }
 
 function useRank(audience: ChoreAudience, ctx: ModuleContext): TodayRank | null {

@@ -7,6 +7,7 @@
 // * An override is keyed by the occurrence's ORIGINAL local date-time (all-day: date). It can cancel the
 //   occurrence or change its fields; a moved occurrence keeps its key, so it is found even when it moved into
 //   the window from outside (or out of it).
+import type { Reminder } from '@/core/notifications/reminders';
 import {
   addDays,
   addMinutesLocal,
@@ -43,9 +44,16 @@ export interface CalendarEvent {
   rrule: string | null;
   /** Empty = the whole family. */
   attendeeIds: readonly string[];
+  /** Stored explicitly since D7 (an event with nobody added is for the whole family either way). */
+  wholeFamily: boolean;
   childId: string | null;
   color: string | null;
-  /** Minutes before the start (all-day: before 00:00 of the first day; negative = later that day). */
+  /** Up to two (D7). */
+  reminders: readonly Reminder[];
+  /**
+   * The old single reminder (before D7), kept readable for one release and used only while `reminders` is empty:
+   * minutes before the start (all-day: before 00:00 of the first day; negative = later that day).
+   */
   reminderMinutes: number | null;
 }
 

@@ -1,5 +1,5 @@
 import type { CalendarItem } from '@/core/modules';
-import { calendarDate, instant, localDateTime, timeZoneId, type TimeZoneId } from '@/core/time';
+import { calendarDate, instant, localDateTime, timeZoneId, wallTime, type TimeZoneId } from '@/core/time';
 
 import {
   ANYONE,
@@ -37,8 +37,10 @@ function event(id: string, fields: Partial<CalendarEvent> = {}): CalendarEvent {
     },
     rrule: null,
     attendeeIds: [],
+    wholeFamily: false,
     childId: null,
     color: null,
+    reminders: [],
     reminderMinutes: null,
     ...fields,
   };
@@ -233,5 +235,30 @@ describe('reminders', () => {
     const [request] = reminderRequests(occurrencesOf([trip], NY, '2027-03-18', '2027-03-18'), 'alice', now, NY, text);
     expect(request?.fireAt).toBe('2027-03-18T13:00:00.000Z'); // 09:00 in New York
     expect(request?.body).toBe('on Thu, Mar 18');
+  });
+
+  it('D7: up to two reminders per event, each with its own id; the old value is ignored once there are new ones', () => {
+    const swim = event('swim', {
+      attendeeIds: ['alice'],
+      reminders: [{ kind: '1h' }, { kind: 'time', time: wallTime('08:30') }],
+      reminderMinutes: 1440,
+      timing: { kind: 'timed', startLocal: localDateTime('2027-03-18T10:00'), endLocal: localDateTime('2027-03-18T11:00'), tzid: NY },
+    });
+    const requests = reminderRequests(occurrencesOf([swim], NY, '2027-03-18', '2027-03-18'), 'alice', now, NY, text);
+    expect(requests.map((r) => [r.id, r.fireAt])).toEqual([
+      ['event:swim:2027-03-18T10:00', '2027-03-18T13:00:00.000Z'], // 09:00, an hour before
+      ['event:swim:2027-03-18T10:00:1', '2027-03-18T12:30:00.000Z'], // 08:30 on the day
+    ]);
+    expect(reminderRequests(occurrencesOf([swim], NY, '2027-03-18', '2027-03-18'), 'bob', now, NY, text)).toEqual([]);
+  });
+
+  it('D7: all-day events skip "1 hour before" and "at the time"; "morning of" is 09:00 that day', () => {
+    const trip = event('trip', {
+      reminders: [{ kind: 'at' }, { kind: 'morning' }],
+      timing: { kind: 'allDay', startDate: d('2027-03-18'), endDate: d('2027-03-18') },
+    });
+    const requests = reminderRequests(occurrencesOf([trip], NY, '2027-03-18', '2027-03-18'), 'alice', now, NY, text);
+    expect(requests.map((r) => r.fireAt)).toEqual(['2027-03-18T13:00:00.000Z']);
+    expect(requests.every((r) => r.urgent !== true)).toBe(true);
   });
 });

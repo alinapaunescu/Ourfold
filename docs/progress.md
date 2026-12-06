@@ -80,6 +80,126 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D7: Calendar data (2026-12-06)
+
+**Status:** 🟡 complete, waiting for the owner's approval.
+
+### Built (tasks 1–7)
+- **Migration `0018_calendar_tasks.sql`** (pushed to ourfold-dev with the owner's OK):
+  - `chores` gains:
+    - `assigned_by` (who gave it; a trigger rejects anyone but the signed-in user, 42501);
+    - `reminders` (jsonb, at most two, checked by `private.valid_reminders`);
+    - `notify_when_done`, `notify_if_not_done_by` (HH:mm);
+    - `due_time` (see Deviations);
+    - `child_id` (a foreign key to the family's children; deleting the child clears it).
+  - `calendar_events` gains `whole_family` and `reminders`.
+    - Events with no attendees get `whole_family = true`.
+    - `reminder_minutes` is copied into `reminders` where a kind says the same thing:
+      - 0 → at the time;
+      - 60 → 1 hour before;
+      - all-day 09:00 → morning of;
+      - 10 or 30 minutes earlier the same day → a set time.
+    - The old column stays readable for one release.
+  - RLS is per row, so it covers the new columns unchanged. Sync Streams select `*`, so nothing changed there.
+  - Client schemas: booleans as INTEGER, JSON as TEXT; `JSON_TEXT_COLUMNS` lists the new jsonb columns, and the
+    guard test now also reads `alter table … add column … jsonb`.
+- **Reminders** (`src/core/notifications/reminders.ts`, `ReminderPicker.tsx`):
+  - kinds: morning of (09:00), 1 hour before, at the time, at a set time;
+  - a zod schema; bad JSON is logged ("reminders: not JSON" / "reminders: invalid") and skipped;
+  - one picker for tasks and events: up to two, with a time field for "at a set time". "1 hour before" and "at the
+    time" need a time on the item.
+- **Only the doer's phone** (`chores/logic/reminders.ts`):
+  - a task given to someone reminds only that person's phone;
+  - an Anyone task reminds both phones;
+  - ticking an occurrence drops its reminders. Each phone re-plans when the chores tables change (a 5 s throttled
+    `db.onChange` in `useNotifications`), so the first tick cancels the other phone's reminder once it syncs;
+  - reminders are planned 14 days ahead for repeating tasks.
+- **Quiet nights** (`plan.ts`, `quietNightShift`): a reminder that isn't urgent and falls between 22:00 and 07:00
+  moves to 07:00 that morning, in the family's time zone (DST-safe). Baby tasks are urgent, so they fire at night;
+  an Anyone baby task goes to both phones until Phase 12.
+- **Task editor** (`ChoreEditorScreen.tsx`):
+  - "For": each person or Anyone;
+  - "About": no child or a child (children are attached, never doers);
+  - "Due by a set time" with a time;
+  - up to two reminders, with a caption saying whose phone gets them;
+  - when you give a task to someone else: "Tell me when it's done" and "If it's not done by a set time, tell me";
+  - `assigned_by` is set on save (and when the person changes, also from "Assign").
+- **Event editor:** "For" with "Whole family", and the new reminder picker. An old reminder that couldn't be copied
+  ("1 day before") is shown as a note and still fires until it's replaced.
+- **Partner messages, in the app only** (no fake notifications):
+  - the doer sees a tier-2 card **"Alina asked you"** with the task until its first tick (it then leaves "For you
+    today" alone, so it isn't listed twice);
+  - the creator sees a tier-4 card **"Your asks"**: "Alex finished Buy nappies" (when "tell me when it's done" is
+    on) and "Buy nappies isn't done yet" after the set time.
+- **Baby tasks:** a task about a child shows on the calendar as a baby item with a checkbox (`kind: 'baby'`).
+- **Daily baby summary** in the Day view: "6 feeds · 5 diapers" per child per day, from the infant module, at the
+  top of the day; not in Month, List or the strip dots.
+- **Tasks with a time** show at their time on the calendar, with "by 6:00 PM · Alex · asked by Alina".
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **983 tests**, all 6 time zones.
+- pgTAP green: **224 assertions** in 11 files; new `090-calendar-tasks.sql` (24): defaults, reminder shapes,
+  the `assigned_by` trigger, the child foreign key, RLS, events.
+- A rolled-back local check of the reminder copy (each mapping, and "1 day before" left alone).
+- New and changed tests:
+  - `core/notifications/__tests__/reminders.test.ts`: parsing (bad JSON and bad shapes logged and skipped), fire
+    times, quiet nights (23:30 → 07:00, 06:59, 07:00, urgent, both DST changes), a property test.
+  - `chores/__tests__/reminders.test.ts`: doer only (table), the Anyone close-out, baby tasks urgent, a property
+    test, "asked" and the creator's lines.
+  - `infant/__tests__/calendarSummary.test.ts`: per local day and child.
+  - Chores repo and screens tests (`assigned_by`, the editor's new fields), calendar edit/occurrences/repo/screens
+    tests (Whole family, reminders, the old-reminder note), `syncedTables.test.ts`.
+
+### On-device results (2026-12-06, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS only)
+- **"1 hour before" on the doer's phone only:** A made "Buy nappies", for Alex, due today by 15:30, "1 hour
+  before", with both "tell me" switches on. B scheduled one alarm at **14:30** and A none (`dumpsys alarm`).
+  - B showed **"Buy nappies · Due by 3:30 PM"** at 14:32 (B has no exact-alarm permission, so Android may fire up to
+    about 2 minutes late, ADR 008); A showed nothing.
+  - B's Today had **"Alina asked you · Buy nappies · today by 3:30 PM"** at the top. B ticked it there; the task
+    moved to "For you today" as done, and A's Today showed **"Your asks · Alex finished Buy
+    nappies"** (tier 4, under the baby card).
+- **Quiet nights:** A made "Night reminder check" for herself, today, reminder at a set time **23:30**. A scheduled
+  it for **07:00 on Dec 7** (`dumpsys alarm`).
+- Both stay in the dev family as test data.
+
+### Deviations
+- **`chores.due_time` added** (not in the task list): "1 hour before" and "at the time" need a time on the task,
+  and the design shows "by 18:00".
+- **Not copied:** "1 day before" and "the evening before" have no reminder kind. They stay in `reminder_minutes`,
+  still fire, and the event editor says so until they're replaced.
+- **"diapers", not "nappies"**: the app's existing word.
+- **Baby tasks are always urgent** (they fire at night), as the design's 02:00 medicine example needs.
+- **"Asked you" card:** shows until the task's first tick; "For you today" leaves those tasks out.
+- **Creator lines** read the last 7 days of completions and show today's.
+- **Quiet nights can move a reminder past an early event** (a 06:30 event's "1 hour before" fires at 07:00).
+- **A copied "set time" reminder** uses the event's own planned time; on a phone in another time zone it fires at
+  that wall time in the viewer's zone.
+- **`whole_family`** is derived from "no attendees" in the editor (choosing "Whole family" clears the people).
+- **Partner messages are in the app only** until D16 (push).
+
+### Owner's steps (Android; iPhone paused)
+- None. The migration is already on ourfold-dev (pushed with your OK). JS only, no new dev build.
+- Optional: give your partner a task with "1 hour before" and check that only their phone rings.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- D6 asked about a "Mine" chip in the calendar filter: not added. Still wanted?
+- Should the "Asked you" card also leave when the task is ticked by the other parent (now: on any first tick)?
+  Proposed: keep as is.
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D6 approved)
+- [x] Only this phase's tasks
+- [x] `npm run verify` green; pgTAP green; migration pushed to dev with the owner's OK
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators (two people, one family)
+- [x] Accessibility labels on new touchables (chips, switches, reminder picker, task checkboxes)
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D6: Calendar look (2026-12-06)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-06.

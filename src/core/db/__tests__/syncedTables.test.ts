@@ -39,6 +39,12 @@ describe('synced tables', () => {
       if (!synced.includes(table)) continue;
       for (const column of match[2]!.matchAll(/^\s+([a-z_]+) jsonb\b/gm)) jsonb.push(`${table}.${column[1]}`);
     }
+    // Columns added later (e.g. 0018's reminders).
+    for (const match of migrations.matchAll(/alter table public\.([a-z_]+)\s([^;]*);/g)) {
+      const table = match[1]!;
+      if (!synced.includes(table)) continue;
+      for (const column of match[2]!.matchAll(/add column ([a-z_]+) jsonb\b/g)) jsonb.push(`${table}.${column[1]}`);
+    }
     const listed = Object.entries(JSON_TEXT_COLUMNS).flatMap(([table, cols]) => cols.map((c) => `${table}.${c}`));
     expect(jsonb.length).toBeGreaterThan(0);
     expect(sorted(listed)).toEqual(sorted(jsonb));

@@ -36,8 +36,10 @@ function timed(start: string, end: string, tz: TimeZoneId, rrule: string | null 
     timing: { kind: 'timed', startLocal: localDateTime(start), endLocal: localDateTime(end), tzid: tz },
     rrule,
     attendeeIds: ['bob', 'alice'],
+    wholeFamily: false,
     childId: 'ada',
     color: null,
+    reminders: [],
     reminderMinutes: 30,
   };
 }
@@ -84,9 +86,18 @@ describe('new events', () => {
       tzid: 'Europe/Bucharest',
       rrule: null,
       attendee_user_ids: '["a","b"]',
+      whole_family: 0,
       child_id: null,
+      reminders: '[]',
       reminder_minutes: null,
     });
+  });
+
+  it('D7: nobody picked is stored as the whole family; reminders as JSON text', () => {
+    const form = { ...formForNew(d('2027-03-17'), wallTime('18:00'), instant('2027-03-17T10:00Z'), BUCHAREST), title: 'Party' };
+    const columns = newEventColumns({ ...form, reminders: [{ kind: '1h' }, { kind: 'morning' }] }, BUCHAREST);
+    expect(columns.whole_family).toBe(1);
+    expect(columns.reminders).toBe('[{"kind":"1h"},{"kind":"morning"}]');
   });
 
   it('all-day ones keep dates only, and a weekly repeat defaults to the start weekday', () => {
@@ -241,10 +252,24 @@ describe('"All events" and one-off edits', () => {
       changes: { rrule: 'FREQ=DAILY' },
       resetOverrides: true,
     });
-    expect(planSeriesEdit(event, initial, { ...initial, attendeeIds: ['alice'], childId: null, reminderMinutes: null }, NY)).toEqual({
-      changes: { attendee_user_ids: '["alice"]', child_id: null, reminder_minutes: null },
+    expect(planSeriesEdit(event, initial, { ...initial, attendeeIds: ['alice'], childId: null, reminders: [{ kind: 'at' }] }, NY)).toEqual({
+      // New reminders replace the old single one (D7).
+      changes: { attendee_user_ids: '["alice"]', child_id: null, reminders: '[{"kind":"at"}]', reminder_minutes: null },
       resetOverrides: false,
     });
+  });
+
+  it('D7: the old single reminder stays until the reminders are edited; picking nobody means the whole family', () => {
+    const event = timed('2027-03-07T09:00', '2027-03-07T10:00', NY);
+    const initial = formForEvent(event, null, NY);
+    expect(initial.reminderMinutes).toBe(30);
+    expect(planSeriesEdit(event, initial, { ...initial, title: 'Swim' }, NY).changes).toEqual({ title: 'Swim' });
+    expect(planSeriesEdit(event, initial, { ...initial, attendeeIds: [] }, NY).changes).toEqual({
+      attendee_user_ids: '[]',
+      whole_family: 1,
+    });
+    // Once an event has new reminders, the old value isn't shown.
+    expect(formForEvent({ ...event, reminders: [{ kind: '1h' }] }, null, NY).reminderMinutes).toBeNull();
   });
 
   it('columnsOf round-trips the stored shape', () => {

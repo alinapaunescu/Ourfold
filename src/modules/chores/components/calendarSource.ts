@@ -2,11 +2,14 @@
 // row with a checkbox) for its assignee, or for anyone. Ticking it on the calendar completes that occurrence.
 // Chores overdue today (the chores module's own rules, the same as on Today) come too, marked `overdueSince`, so
 // the calendar can list them under today's "To do". "Any time" chores have no date and don't appear.
+// D7: a task due by a time carries that time; a task for a child is a baby item (kind 'baby'); a task someone gave
+// the doer says who asked.
 import { useMemo } from 'react';
 
 import { useModuleContext, useToday, type CalendarItem, type CalendarRange } from '@/core/modules';
 import type { CalendarDate } from '@/core/time';
 
+import { dueInstant } from '../logic/asks';
 import { occurrenceKey } from '../logic/completion';
 import { occurrencesInRange } from '../logic/occurrences';
 import { useChores, useChoresForDate, useChoreWrites, useCompletedKeys, type Chore } from '../repo';
@@ -23,13 +26,16 @@ export function useChoreCalendarItems(range: CalendarRange): CalendarItem[] {
   return useMemo(() => {
     const item = (chore: Chore, date: CalendarDate, done: boolean): CalendarItem => {
       const color = chore.assigneeUserId ? byId.get(chore.assigneeUserId)?.color : null;
+      const due = dueInstant(chore, date, timeZone);
       return {
         id: `${chore.id}:${date}`,
         moduleId: 'chores',
-        kind: 'task',
+        kind: chore.childId !== null ? 'baby' : 'task',
         title: chore.title,
         date,
-        allDay: true,
+        allDay: due === null,
+        ...(due !== null ? { start: due } : {}),
+        ...(chore.assignedBy !== null ? { askedBy: chore.assignedBy } : {}),
         done,
         setDone: (value) => writes.setChoreCompleted(chore.id, date, value),
         ...(color ? { color } : {}),
@@ -51,5 +57,5 @@ export function useChoreCalendarItems(range: CalendarRange): CalendarItem[] {
     for (const entry of late.values())
       items.push({ ...item(entry.chore, entry.date, false), overdueSince: entry.date });
     return items;
-  }, [rows, byId, range, keys, overdue, writes]);
+  }, [rows, byId, range, keys, overdue, writes, timeZone]);
 }

@@ -161,42 +161,56 @@ export function AllDayRow({ item }: { item: CalendarItem }) {
   );
 }
 
-/** A task: a checkbox (when its module lets the calendar tick it), the title, when and whose. Overdue in terracotta. */
+/** The checkbox of a task or baby task (when its module lets the calendar tick it), with Undo after a tick. */
+function TaskCheck({ item }: { item: CalendarItem }) {
+  const { t } = useTranslation();
+  const offerUndo = useCalendarStore((state) => state.offerUndo);
+  const done = item.done === true;
+  const setDone = item.setDone;
+  if (!setDone) return null;
+  return (
+    <Checkbox
+      checked={done}
+      accessibilityLabel={t(done ? 'calendar.markNotDone' : 'calendar.markDone', {
+        title: item.title,
+      })}
+      onPress={() => {
+        hapticTap();
+        void setDone(!done);
+        if (!done) offerUndo(t('calendar.taskDone', { title: item.title }), () => setDone(false));
+      }}
+      testID={`calendar-task-check-${item.id}`}
+    />
+  );
+}
+
+/**
+ * A task: a checkbox, the title, when ("by 18:00" or "Any time"), whose, and who asked (D7). Overdue in
+ * terracotta.
+ */
 export function TaskRow({ item }: { item: CalendarItem }) {
   const { t } = useTranslation();
   const { timeZone } = useModuleContext();
-  const offerUndo = useCalendarStore((state) => state.offerUndo);
+  const { byId } = useSharedMembers();
   const who = useWhoText()(item);
   const done = item.done === true;
   const overdue = item.overdueSince !== undefined && !done;
   const when =
     item.start && !item.allDay
-      ? formatWallTime(instantToLocal(item.start, timeZone).time)
+      ? t('calendar.byTime', { time: formatWallTime(instantToLocal(item.start, timeZone).time) })
       : t('calendar.anyTime');
+  const asker = item.askedBy ? byId.get(item.askedBy)?.name : undefined;
   const meta = overdue
     ? t('calendar.overdueSince', {
         day: t(`calendar.weekdays.${isoWeekday(item.overdueSince ?? item.date)}`),
       })
-    : `${done ? t('calendar.doneLabel') : when} · ${who}`;
-  const setDone = item.setDone;
+    : [done ? t('calendar.doneLabel') : when, who, asker ? t('calendar.askedBy', { name: asker }) : null]
+        .filter(Boolean)
+        .join(' · ');
 
   return (
     <View style={styles.task}>
-      {setDone ? (
-        <Checkbox
-          checked={done}
-          accessibilityLabel={t(done ? 'calendar.markNotDone' : 'calendar.markDone', {
-            title: item.title,
-          })}
-          onPress={() => {
-            hapticTap();
-            void setDone(!done);
-            if (!done)
-              offerUndo(t('calendar.taskDone', { title: item.title }), () => setDone(false));
-          }}
-          testID={`calendar-task-check-${item.id}`}
-        />
-      ) : null}
+      <TaskCheck item={item} />
       <OpenRow item={item} style={styles.taskBody}>
         <View style={styles.blockText}>
           <Text
@@ -217,18 +231,24 @@ export function TaskRow({ item }: { item: CalendarItem }) {
   );
 }
 
-/** A baby item (feeds, naps, …: D7 brings the first source): a rounded chip with the baby glyph. */
+/** A baby item (D7: a baby task, e.g. a repeating dose): a rounded chip with the baby glyph, tickable when a task. */
 export function BabyChip({ item }: { item: CalendarItem }) {
   const { colors } = useTheme();
   const when = useItemWhen()(item);
-  return (
+  const done = item.done === true;
+  const chip = (
     <OpenRow
       item={item}
       style={[styles.chip, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}
     >
       <Icon name="baby" size={sizes.rowLeadIcon} colorToken="primary" />
       <View style={styles.blockText}>
-        <Text variant="label" numberOfLines={1}>
+        <Text
+          variant="label"
+          color={done ? 'textMuted' : 'text'}
+          style={done ? styles.struck : undefined}
+          numberOfLines={1}
+        >
           {item.title}
         </Text>
         <Text variant="caption" color="textMuted" numberOfLines={1}>
@@ -236,6 +256,25 @@ export function BabyChip({ item }: { item: CalendarItem }) {
         </Text>
       </View>
       <WhoMarks item={item} size={sizes.rowLeadIcon + spacing.xs} />
+    </OpenRow>
+  );
+  if (!item.setDone) return chip;
+  return (
+    <View style={styles.task}>
+      <TaskCheck item={item} />
+      <View style={styles.fill}>{chip}</View>
+    </View>
+  );
+}
+
+/** A day's summary line (D7: the baby's "6 feeds · 5 diapers"), quiet, opening the module's history. */
+export function DaySummaryLine({ item }: { item: CalendarItem }) {
+  return (
+    <OpenRow item={item} style={styles.summary}>
+      <Icon name="baby" size={sizes.rowLeadIcon} colorToken="textMuted" />
+      <Text variant="caption" color="textMuted" numberOfLines={1} style={styles.fill}>
+        {item.title}
+      </Text>
     </OpenRow>
   );
 }
@@ -272,6 +311,8 @@ const styles = StyleSheet.create({
     minHeight: minTouchTarget,
   },
   struck: { textDecorationLine: 'line-through' },
+  fill: { flex: 1 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: minTouchTarget },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

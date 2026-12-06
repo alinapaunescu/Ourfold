@@ -1,11 +1,17 @@
 // New chore (/chore/new) or edit one (/chore/<id>): title, notes, who, effort, repeat and
 // date. Saving an edit writes only the fields that changed (§7), so the other parent's edits survive.
+// D7: "For" a person or Anyone (a child can be attached, making it a baby task, but never does it), an optional
+// "by" time, up to two reminders (on the doer's phone), and the creator's switches "Tell me when it's done" and
+// "If it's not done by …, tell me" when someone else may do it. Giving it to someone else records you as "asked by".
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { useToday } from '@/core/modules';
-import type { CalendarDate } from '@/core/time';
+import { useModuleContext, useToday } from '@/core/modules';
+import { ensureNotificationPermission } from '@/core/notifications';
+import { ReminderPicker, remindersFor } from '@/core/notifications/ReminderPicker';
+import { sameReminders, type Reminder } from '@/core/notifications/reminders';
+import { wallTime, type CalendarDate, type WallTime } from '@/core/time';
 import {
   Button,
   ChoiceChips,
@@ -16,6 +22,8 @@ import {
   SegmentedControl,
   Text,
   TextField,
+  TimeField,
+  ToggleRow,
 } from '@/ui';
 
 import { useMemberDirectory } from '../components/members';
@@ -23,6 +31,8 @@ import { repeatToRrule, rruleToRepeat, WEEKDAYS, type Repeat, type RepeatKind, t
 import { useChore, useChoreWrites, type Chore, type ChoreInput } from '../repo';
 
 const ANYONE = 'anyone';
+const NO_CHILD = 'none';
+const DEFAULT_DUE = wallTime('18:00');
 const EFFORTS = ['1', '2', '3'] as const;
 type EffortText = (typeof EFFORTS)[number];
 const EDITABLE_KINDS = ['none', 'daily', 'weekly', 'monthly'] as const;
@@ -37,6 +47,7 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
   const { t } = useTranslation();
   const writes = useChoreWrites();
   const { members } = useMemberDirectory();
+  const { userId, children } = useModuleContext();
 
   const [title, setTitle] = useState(chore?.title ?? '');
   const [notes, setNotes] = useState(chore?.notes ?? '');
@@ -45,6 +56,11 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
   const [repeat, setRepeat] = useState<Repeat>(rruleToRepeat(chore?.rrule ?? null));
   const [startDate, setStartDate] = useState<CalendarDate>(chore?.startDate ?? today);
   const [dueDate, setDueDate] = useState<CalendarDate | null>(chore ? chore.dueDate : today);
+  const [dueTime, setDueTime] = useState<WallTime | null>(chore?.dueTime ?? null);
+  const [childId, setChildId] = useState<string | null>(chore?.childId ?? null);
+  const [reminders, setReminders] = useState<Reminder[]>([...(chore?.reminders ?? [])]);
+  const [notifyWhenDone, setNotifyWhenDone] = useState(chore?.notifyWhenDone ?? false);
+  const [notDoneBy, setNotDoneBy] = useState<WallTime | null>(chore?.notifyIfNotDoneBy ?? null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -58,12 +74,22 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
     setRepeat({ kind: 'weekly', days });
   };
 
+  const dated = repeat.kind !== 'none' || dueDate !== null;
+  // The creator's switches: only theirs to set, and only when someone else may do it.
+  const mine = chore === null || chore.createdBy === null || chore.createdBy === userId;
+  const watchable = mine && assignee !== userId;
+  const changeDueTime = (time: WallTime | null) => {
+    setDueTime(time);
+    setReminders((current) => remindersFor(current, time !== null));
+  };
+
   const save = async () => {
     if (title.trim().length === 0) {
       setError(t('chores.editor.titleRequired'));
       return;
     }
     const repeating = repeat.kind !== 'none';
+    const keptReminders = dated ? reminders : [];
     const input: ChoreInput = {
       title,
       notes,
@@ -73,9 +99,18 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
       // A one-off keeps its start date (the day it was planned): it keys an "any time" chore's completion.
       startDate: repeating ? startDate : (chore?.startDate ?? today),
       dueDate: repeating ? null : dueDate,
+      dueTime: dated ? dueTime : null,
+      reminders: keptReminders,
+      notifyWhenDone: watchable ? notifyWhenDone : (chore?.notifyWhenDone ?? false),
+      notifyIfNotDoneBy: watchable ? notDoneBy : (chore?.notifyIfNotDoneBy ?? null),
+      childId,
     };
     setSaving(true);
     try {
+      // Asked the first time someone sets a reminder (never at launch). Refusing still saves the task.
+      if (keptReminders.length > 0 && !sameReminders(keptReminders, chore?.reminders ?? [])) {
+        await ensureNotificationPermission().catch(() => false);
+      }
       if (chore) await writes.updateChore(chore, input);
       else await writes.createChore(input);
       onSaved();
@@ -98,7 +133,7 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
         testID="chore-title"
       />
       <ChoiceChips
-        label={t('chores.editor.assignee')}
+        label={t('chores.editor.for')}
         choices={[
           { value: ANYONE, label: t('chores.editor.anyone') },
           ...members.map((member) => ({ value: member.userId, label: member.name, color: member.color })),
@@ -107,6 +142,18 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
         onToggle={setAssignee}
         testID="chore-assignee"
       />
+      {children.length > 0 ? (
+        <ChoiceChips
+          label={t('chores.editor.child')}
+          choices={[
+            { value: NO_CHILD, label: t('chores.editor.noChild') },
+            ...children.map((child) => ({ value: child.id, label: child.name })),
+          ]}
+          selected={[childId ?? NO_CHILD]}
+          onToggle={(value) => setChildId(value === NO_CHILD ? null : value)}
+          testID="chore-child"
+        />
+      ) : null}
       <Text variant="label">{t('chores.editor.effort')}</Text>
       <SegmentedControl
         segments={EFFORTS.map((value) => ({ value, label: t(`chores.editor.effortLevels.${value}`) }))}
@@ -157,6 +204,49 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
           testID="chore-start"
         />
       )}
+      {dated ? (
+        <>
+          <ToggleRow
+            label={t('chores.editor.byTime')}
+            value={dueTime !== null}
+            onValueChange={(on) => changeDueTime(on ? DEFAULT_DUE : null)}
+            testID="chore-by-time"
+          />
+          {dueTime !== null ? (
+            <TimeField label={t('chores.editor.dueTime')} value={dueTime} onChange={changeDueTime} testID="chore-due-time" />
+          ) : null}
+          <ReminderPicker value={reminders} onChange={setReminders} hasTime={dueTime !== null} testID="chore-reminders" />
+          <Text variant="caption" color="textMuted">
+            {assignee === ANYONE ? t('chores.editor.remindAnyone') : t('chores.editor.remindDoer')}
+          </Text>
+        </>
+      ) : (
+        <Text variant="caption" color="textMuted">
+          {t('chores.editor.remindNeedsDay')}
+        </Text>
+      )}
+      {watchable ? (
+        <>
+          <ToggleRow
+            label={t('chores.editor.tellDone')}
+            value={notifyWhenDone}
+            onValueChange={setNotifyWhenDone}
+            testID="chore-tell-done"
+          />
+          <ToggleRow
+            label={t('chores.editor.tellLate')}
+            value={notDoneBy !== null}
+            onValueChange={(on) => setNotDoneBy(on ? (dueTime ?? DEFAULT_DUE) : null)}
+            testID="chore-tell-late"
+          />
+          {notDoneBy !== null ? (
+            <TimeField label={t('chores.editor.lateTime')} value={notDoneBy} onChange={setNotDoneBy} testID="chore-late-time" />
+          ) : null}
+          <Text variant="caption" color="textMuted">
+            {t('chores.editor.tellHint')}
+          </Text>
+        </>
+      ) : null}
       <TextField
         label={t('chores.editor.notes')}
         value={notes}

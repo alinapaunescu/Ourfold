@@ -88,6 +88,8 @@ function Views({ view, anchor, today, jump, range, setAnchor, jumpTo }: ViewsPro
   const setView = useCalendarStore((state) => state.setView);
   const all = useCalendarItems();
   const items = useMemo(() => applyFilters(all, filters), [all, filters]);
+  // Day summaries (the baby's "6 feeds · 5 diapers") belong to the Day view only.
+  const onCalendar = useMemo(() => items.filter((item) => item.summary !== true), [items]);
   const open = (item: CalendarItem) => {
     if (item.href) router.push(item.href as Href);
   };
@@ -95,7 +97,7 @@ function Views({ view, anchor, today, jump, range, setAnchor, jumpTo }: ViewsPro
   if (view === 'month') {
     return (
       <MonthView
-        items={items}
+        items={onCalendar}
         range={range}
         shown={anchor}
         today={today}
@@ -107,7 +109,7 @@ function Views({ view, anchor, today, jump, range, setAnchor, jumpTo }: ViewsPro
       />
     );
   }
-  if (view === 'list') return <ListView items={items} range={range} />;
+  if (view === 'list') return <ListView items={onCalendar} range={range} />;
   return (
     <DayView
       items={items}

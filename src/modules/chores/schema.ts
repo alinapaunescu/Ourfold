@@ -23,6 +23,13 @@ export const choresTables = {
       tzid: column.text,
       due_date: column.text,
       sort_key: column.text,
+      // D7 (migration 0018): who gave it, its reminders (JSON), the creator's switches, a due time, a baby.
+      assigned_by: column.text,
+      reminders: column.text,
+      notify_when_done: column.integer,
+      notify_if_not_done_by: column.text,
+      due_time: column.text,
+      child_id: column.text,
       ...audit,
     },
     { indexes: { family: ['family_id'] } },

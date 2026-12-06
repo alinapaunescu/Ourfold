@@ -2,6 +2,7 @@
 // when opened from one occurrence of a repeating event). Times are shown and entered in the user's current zone.
 // For a repeating event the user picks "This event" (stored as an override) or "All events" (the series).
 // D6: the fields sit in cards (When · Who’s going · Details · Reminder), as in ourfold-calendar.html.
+// D7: "For" picks people or "Whole family"; up to two reminders (an old single reminder shows until replaced).
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -9,6 +10,8 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from '@/core/i18n';
 import { useModuleContext } from '@/core/modules';
 import { ensureNotificationPermission } from '@/core/notifications';
+import { ReminderPicker, remindersFor } from '@/core/notifications/ReminderPicker';
+import { sameReminders } from '@/core/notifications/reminders';
 import {
   formatCalendarDateLong,
   parseCalendarDate,
@@ -42,10 +45,10 @@ import { useCalendarWrites, useEvent, useOverride } from '../repo';
 
 type Scope = 'this' | 'all';
 const NONE = 'none';
+const WHOLE_FAMILY = 'whole-family';
 const REPEAT_KINDS = ['none', 'daily', 'weekly', 'monthly', 'yearly'] as const;
-/** Minutes before the start. All-day: before 00:00 of the day (-540 = 09:00 on the day, 360 = 18:00 the day before). */
-const TIMED_REMINDERS = ['0', '10', '30', '60', '1440'] as const;
-const ALL_DAY_REMINDERS = ['-540', '360'] as const;
+/** The old single reminder's choices (before D7), for the note on an event that still has one. */
+const OLD_REMINDERS = new Set(['0', '10', '30', '60', '1440', '-540', '360']);
 
 interface FormProps {
   event: CalendarEvent | null;
@@ -83,12 +86,20 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
         days: weeklyDays.includes(day) ? weeklyDays.filter((d) => d !== day) : [...weeklyDays, day],
       },
     });
-  const toggleAttendee = (userId: string) =>
+  // "Whole family" is nobody picked; picking it clears the people.
+  const toggleFor = (value: string) =>
     set({
-      attendeeIds: form.attendeeIds.includes(userId)
-        ? form.attendeeIds.filter((id) => id !== userId)
-        : [...form.attendeeIds, userId],
+      attendeeIds:
+        value === WHOLE_FAMILY
+          ? []
+          : form.attendeeIds.includes(value)
+            ? form.attendeeIds.filter((id) => id !== value)
+            : [...form.attendeeIds, value],
     });
+  const oldReminder =
+    form.reminderMinutes !== null && sameReminders(form.reminders, initial.reminders)
+      ? String(form.reminderMinutes)
+      : null;
   const setStartDate = (date: CalendarDate) =>
     set({ startDate: date, endDate: form.endDate < date ? date : form.endDate });
 
@@ -109,7 +120,7 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
     setSaving(true);
     try {
       // Asked the first time someone sets a reminder (never at launch). Refusing still saves the event.
-      if (form.reminderMinutes !== null && form.reminderMinutes !== initial.reminderMinutes) {
+      if (form.reminders.length > 0 && !sameReminders(form.reminders, initial.reminders)) {
         await ensureNotificationPermission().catch(() => false);
       }
       if (event === null) await writes.createEvent(form);
@@ -142,9 +153,6 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
       setSaving(false);
     }
   };
-
-  const reminderChoices = form.allDay ? ALL_DAY_REMINDERS : TIMED_REMINDERS;
-  const reminderValue = form.reminderMinutes === null ? NONE : String(form.reminderMinutes);
 
   return (
     <>
@@ -179,7 +187,7 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
             label={t('calendar.editor.allDay')}
             value={form.allDay}
             onValueChange={(allDay) =>
-              set({ allDay, reminderMinutes: allDay === initial.allDay ? initial.reminderMinutes : null })
+              set({ allDay, reminders: remindersFor(form.reminders, !allDay) })
             }
             testID="event-all-day"
           />
@@ -257,16 +265,16 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
       </Group>
       <Group label={t('calendar.editor.groups.who')}>
         <ChoiceChips
-          label={t('calendar.editor.attendees')}
+          label={t('calendar.editor.for')}
           multiple
-          choices={members.map((m) => ({ value: m.userId, label: m.name, color: m.color }))}
-          selected={form.attendeeIds}
-          onToggle={toggleAttendee}
+          choices={[
+            { value: WHOLE_FAMILY, label: t('calendar.wholeFamily') },
+            ...members.map((m) => ({ value: m.userId, label: m.name, color: m.color })),
+          ]}
+          selected={form.attendeeIds.length === 0 ? [WHOLE_FAMILY] : form.attendeeIds}
+          onToggle={toggleFor}
           testID="event-attendees"
         />
-        <Text variant="caption" color="textMuted">
-          {t('calendar.editor.attendeesHint')}
-        </Text>
         {single || children.length === 0 ? null : (
           <ChoiceChips
             label={t('calendar.editor.child')}
@@ -299,16 +307,21 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
       </Group>
       {single ? null : (
         <Group label={t('calendar.editor.groups.remind')}>
-          <ChoiceChips
-            label={t('calendar.editor.reminder')}
-            choices={[
-              { value: NONE, label: t('calendar.editor.reminders.none') },
-              ...reminderChoices.map((value) => ({ value, label: t(`calendar.editor.reminders.${value}`) })),
-            ]}
-            selected={[reminderValue]}
-            onToggle={(value) => set({ reminderMinutes: value === NONE ? null : Number(value) })}
+          <ReminderPicker
+            value={form.reminders}
+            onChange={(reminders) => set({ reminders })}
+            hasTime={!form.allDay}
             testID="event-reminder"
           />
+          {oldReminder !== null ? (
+            <Text variant="caption" color="textMuted" testID="event-old-reminder">
+              {t('calendar.editor.oldReminder', {
+                when: OLD_REMINDERS.has(oldReminder)
+                  ? t(`calendar.editor.reminders.${oldReminder}`)
+                  : t('calendar.editor.oldReminderOther'),
+              })}
+            </Text>
+          ) : null}
         </Group>
       )}
       <Button label={t('calendar.editor.save')} onPress={() => void save()} disabled={saving} testID="event-save" />

@@ -4,6 +4,7 @@
 // infant.careEventLogged event (repo.ts).
 import type { ModuleManifest, RequirementResult } from '@/core/modules';
 
+import { useBabySummaryItems } from './components/calendarSummary';
 import { useInfantHomeLine } from './components/homeLine';
 import {
   BabyCard,
@@ -40,6 +41,7 @@ export const infantManifest: ModuleManifest = {
         };
   },
   homeRow: { order: 0, useLine: useInfantHomeLine },
+  calendarSources: [{ id: 'baby-day', useItems: useBabySummaryItems }],
   tab: { pinnable: true, route: '/(tabs)/baby' },
   todayWidgets: [
     { id: 'running', Component: RunningTimersCard, usePriority: useRunningRank, night: 'always' },

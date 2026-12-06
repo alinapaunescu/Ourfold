@@ -9,6 +9,14 @@
 // per-occurrence changes (their keys no longer match any occurrence).
 // "This event": the change is stored in the occurrence's override row; a field equal to the series' value is
 // stored as null ("same as the series"), so a later series edit still reaches it.
+// D7: up to two reminders replace the single "reminder_minutes" (kept readable for one release: an event that only
+// has an old reminder keeps it until its reminders are edited), and "Whole family" is stored explicitly.
+import {
+  normalizeReminders,
+  sameReminders,
+  serializeReminders,
+  type Reminder,
+} from '@/core/notifications/reminders';
 import { stableId } from '@/core/sync';
 import {
   addDays,
@@ -46,8 +54,11 @@ export interface EventForm {
   endDate: CalendarDate;
   endTime: WallTime;
   repeat: Repeat;
+  /** Empty = the whole family. */
   attendeeIds: readonly string[];
   childId: string | null;
+  reminders: readonly Reminder[];
+  /** An old single reminder (before D7), shown until the reminders are edited. Not editable. */
   reminderMinutes: number | null;
 }
 
@@ -106,6 +117,7 @@ export function formForNew(
     repeat: { kind: 'none' },
     attendeeIds: [],
     childId: null,
+    reminders: [],
     reminderMinutes: null,
   };
 }
@@ -123,7 +135,9 @@ export function formForEvent(
     repeat: rruleToRepeat(event.rrule),
     attendeeIds: normalizeIds(occurrence?.attendeeIds ?? event.attendeeIds),
     childId: event.childId,
-    reminderMinutes: event.reminderMinutes,
+    reminders: normalizeReminders(event.reminders),
+    // Only shown while the new reminders are empty: the migration copied every old value a new kind can say.
+    reminderMinutes: event.reminders.length === 0 ? event.reminderMinutes : null,
   };
   if (event.timing.kind === 'allDay') {
     const startDate = occurrence?.allDay ? occurrence.startDate : event.timing.startDate;
@@ -171,7 +185,9 @@ export interface EventColumns {
   tzid: string | null;
   rrule: string | null;
   attendee_user_ids: string;
+  whole_family: 0 | 1;
   child_id: string | null;
+  reminders: string;
   reminder_minutes: number | null;
 }
 
@@ -206,9 +222,16 @@ export function columnsOf(event: CalendarEvent): EventColumns {
     ...timing,
     rrule: event.rrule,
     attendee_user_ids: JSON.stringify(normalizeIds(event.attendeeIds)),
+    whole_family: event.wholeFamily ? 1 : 0,
     child_id: event.childId,
+    reminders: serializeReminders(normalizeReminders(event.reminders)),
     reminder_minutes: event.reminderMinutes,
   };
+}
+
+/** Nobody picked = the whole family (D7 stores it explicitly). */
+function wholeFamilyOf(attendeeIds: readonly string[]): 0 | 1 {
+  return attendeeIds.length === 0 ? 1 : 0;
 }
 
 /** Timing columns that put the form's start on `startDate` (the days and times come from the form). */
@@ -248,8 +271,10 @@ export function newEventColumns(form: EventForm, tz: TimeZoneId): EventColumns {
     ...timing,
     rrule: repeatToRrule(form.repeat, form.startDate),
     attendee_user_ids: JSON.stringify(normalizeIds(form.attendeeIds)),
+    whole_family: wholeFamilyOf(form.attendeeIds),
     child_id: form.childId,
-    reminder_minutes: form.reminderMinutes,
+    reminders: serializeReminders(form.reminders),
+    reminder_minutes: null,
   };
 }
 
@@ -280,9 +305,14 @@ export function planSeriesEdit(
   if (form.location !== initial.location) after.location = textOrNull(form.location);
   if (!sameIds(form.attendeeIds, initial.attendeeIds)) {
     after.attendee_user_ids = JSON.stringify(normalizeIds(form.attendeeIds));
+    after.whole_family = wholeFamilyOf(form.attendeeIds);
   }
   if (form.childId !== initial.childId) after.child_id = form.childId;
-  if (form.reminderMinutes !== initial.reminderMinutes) after.reminder_minutes = form.reminderMinutes;
+  if (!sameReminders(form.reminders, initial.reminders)) {
+    after.reminders = serializeReminders(form.reminders);
+    // The old single reminder is replaced by whatever the user picked now.
+    after.reminder_minutes = null;
+  }
 
   let startDate = seriesStartDate(event, tz);
   if (timingChanged(initial, form)) {
@@ -332,7 +362,7 @@ export function overrideColumnsOf(o: EventOverride | null): OverrideColumns {
 
 /**
  * "This event": the override row's columns after the edit. Fields not touched in the form keep the row's current
- * value; touched fields equal to the series' value become null. Repeat, child, reminder and all-day belong to
+ * value; touched fields equal to the series' value become null. Repeat, child, reminders and all-day belong to
  * the series and are not changed here.
  */
 export function planOccurrenceEdit(
