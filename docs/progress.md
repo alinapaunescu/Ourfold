@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D5: Today (2026-12-05)
 
-**Status:** ✅ built and checked on two Android emulators, waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-06.
 
 ### Built (tasks 1–8)
 - **Day parts** (`src/core/time/dayPart.ts`):
