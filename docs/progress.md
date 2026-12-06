@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D6: Calendar look (2026-12-06)
 
-**Status:** ✅ complete, waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-06.
 
 ### Built (tasks 1–5)
 - **Three views on phones: Day, Month and List** (`calendarStore.ts`: `'day' | 'month' | 'list'`, opens on Day).
