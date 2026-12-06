@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D9: The night look (2026-12-06)
 
-**Status:** ✅ complete, waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-06.
 
 ### Built (tasks 1–7, plus the two D8 suggestions)
 - **The night look** (`NightLookScreen.tsx`, route `/infant/night`) in `NightTheme`, with no app header or tab bar
