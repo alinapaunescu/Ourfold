@@ -103,15 +103,16 @@ describe('timers', () => {
     const { db, calls } = fakeDb();
     const writes = make(db);
     await writes.stopTimer(feed);
-    expect(calls[0]?.sql).toBe('UPDATE care_events SET ended_at = ?, data = ? WHERE id = ?');
+    expect(calls[0]?.sql).toBe('UPDATE care_events SET ended_at = ?, data = ?, stopped_by = ? WHERE id = ?');
     expect(calls[0]?.params[0]).toBe(NOW);
+    expect(calls[0]?.params[2]).toBe('alina');
     expect(JSON.parse(String(calls[0]?.params[1]))).toMatchObject({
       side: 'left',
       leftSeconds: 1200,
       rightSeconds: 0,
     });
     await writes.resumeTimer(feed);
-    expect(calls[1]?.params).toEqual([null, JSON.stringify(feed.data), 'feed']);
+    expect(calls[1]?.params).toEqual([null, JSON.stringify(feed.data), null, 'feed']);
   });
 
   it('switches the side of a running feed now', async () => {
@@ -147,14 +148,14 @@ describe('timers', () => {
     expect(result.started).toHaveLength(1);
     expect(result.stopped).toEqual([nap]);
     const [stop] = calls.filter((c) => c.sql.startsWith('UPDATE care_events SET ended_at'));
-    expect(stop?.params).toEqual([NOW, '{}', 'nap']);
+    expect(stop?.params).toEqual([NOW, '{}', 'alina', 'nap']);
 
     calls.length = 0;
     await writes.undoStart(result.started, result.stopped);
     expect(transactions).toBe(2);
     expect(calls).toEqual([
       { sql: 'UPDATE care_events SET deleted_at = ? WHERE id = ?', params: [NOW, result.started[0]] },
-      { sql: 'UPDATE care_events SET ended_at = ?, data = ? WHERE id = ?', params: [null, '{}', 'nap'] },
+      { sql: 'UPDATE care_events SET ended_at = ?, data = ?, stopped_by = ? WHERE id = ?', params: [null, '{}', null, 'nap'] },
     ]);
   });
 
@@ -206,6 +207,19 @@ describe('editing', () => {
       'UPDATE care_events SET child_id = ?, started_at = ?, ended_at = ?, edited_at = ? WHERE id = ?',
     );
     expect(calls[0]?.params).toEqual(['ben', later, later, NOW, 'e1']);
+  });
+
+  it('turning "Still running" off in the editor is a stop by this parent; on again clears the stopper', async () => {
+    const { db, calls } = fakeDb();
+    const writes = make(db);
+    const nap = sleep('2026-12-01T09:00:00Z', null, { id: 'nap' });
+    const end = instant('2026-12-01T09:45:00Z');
+    await writes.updateEntry(nap, { childId: nap.childId, value: nap, startedAt: nap.startedAt, endedAt: end });
+    expect(calls[0]?.sql).toBe('UPDATE care_events SET ended_at = ?, stopped_by = ?, edited_at = ? WHERE id = ?');
+    expect(calls[0]?.params).toEqual([end, 'alina', NOW, 'nap']);
+    const stopped = { ...nap, endedAt: end, stoppedBy: 'alina' };
+    await writes.updateEntry(stopped, { childId: nap.childId, value: nap, startedAt: nap.startedAt, endedAt: null });
+    expect(calls[1]?.params).toEqual([null, null, NOW, 'nap']);
   });
 
   it('an unchanged form writes nothing; delete and restore are soft', async () => {

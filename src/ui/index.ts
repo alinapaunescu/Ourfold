@@ -10,7 +10,7 @@ export { DateField, type DateFieldProps } from './DateField';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Fab, type FabProps } from './Fab';
 export { GroupedList, type GroupedListProps } from './GroupedList';
-export { hapticSuccess, hapticTap } from './haptics';
+export { announce, hapticLog, hapticSuccess, hapticTap } from './haptics';
 export { Icon, iconNames, type IconName, type IconProps, type IconWeight } from './Icon';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { ListRow, type ListRowProps, type ListRowVariant } from './ListRow';
@@ -46,5 +46,13 @@ export { useInlineUndo, type InlineUndo } from './useInlineUndo';
 export { FADE_MS, FadeView, type FadeViewProps } from './FadeView';
 export { FamilyMark, type FamilyMarkProps } from './FamilyMark';
 export { useUndoToastLift } from './undoToastStore';
+export {
+  UndoOfferProvider,
+  useUndoOffer,
+  useUndoOffers,
+  type ShowUndo,
+  type PendingUndo,
+  type UndoAction,
+} from './undoOffer';
 export { useUndo, type UndoOffer } from './useUndo';
 export * from './theme';

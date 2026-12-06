@@ -1,6 +1,6 @@
 // Smoke tests for the D3 UI kit: each component renders, carries its accessibility role and label, and calls back.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { BackHandler, StyleSheet, Text as RNText } from 'react-native';
+import { AccessibilityInfo, BackHandler, Pressable, StyleSheet, Text as RNText } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -24,6 +24,9 @@ import {
   palette,
   sizes,
   spacing,
+  UndoOfferProvider,
+  useInlineUndo,
+  useUndoOffers,
   useUndoToastLift,
 } from '..';
 
@@ -161,6 +164,66 @@ describe('Fab and UndoToast', () => {
 
     await screen.rerender(<Stage message={null} />);
     expect(fabBottom()).toBe(spacing.lg);
+  });
+});
+
+describe('screen Undo (D9)', () => {
+  function Card() {
+    const inline = useInlineUndo('Undo', 'card-undo');
+    return (
+      <>
+        <Pressable accessibilityRole="button" accessibilityLabel="Tick" onPress={() => inline.show('Chore done', undo)} />
+        {inline.element}
+      </>
+    );
+  }
+  const undo = jest.fn();
+  function Stage({ withScreen }: { withScreen: boolean }) {
+    const offers = useUndoOffers({ undoLabel: 'Undo', undoAvailable: 'Undo available.' });
+    return (
+      <SafeAreaProvider initialMetrics={metrics}>
+        {withScreen ? (
+          <UndoOfferProvider show={offers.show}>
+            <Card />
+          </UndoOfferProvider>
+        ) : (
+          <Card />
+        )}
+        {offers.toast}
+      </SafeAreaProvider>
+    );
+  }
+
+  beforeEach(() => undo.mockClear());
+
+  it('a card inside a screen offer hands its Undo to the floating toast, announced once', async () => {
+    const spoken = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await render(<Stage withScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Tick' }));
+    expect(screen.queryByTestId('card-undo')).toBeNull();
+    expect(screen.getByTestId('screen-undo')).toBeTruthy();
+    expect(spoken).toHaveBeenCalledWith('Chore done. Undo available.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('screen-undo')).toBeNull();
+    spoken.mockRestore();
+  });
+
+  it('without a screen offer the card draws its own line', async () => {
+    await render(<Stage withScreen={false} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Tick' }));
+    expect(screen.getByTestId('card-undo')).toBeTruthy();
+    expect(screen.queryByTestId('screen-undo')).toBeNull();
+  });
+
+  it('a toast with nothing to undo only says what happened', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <UndoToast message="Saved" undoLabel="Undo" onDismiss={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText('Saved')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });
 

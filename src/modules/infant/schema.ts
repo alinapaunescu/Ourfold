@@ -22,6 +22,7 @@ export const infantTables = {
       data: column.text,
       logged_by: column.text,
       edited_at: column.text,
+      stopped_by: column.text,
       ...audit,
     },
     { indexes: { family: ['family_id'], child: ['child_id'] } },

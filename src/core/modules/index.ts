@@ -22,6 +22,7 @@ export { moveHomeRow, pinnedModule, planHomeRows, planPin, visiblePinnedTab, typ
 export { tabName, useHomeNotice, useOpenModule, usePinning, type Pinning } from './pinning';
 export { ModuleRootScreen, type ModuleRootScreenProps } from './shell/ModuleRootScreen';
 export { useIsTabRoot } from './shell/pinnedTab';
+export { useAppHeader, type AppHeaderOptions } from './shell/useAppHeader';
 export { MINUTE_MS, SECOND_MS, useDayPart, useNow, useToday, useTodayOn } from './useNow';
 export {
   PRESET_IDS,

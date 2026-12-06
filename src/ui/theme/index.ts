@@ -1,4 +1,5 @@
-import { createContext, createElement, useContext, type ReactNode } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { Fragment, createContext, createElement, useContext, type ReactNode } from 'react';
 import { Platform, useColorScheme, type ViewStyle } from 'react-native';
 
 import { useThemePreference, type ThemePreference } from './preferenceStore';
@@ -56,11 +57,16 @@ export function resolveScheme(
 const NightContext = createContext(false);
 
 /**
- * Forces the night colours for everything inside it (the 3 a.m. Baby screen, D9; Today at night, D5). `on={false}`
- * keeps the same tree with the usual colours, so switching doesn't remount what is inside.
+ * Forces the night colours for everything inside it (the 3 a.m. Baby screen, D9; Today at night, D5), with a
+ * light-on-dark status bar while it is on. `on={false}` keeps the same tree with the usual colours, so switching
+ * doesn't remount what is inside.
  */
 export function NightTheme({ children, on = true }: { children: ReactNode; on?: boolean }) {
-  return createElement(NightContext.Provider, { value: on }, children);
+  return createElement(
+    NightContext.Provider,
+    { value: on },
+    createElement(Fragment, null, on ? createElement(StatusBar, { style: 'light' }) : null, children),
+  );
 }
 
 /** The effective theme: night inside `NightTheme`, else the person's light/dark choice, else the system. */

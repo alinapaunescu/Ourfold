@@ -8,11 +8,12 @@ import { useCallback } from 'react';
 
 import { useModuleContext } from '@/core/modules';
 import type { Instant } from '@/core/time';
-import { hapticSuccess, hapticTap } from '@/ui';
+import { hapticLog, hapticTap } from '@/ui';
 
-import type { DiaperKind, Side, TypedCareData } from '../logic/dataSchemas';
+import type { DiaperKind, MedicationData, Side, TypedCareData } from '../logic/dataSchemas';
 import { startBreastfeedData, type CareEvent, type MergeGroup } from '../logic/timers';
 import { useInfantWrites } from '../repo';
+import { useMyStops } from './myStops';
 import { useCareText } from './useCareText';
 import { useInfantChildren } from './useInfantChildren';
 
@@ -29,6 +30,8 @@ export function useCareActions(feedback: Feedback, running: readonly CareEvent[]
   const { targets, selected, nameOf } = useInfantChildren();
   const text = useCareText();
   const { t } = text;
+  const rememberStops = useMyStops((state) => state.add);
+  const forgetStops = useMyStops((state) => state.remove);
 
   const forWhom = useCallback(
     (what: string, childIds: readonly string[], key: 'logged' | 'started') => {
@@ -47,7 +50,7 @@ export function useCareActions(feedback: Feedback, running: readonly CareEvent[]
       const ids = childIds ?? targets.map((child) => child.id);
       if (ids.length === 0) return;
       const created = await writes.logMoment(ids, value);
-      hapticSuccess();
+      hapticLog();
       feedback(forWhom(what, ids, 'logged'), async () => {
         for (const id of created) await writes.deleteEntry(id);
       });
@@ -63,7 +66,8 @@ export function useCareActions(feedback: Feedback, running: readonly CareEvent[]
         (event) => event.type === ends && event.endedAt === null && ids.includes(event.childId),
       );
       const { started, stopped } = await writes.startTimer(ids, value, at, end);
-      hapticSuccess();
+      rememberStops(stopped.map((event) => event.id));
+      hapticLog();
       if (started.length === 0) {
         feedback(t('infant.toast.alreadyRunning', { what }));
         return;
@@ -73,10 +77,13 @@ export function useCareActions(feedback: Feedback, running: readonly CareEvent[]
         stopped.length > 0
           ? t('infant.toast.andStopped', { started: message, stopped: t(`infant.toast.stoppedToo.${ends}`) })
           : message,
-        () => writes.undoStart(started, stopped),
+        async () => {
+          forgetStops(stopped.map((event) => event.id));
+          await writes.undoStart(started, stopped);
+        },
       );
     },
-    [running, writes, feedback, forWhom, text, t],
+    [running, writes, feedback, forWhom, text, t, rememberStops, forgetStops],
   );
 
   return {
@@ -105,12 +112,21 @@ export function useCareActions(feedback: Feedback, running: readonly CareEvent[]
         { type: 'bottle', data: { ml, content } },
         t('infant.toast.bottle', { ml }),
       ),
+    /** A dose of a medicine the parent entered before, for the baby shown only (never "for both"). */
+    logDose: (data: MedicationData) =>
+      logMoment(
+        { type: 'medication', data },
+        `${text.what('medication')} · ${data.name}`,
+        selected ? [selected.id] : [],
+      ),
     stop: async (event: CareEvent, at?: Instant) => {
       await writes.stopTimer(event, at);
-      hapticSuccess();
-      feedback(t('infant.toast.stopped', { what: text.what(event.type) }), () =>
-        writes.resumeTimer(event),
-      );
+      rememberStops([event.id]);
+      hapticLog();
+      feedback(t('infant.toast.stopped', { what: text.what(event.type) }), async () => {
+        forgetStops([event.id]);
+        await writes.resumeTimer(event);
+      });
     },
     switchSide: async (event: CareEvent, side: Side) => {
       await writes.switchSide(event, side);
@@ -118,7 +134,7 @@ export function useCareActions(feedback: Feedback, running: readonly CareEvent[]
     },
     merge: async (group: MergeGroup) => {
       await writes.mergeTimers(group);
-      hapticSuccess();
+      hapticLog();
       feedback(t('infant.toast.merged'), async () => {
         for (const event of group.remove) await writes.restoreEntry(event.id);
       });

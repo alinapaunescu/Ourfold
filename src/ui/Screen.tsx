@@ -10,6 +10,8 @@ export interface ScreenProps {
   scroll?: boolean;
   /** Safe-area edges to pad. Screens under a header usually omit 'top'. */
   edges?: readonly Edge[];
+  /** Drawn over the content (outside the scroll view), such as an UndoToast. */
+  overlay?: ReactNode;
   testID?: string;
 }
 
@@ -17,7 +19,7 @@ export interface ScreenProps {
  * Every screen's root. Handles safe areas, which Android edge-to-edge requires (R38),
  * and the themed background.
  */
-export function Screen({ children, scroll = true, edges = ['top', 'bottom'], testID }: ScreenProps) {
+export function Screen({ children, scroll = true, edges = ['top', 'bottom'], overlay, testID }: ScreenProps) {
   const { colors } = useTheme();
   const content = scroll ? (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -34,6 +36,7 @@ export function Screen({ children, scroll = true, edges = ['top', 'bottom'], tes
       style={[styles.fill, { backgroundColor: colors.background }]}
     >
       {content}
+      {overlay}
     </SafeAreaView>
   );
 }

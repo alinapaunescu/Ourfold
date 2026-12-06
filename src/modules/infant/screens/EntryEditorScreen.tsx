@@ -8,7 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useModuleContext } from '@/core/modules';
+import { useAppHeader, useModuleContext, type AppHeaderOptions } from '@/core/modules';
 import {
   combineLocal,
   instantToMillis,
@@ -25,12 +25,14 @@ import {
   DateField,
   EmptyState,
   LoadingView,
+  NightTheme,
   Screen,
   TextField,
   Text,
   TimeField,
   ToggleRow,
   hapticSuccess,
+  palette,
   spacing,
 } from '@/ui';
 
@@ -422,7 +424,10 @@ export default function EntryEditorScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { clock } = useModuleContext();
-  const params = useLocalSearchParams<{ id?: string; type?: string; from?: string }>();
+  const params = useLocalSearchParams<{ id?: string; type?: string; from?: string; night?: string }>();
+  // Opened from the night look (D9): the same form in the night colours, header included (no white at night).
+  const night = params.night === '1';
+  useAppHeader(night ? NIGHT_HEADER : null);
   const id = typeof params.id === 'string' ? params.id : null;
   const from = typeof params.from === 'string' && id === null ? params.from : null;
   const copy = useCareEvent(from ?? '');
@@ -431,21 +436,31 @@ export default function EntryEditorScreen() {
   const { event, isLoading } = useCareEvent(id ?? '');
   const [now] = useState(() => clock.now());
 
+  let content: ReactNode;
   if ((id !== null && isLoading) || (from !== null && copy.isLoading)) {
-    return <LoadingView label={t('common.loading')} />;
+    content = <LoadingView label={t('common.loading')} />;
+  } else if (id !== null && event === null) {
+    content = <EmptyState title={t('infant.editor.notFound')} />;
+  } else {
+    content = (
+      <EntryForm
+        key={event?.id ?? copy.event?.id ?? 'new'}
+        event={event}
+        copy={copy.event}
+        initialType={initialType}
+        now={now}
+        onDone={() => router.back()}
+      />
+    );
   }
-  if (id !== null && event === null) return <EmptyState title={t('infant.editor.notFound')} />;
-  return (
-    <EntryForm
-      key={event?.id ?? copy.event?.id ?? 'new'}
-      event={event}
-      copy={copy.event}
-      initialType={initialType}
-      now={now}
-      onDone={() => router.back()}
-    />
-  );
+  return <NightTheme on={night}>{content}</NightTheme>;
 }
+
+const NIGHT_HEADER: AppHeaderOptions = {
+  headerStyle: { backgroundColor: palette.night.background },
+  headerTintColor: palette.night.text,
+  headerShadowVisible: false,
+};
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md, flexWrap: 'wrap' },

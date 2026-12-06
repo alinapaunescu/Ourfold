@@ -25,6 +25,8 @@ export type CareEvent = TypedCareData & {
   loggedTz: TimeZoneId;
   loggedBy: string | null;
   editedAt: Instant | null;
+  /** Who stopped a timer (stamped by the server; the earliest stop's stopper wins). Null while running. */
+  stoppedBy: string | null;
 };
 
 export function elapsedMs(startedAt: Instant, now: Instant): number {
@@ -174,4 +176,30 @@ export function stopInstantAt(
     if (ms <= startMs) return null;
   }
   return null;
+}
+
+/** "Sam stopped it at 03:21" shows for this long after the stop. */
+export const STOPPED_BY_OTHER_FOR_MS = 30 * 60_000;
+
+/**
+ * Timers this phone stopped where the partner's earlier stop won (the server keeps the earliest stop and its
+ * stopper): stopped by someone else, within the last 30 minutes, newest first.
+ */
+export function stoppedByOther(
+  events: readonly CareEvent[],
+  myStops: ReadonlySet<string>,
+  userId: string,
+  now: Instant,
+): (CareEvent & { endedAt: Instant; stoppedBy: string })[] {
+  const nowMs = instantToMillis(now);
+  return events
+    .filter(
+      (event): event is CareEvent & { endedAt: Instant; stoppedBy: string } =>
+        myStops.has(event.id) &&
+        event.endedAt !== null &&
+        event.stoppedBy !== null &&
+        event.stoppedBy !== userId &&
+        nowMs - instantToMillis(event.endedAt) <= STOPPED_BY_OTHER_FOR_MS,
+    )
+    .sort((a, b) => instantToMillis(b.endedAt) - instantToMillis(a.endedAt));
 }

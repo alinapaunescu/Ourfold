@@ -78,7 +78,8 @@
     "clear": "Clear",
     "saveFailed": "That didn't save. Please try again.",
     "undo": "Undo",
-    "delete": "Delete"
+    "delete": "Delete",
+    "undoAvailable": "Undo available."
   },
   "configError": {
     "title": "Ourfold isn’t set up yet",
@@ -1012,6 +1013,31 @@
       "nextFrom": "Your interval allows the next dose from {{time}}",
       "logHint": "Logs a dose with the same details",
       "yours": "Name, dose and interval come from you, from the label or your doctor. Ourfold never suggests them."
+    },
+    "night": {
+      "open": "Night",
+      "openLabel": "Open the night look",
+      "dayLook": "Day look",
+      "dayLookLabel": "Back to the day look. Timers keep running.",
+      "lastFeed": "Last feed {{ago}} ago · {{time}} · {{how}}",
+      "feedingNow": "Feeding now",
+      "noFeed": "No feed logged yet",
+      "nextSide": "Next side",
+      "agoMinutes_one": "{{count}} min",
+      "agoMinutes_other": "{{count}} min",
+      "agoHours": "{{hours}} h {{minutes}}",
+      "next": "Next",
+      "feedLabel": "Start feed, {{side}} side",
+      "feedNextLabel": "Start feed, {{side}} side, next side",
+      "asleep": "asleep",
+      "feeding": "feeding {{side}}",
+      "whoWhat": "{{name}} · {{what}}",
+      "switchTo": "Switch to {{side}}",
+      "stoppedByOther": "{{what}} · {{name}} stopped it at {{time}}",
+      "someone": "Someone",
+      "doseLine": "{{dose}} {{unit}}",
+      "logDose": "Log a dose",
+      "otherMedicine": "Another medicine"
     }
   }
 }

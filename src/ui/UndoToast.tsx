@@ -17,13 +17,23 @@ export interface UndoToastProps {
   /** null hides the toast. A new message restarts the timer. */
   message: string | null;
   undoLabel: string;
-  onUndo: () => void;
+  /** Without it the toast only says what happened (nothing to undo). */
+  onUndo?: (() => void) | null;
   /** Called when the toast times out (or is replaced); the change it offered to undo stays. */
   onDismiss: () => void;
   testID?: string;
+  /** False when the screen announces the offer itself (useUndoOffers), so it isn't read twice. */
+  liveRegion?: boolean;
 }
 
-export function UndoToast({ message, undoLabel, onUndo, onDismiss, testID = 'undo-toast' }: UndoToastProps) {
+export function UndoToast({
+  message,
+  undoLabel,
+  onUndo,
+  onDismiss,
+  testID = 'undo-toast',
+  liveRegion = true,
+}: UndoToastProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const setLift = useUndoToastLift((state) => state.setLift);
@@ -51,23 +61,26 @@ export function UndoToast({ message, undoLabel, onUndo, onDismiss, testID = 'und
       <View style={[styles.toast, raised, { backgroundColor: colors.inverseSurface }]}>
         <Text
           style={[styles.message, { color: colors.inverseText }]}
-          accessibilityLiveRegion="polite"
-          accessibilityRole="alert"
+          {...(liveRegion
+            ? { accessibilityLiveRegion: 'polite' as const, accessibilityRole: 'alert' as const }
+            : {})}
         >
           {message}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={undoLabel}
-          onPress={onUndo}
-          testID={`${testID}-undo`}
-          style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}
-        >
-          <Icon name="undo" size={18} color={colors.inversePrimary} weight="bold" />
-          <Text variant="label" style={{ color: colors.inversePrimary }}>
-            {undoLabel}
-          </Text>
-        </Pressable>
+        {onUndo ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={undoLabel}
+            onPress={onUndo}
+            testID={`${testID}-undo`}
+            style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Icon name="undo" size={18} color={colors.inversePrimary} weight="bold" />
+            <Text variant="label" style={{ color: colors.inversePrimary }}>
+              {undoLabel}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );

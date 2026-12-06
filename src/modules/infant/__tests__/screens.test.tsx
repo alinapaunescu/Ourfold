@@ -26,6 +26,8 @@ import HistoryScreen from '../screens/HistoryScreen';
 import InfantScreen from '../screens/InfantScreen';
 import MeasurementEditorScreen from '../screens/MeasurementEditorScreen';
 import MedicineScreen from '../screens/MedicineScreen';
+import NightLookScreen from '../screens/NightLookScreen';
+import { useMyStops } from '../components/myStops';
 
 // --- boundaries -------------------------------------------------------------------------------------------
 
@@ -72,11 +74,18 @@ jest.mock('@powersync/react', () => {
 });
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+const mockSetOptions = jest.fn();
+const mockNavigation = { getParent: () => ({ setOptions: mockSetOptions }) };
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
   useIsFocused: () => true,
+  useNavigation: () => mockNavigation,
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    useEffect(effect, [effect]);
+  },
 }));
 
 // --- fixtures ---------------------------------------------------------------------------------------------
@@ -153,7 +162,9 @@ beforeEach(() => {
   mockRouter.push.mockClear();
   mockRouter.back.mockClear();
   ctxValue = context([ADA]);
-  useChildStore.setState({ selectedChildId: null, logForAll: false });
+  useChildStore.setState({ selectedChildId: null, logForAll: false, nightShownAt: null });
+  useMyStops.setState({ ids: new Set() });
+  mockSetOptions.mockClear();
 });
 
 // --- manifest ---------------------------------------------------------------------------------------------
@@ -240,7 +251,7 @@ describe('baby card (quick log)', () => {
     await show(<BabyCard />);
     expect(screen.getByText('Asleep for 1 h')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('quick-wake'));
-    expect(writes('UPDATE care_events SET ended_at')[0]?.params).toEqual([clock.now(), '{}', 's1']);
+    expect(writes('UPDATE care_events SET ended_at')[0]?.params).toEqual([clock.now(), '{}', 'alina', 's1']);
   });
 
   it('logs for both babies when "log for both" is on', async () => {
@@ -322,12 +333,12 @@ describe('baby screen (D8)', () => {
     await fireEvent.press(screen.getByTestId('quick-feed-left'));
     const [insert] = writes('INSERT INTO care_events');
     expect(insert?.params.slice(2, 4)).toEqual(['ada', 'breastfeed']);
-    expect(writes('UPDATE care_events SET ended_at')[0]?.params).toEqual([clock.now(), '{}', 's1']);
+    expect(writes('UPDATE care_events SET ended_at')[0]?.params).toEqual([clock.now(), '{}', 'alina', 's1']);
     expect(screen.getByText('Breastfeed started · sleep stopped')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('infant-undo'));
     expect(writes('UPDATE care_events SET deleted_at')[0]?.params[1]).toBe(insert?.params[0]);
-    expect(writes('UPDATE care_events SET ended_at')[1]?.params).toEqual([null, '{}', 's1']);
+    expect(writes('UPDATE care_events SET ended_at')[1]?.params).toEqual([null, '{}', null, 's1']);
   });
 
   it('a sleep started during a feed stops the feed', async () => {
@@ -340,7 +351,7 @@ describe('baby screen (D8)', () => {
     await show(<InfantPanel />);
     await fireEvent.press(screen.getByTestId('quick-sleep'));
     const [stop] = writes('UPDATE care_events SET ended_at');
-    expect(stop?.params[2]).toBe('f1');
+    expect(stop?.params[3]).toBe('f1');
     expect(JSON.parse(String(stop?.params[1]))).toMatchObject({ leftSeconds: 1200 });
     expect(screen.getByText('Sleep started · feed stopped')).toBeTruthy();
   });
@@ -390,7 +401,7 @@ describe('baby screen (D8)', () => {
     await fireEvent.press(screen.getByTestId('timer-still-stop-s1'));
     const [stop] = writes('UPDATE care_events SET ended_at');
     expect(String(stop?.params[0])).toMatch(/^2026-12-01T10:00:00(\.000)?Z$/);
-    expect(stop?.params[2]).toBe('s1');
+    expect(stop?.params[3]).toBe('s1');
   });
 
   it('does not ask before 14 h', async () => {
@@ -435,6 +446,141 @@ describe('baby screen (D8)', () => {
     await show(<InfantScreen />);
     expect(screen.getByTestId('infant-screen')).toBeTruthy();
     expect(screen.getByText(/corrected · /)).toBeTruthy();
+  });
+});
+
+describe('night look (D9)', () => {
+  const NIGHT = new FixedClock(instant('2026-12-02T01:00:00Z')); // 03:00 in Bucharest
+  const atNight = () => {
+    const value = context([ADA]);
+    ctxValue = { ...value, ctx: { ...value.ctx, clock: NIGHT } };
+  };
+
+  it('hides the app header and says when the last feed was, with the next side marked', async () => {
+    atNight();
+    mockRows.care = [
+      careRow('f0', 'breastfeed', '2026-12-01T22:50:00Z', '2026-12-01T23:05:00Z', {
+        side: 'left',
+        switches: [{ side: 'left', at: '2026-12-01T22:50:00Z' }],
+      }),
+    ];
+    await show(<NightLookScreen />);
+    expect(mockSetOptions).toHaveBeenCalledWith({ headerShown: false });
+    expect(screen.getByTestId('night-feed-line').props.children).toBe('Last feed 2 h 10 ago · 12:50 AM · left');
+    expect(screen.getByLabelText('Start feed, Right side, next side')).toBeTruthy();
+    expect(screen.getByLabelText('Start feed, Left side')).toBeTruthy();
+    expect(useChildStore.getState().nightShownAt).toBe(NIGHT.now());
+  });
+
+  it('starts a feed with one press; Undo sits in the footer in place of "Day look"', async () => {
+    atNight();
+    await show(<NightLookScreen />);
+    expect(screen.getByTestId('night-day-look')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('night-feed-left'));
+    const [insert] = writes('INSERT INTO care_events');
+    expect(insert?.params.slice(2, 4)).toEqual(['ada', 'breastfeed']);
+    expect(writes('INSERT INTO care_events')).toHaveLength(1);
+    expect(screen.getByTestId('night-undo-bar')).toBeTruthy();
+    expect(screen.queryByTestId('night-day-look')).toBeNull();
+    await fireEvent.press(screen.getByTestId('night-undo'));
+    expect(writes('UPDATE care_events SET deleted_at')[0]?.params[1]).toBe(insert?.params[0]);
+    expect(screen.getByTestId('night-day-look')).toBeTruthy();
+  });
+
+  it('logs a diaper in two presses and a bottle in two', async () => {
+    atNight();
+    mockRows.care = [careRow('b0', 'bottle', '2026-12-01T21:00:00Z', '2026-12-01T21:00:00Z', { ml: 90, content: 'formula' })];
+    await show(<NightLookScreen />);
+    await fireEvent.press(screen.getByTestId('night-diaper'));
+    await fireEvent.press(screen.getByTestId('night-diaper-wet'));
+    await fireEvent.press(screen.getByTestId('night-bottle'));
+    await fireEvent.press(screen.getByTestId('bottle-save'));
+    expect(writes('INSERT INTO care_events').map((c) => c.params[3])).toEqual(['diaper', 'bottle']);
+  });
+
+  it('logs a medicine dose in three presses (More, the medicine, Log a dose)', async () => {
+    atNight();
+    mockRows.care = [dropsAt('2026-12-01T18:00:00Z')];
+    await show(<NightLookScreen />);
+    await fireEvent.press(screen.getByTestId('night-more'));
+    expect(screen.queryByTestId('more-growth')).toBeNull();
+    await fireEvent.press(screen.getByTestId('more-medicine-m1'));
+    expect(writes('INSERT INTO care_events')).toHaveLength(0);
+    expect(screen.getByText('2.5 ml')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('more-log-dose'));
+    const [insert] = writes('INSERT INTO care_events');
+    expect(insert?.params[3]).toBe('medication');
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('opens the short forms in the night colours from More', async () => {
+    atNight();
+    await show(<NightLookScreen />);
+    await fireEvent.press(screen.getByTestId('night-more'));
+    await fireEvent.press(screen.getByTestId('more-temperature'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/infant/entry/new?type=temperature&night=1');
+  });
+
+  it('shows a running feed with big Switch and Stop; leaving writes nothing, so the timer keeps running', async () => {
+    atNight();
+    mockRows.care = [
+      careRow('f1', 'breastfeed', '2026-12-02T00:40:00Z', null, {
+        side: 'left',
+        switches: [{ side: 'left', at: '2026-12-02T00:40:00Z' }],
+      }),
+    ];
+    const view = await show(<NightLookScreen />);
+    expect(screen.getByTestId('night-running-f1')).toBeTruthy();
+    expect(screen.getByText('Switch to Right')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('night-day-look'));
+    expect(mockRouter.back).toHaveBeenCalled();
+    view.unmount();
+    expect(mockCalls.filter((c) => !c.sql.startsWith('SELECT'))).toEqual([]);
+  });
+
+  it('stops a sleep with one press, as this parent', async () => {
+    atNight();
+    mockRows.care = [careRow('s1', 'sleep', '2026-12-01T22:00:00Z', null, {})];
+    await show(<NightLookScreen />);
+    await fireEvent.press(screen.getByTestId('night-stop-s1'));
+    expect(writes('UPDATE care_events SET ended_at')[0]?.params).toEqual([NIGHT.now(), '{}', 'alina', 's1']);
+    expect(useMyStops.getState().ids.has('s1')).toBe(true);
+  });
+
+  it('says so when the partner had already stopped it (the server kept the earlier stop)', async () => {
+    atNight();
+    useMyStops.setState({ ids: new Set(['s1']) });
+    mockRows.members = [{ id: 'm2', user_id: 'alex', role: 'adult', display_name: 'Sam', color: null }];
+    mockRows.care = [careRow('s1', 'sleep', '2026-12-01T22:00:00Z', '2026-12-02T00:58:00Z', {}, { stopped_by: 'alex' })];
+    await show(<NightLookScreen />);
+    expect(screen.getByText('Sleep · Sam stopped it at 2:58 AM')).toBeTruthy();
+  });
+});
+
+describe('baby screen night button (D9)', () => {
+  it('opens the night look by hand', async () => {
+    await show(<InfantScreen />);
+    expect(mockRouter.push).not.toHaveBeenCalled(); // noon
+    await fireEvent.press(screen.getByTestId('infant-night'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/infant/night');
+  });
+
+  const atThree = () => {
+    const value = context([ADA]);
+    ctxValue = { ...value, ctx: { ...value.ctx, clock: new FixedClock(instant('2026-12-02T01:00:00Z')) } };
+  };
+
+  it('opens in the night look by itself at 03:00', async () => {
+    atThree();
+    await show(<InfantScreen />);
+    expect(mockRouter.push).toHaveBeenCalledWith('/infant/night');
+  });
+
+  it('stays in the day look after leaving the night look the same night', async () => {
+    atThree();
+    useChildStore.setState({ nightShownAt: instant('2026-12-02T00:30:00Z') });
+    await show(<InfantScreen />);
+    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 });
 

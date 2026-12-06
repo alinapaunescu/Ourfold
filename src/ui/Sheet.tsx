@@ -11,7 +11,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from './Text';
-import { minTouchTarget, radii, spacing, useTheme } from './theme';
+import { NightTheme, minTouchTarget, radii, spacing, useTheme } from './theme';
 
 export interface SheetProps {
   open: boolean;
@@ -25,12 +25,17 @@ export interface SheetProps {
 
 function Backdrop(props: BottomSheetBackdropProps) {
   return (
-    <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior="close" />
+    <BottomSheetBackdrop
+      {...props}
+      appearsOnIndex={0}
+      disappearsOnIndex={-1}
+      pressBehavior="close"
+    />
   );
 }
 
 export function Sheet({ open, onClose, title, action, children, testID }: SheetProps) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const sheet = useRef<BottomSheetModal>(null);
   // Only a sheet that is showing may be dismissed: dismissing one that was never presented leaves the library
   // "dismissing", and then the next present() does nothing (the first tap on "+" after launch did nothing).
@@ -69,32 +74,35 @@ export function Sheet({ open, onClose, title, action, children, testID }: SheetP
       backgroundStyle={{ backgroundColor: colors.surface, borderRadius: radii.sheet }}
       handleIndicatorStyle={{ backgroundColor: colors.border }}
     >
-      <BottomSheetView style={styles.content} {...(testID ? { testID } : {})}>
-        {title || action ? (
-          <View style={styles.header}>
-            {title ? (
-              <Text variant="heading" style={styles.title}>
-                {title}
-              </Text>
-            ) : (
-              <View style={styles.title} />
-            )}
-            {action ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={action.label}
-                onPress={action.onPress}
-                style={styles.action}
-              >
-                <Text variant="label" color="primary">
-                  {action.label}
+      {/* The sheet is drawn in a portal at the app's root: carry the night colours over (no white sheet at night). */}
+      <NightTheme on={scheme === 'night'}>
+        <BottomSheetView style={styles.content} {...(testID ? { testID } : {})}>
+          {title || action ? (
+            <View style={styles.header}>
+              {title ? (
+                <Text variant="heading" style={styles.title}>
+                  {title}
                 </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-        {children}
-      </BottomSheetView>
+              ) : (
+                <View style={styles.title} />
+              )}
+              {action ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={action.label}
+                  onPress={action.onPress}
+                  style={styles.action}
+                >
+                  <Text variant="label" color="primary">
+                    {action.label}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          {children}
+        </BottomSheetView>
+      </NightTheme>
     </BottomSheetModal>
   );
 }

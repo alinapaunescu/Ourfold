@@ -12,6 +12,7 @@ import { BabySummary } from './BabySummary';
 import { ChildSwitcher } from './ChildSwitcher';
 import { QuickButtons } from './QuickButtons';
 import { RunningTimers } from './RunningTimers';
+import { StoppedByOther } from './StoppedByOther';
 import { TodayLog } from './TodayLog';
 import { useBabyData } from './useBabyData';
 import { useInfantChildren } from './useInfantChildren';
@@ -74,6 +75,7 @@ export function InfantPanel() {
           <RunningTimers timers={running} now={now} feedback={undo.show} />
         </Card>
       ) : null}
+      <StoppedByOther events={events} now={now} />
       <BabySummary events={events} now={now} timeZone={timeZone} />
       <QuickButtons events={events} running={running} now={now} feedback={undo.show} />
       {undo.element}

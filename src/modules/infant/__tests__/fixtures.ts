@@ -29,6 +29,7 @@ export function care(
     loggedTz: extra.loggedTz ?? timeZoneId('Europe/Bucharest'),
     loggedBy: extra.loggedBy === undefined ? ALINA : extra.loggedBy,
     editedAt: extra.editedAt ?? null,
+    stoppedBy: extra.stoppedBy ?? null,
   };
 }
 

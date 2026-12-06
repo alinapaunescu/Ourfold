@@ -80,6 +80,146 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D9: The night look (2026-12-06)
+
+**Status:** ✅ complete, waiting for the owner's approval.
+
+### Built (tasks 1–7, plus the two D8 suggestions)
+- **The night look** (`NightLookScreen.tsx`, route `/infant/night`) in `NightTheme`, with no app header or tab bar
+  (`useAppHeader`, new in `core/modules/shell`) and a light-on-dark status bar. Top to bottom:
+  - the twins' name switch;
+  - the baby's name, "Last feed 2 h 04 ago · 5:46 PM · bottle" (or "Feeding now"), and "Next side Right";
+  - "Sleep · Alex stopped it at 7:52 PM" when it applies (below);
+  - anything running, as a strip with the elapsed time, a big **Switch to Right** (feeds) and **Stop** or
+    **Woke up**, and "Still going?" when long;
+  - in the lower part of the screen, four big tiles (104 pt high, bold glyphs): **Left**, **Right** (the next side
+    marked "Next"), **Sleep** or **Woke up**, **Diaper**; then **Bottle** and **More** (58 pt).
+  - No charts, no history.
+- **Taps:**
+  - a feed: 1;
+  - a diaper: 2 (a sheet of three big tiles);
+  - a bottle: 2 (the D8 sheet; the first bottle ever opens the form);
+  - a medicine: 3 (More → the medicine → **Log a dose**, a step inside the sheet with the dose and the calm
+    interval line);
+  - temperature, pumping, a note, a bath: More, then the short form, which opens in the night colours (`night=1`:
+    the editor's header and body are dark). At night, More hides growth and solids.
+- **Undo at night is a footer row**, in the same place as "Day look", so nothing moves: 6 s, then "Day look" again.
+- **One light haptic per log** (`hapticLog`: Android `CONFIRM`, iOS light impact). Never a sound.
+- **Turning it on:**
+  - by hand: a **Night** button in the Baby header;
+  - by itself: between 22:00 and 06:00 on the family's wall clock, once per night (after "Day look" or back, it
+    stays in the day look until the next night);
+  - decided by the pure `shouldShowNightLook({ now, tz, prefs, onDuty })` in `core/time/nightLook.ts`. `onDuty` is
+    `null` until Night shifts (Phase 12); `prefs.window` can be changed or turned off once Settings has it (D12).
+- **Leaving never stops a timer.** "Day look" and Android back only go back; Android back closes an open sheet
+  first.
+- **Accessibility:**
+  - labels such as "Start feed, Right side, next side";
+  - after a log, screen readers hear "Breastfeed started. Undo available." (`announce`, once; the toast's live
+    region is off when the screen announces);
+  - from 130% text the tiles sit one per row.
+- **D8 suggestion (a): the earliest stop wins, and the other phone says so.**
+  - Migration `0019_care_stopped_by.sql`: `care_events.stopped_by` (the user, set null when the account goes).
+    The server's care rule now stamps who stopped a timer:
+    - a stop arriving later than one already kept keeps the earlier end and its stopper;
+    - an earlier stop arriving last wins, with its stopper;
+    - resuming clears it; an edit keeps it.
+  - The app writes `stopped_by` with every stop and clears it on Undo or resume. It remembers which timers this
+    phone stopped (in memory). When one comes back stopped by the partner, the Baby screen and the night look show
+    "Sleep · Alex stopped it at 7:52 PM" for 30 minutes. Calm, not a warning.
+- **D8 suggestion (b): Undo floats over the content.**
+  - New kit pieces: `useUndoOffers` (one offer per screen, 6 s, with the announcement), `UndoOfferProvider` /
+    `useUndoOffer`, and a `Screen` / `ModuleScreen` `overlay`.
+  - The Baby screen and Today draw the toast over their content. The cards inside (the quick log, running timers,
+    chores, "asked" tasks) hand their Undo to it, so the screen never moves when an offer comes or goes. Outside
+    such a screen, the cards still draw their own line.
+  - `UndoToast` can show a message with no Undo button (`onUndo` optional).
+- **Night palette:** `primary` is now the night terracotta (`#E9A27F`, text `#0E0C08`, from the design's `.t-n`),
+  so the big night actions are warm, not green. Sheets follow the night look (their portal is wrapped in
+  `NightTheme`).
+- Strings: `infant.night.*` and `common.undoAvailable` in `en.json`.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1064 tests**, all 6 time zones.
+- pgTAP: `supabase/tests/100-care-stopped-by.sql` (12 assertions: who stops, a later stop keeps the earlier one and
+  its stopper, an earlier stop arriving last wins, resume clears, edits keep, the foreign key sets null). The whole
+  suite: 236 assertions in 12 files, PASS (local stack).
+- New and changed tests:
+  - `core/time/__tests__/nightLook.test.ts`: the window edges in Bucharest, UTC, Kolkata (+5:30) and Auckland; both
+    DST nights in New York and London's October night (01:30 twice is night both times); the duty override; the
+    window off; a window inside one day; from = to; a property that a crossing window is the complement of the same
+    window turned round;
+  - `infant/__tests__/night.test.ts`: "2 h 04", opening once per night, a hand-opened evening look doesn't count,
+    the duty rule, `stoppedByOther` (only this phone's stops, only the partner's, 30 minutes, newest first);
+  - `infant/__tests__/repo.test.ts`: every stop writes `stopped_by`, Undo and resume clear it, and the editor's
+    "Still running" off / on;
+  - `infant/__tests__/screens.test.tsx`: the night look hides the header and marks the next side; **one press
+    starts a feed**, with Undo in the footer in place of "Day look"; diaper 2 presses, bottle 2; medicine 3 (nothing
+    is logged before "Log a dose"); short forms open with `night=1`; Switch and Stop in the running strip; leaving
+    writes nothing; one press stops a sleep as this parent; the "stopped it" line; the Night button; opening by
+    itself at 03:00 and not again the same night;
+  - `ui/__tests__/kit.test.tsx`: a card inside a screen offer hands its Undo to the floating toast, announced once;
+    without one, the card's own line; a toast with nothing to undo.
+
+### On-device results (2026-12-06, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS + migration)
+- **Migration 0019 pushed to ourfold-dev** with the owner's OK (a dry run first showed only 0019).
+- **Night button → the night look** on A: as described above, nothing white, no header or tab bar, light status
+  bar, "Last feed 2 h 04 ago · 5:46 PM · bottle", Next on Right, the running sleep with a big Woke up.
+- **Diaper:** the sheet is dark. **Android back** closed the sheet first, and a second back left the night look
+  with the sleep **still running** (2:06:08 on the day Baby screen, header and tab bar back in day colours).
+- **Diaper → Wet** (2 taps): "Diaper · Wet logged · Undo" in the footer, where "Day look" was; the tiles didn't
+  move. B showed "1 wet" moments later.
+- **Both parents stop:** A offline (airplane mode); B tapped Stop on the sleep; 6 s later A tapped Woke up; A back
+  online. The server kept B's earlier stop, and A showed **"Sleep · Alex stopped it at 7:52 PM"**.
+- **03:00:** with A offline, its clock set to 03:00 (Android Date & time settings; this image has no root), the
+  app restarted and Baby opened **straight into the night look**. The clock and network were set back to automatic
+  afterwards (19:56 again).
+- **More at night:** a dark sheet with temperature, pumping, note, bath. Temperature opened a **dark form, header
+  included**. Back returned to the night look without the header; back again to the day Baby screen.
+- **Today's floating Undo:** ticking a chore showed the toast over the content (nothing moved); Undo unticked it.
+- Not checked on device: the haptic (adb can't feel it), TalkBack's announcement (unit-tested), the one-column
+  tiles at 130%+ text.
+- Test entries stay in the dev family (a wet diaper, the stopped sleep). Dev-only red PowerSync logs appeared while
+  A was offline; that's expected in a dev build.
+
+### Deviations
+- **The running view is a strip in the night look**, not a separate full-screen run view: elapsed time, Switch and
+  Stop are big (56 pt) and the tiles stay below. While a sleep runs, "Woke up" appears in the strip and as a tile
+  (both stop it).
+- **The night palette's `primary` changed** from green to the night terracotta (design `.t-n`). It only affects
+  night colours (Today at night, the night look).
+- **Today and the chores cards now use the floating toast** (part of suggestion b), not only the Baby screen.
+- **"I stopped it" is remembered in memory**, per app session: after an app restart, the "stopped it" line no
+  longer shows for older stops.
+- **No Settings for the night window until D12**; 22:00–06:00 is the default constant.
+- **The "On duty" bar is hidden until Phase 12** (Night shifts), and so is "Saved here, will sync" at night (G10).
+- **Medicine stays 3 taps** with "Log a dose", the approved exception.
+
+### Owner's steps (Android; iPhone paused)
+- None needed: the migration is already on ourfold-dev, and there's no new dependency or dev build (JS only).
+- Optional, on your phone: tap **Night** on the Baby tab, start a feed with one tap, tap Undo in the footer, then
+  press back and check the timer still runs. After 22:00, the Baby tab should open in the night look by itself.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- **Remember "I stopped it" across restarts?** Today it's in memory, which covers the 30-minute window unless the
+  app is closed. A small local table would keep it. Proposed: not needed now.
+- **"Woke up" twice while a sleep runs** (strip and tile): keep both (big targets, same action), or show only the
+  strip's? Proposed: keep both.
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D8 approved)
+- [x] Only this phase's tasks (plus the two approved D8 suggestions)
+- [x] `npm run verify` green; pgTAP green
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators (two people, one family), night look, both-stop race, 03:00 auto-open
+- [x] Accessibility labels on new touchables (tiles, Switch, Stop, Undo, Day look, Night), announcement after a log
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D8: Baby by day (2026-12-06)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-06.

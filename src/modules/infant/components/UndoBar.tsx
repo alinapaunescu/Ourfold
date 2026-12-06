@@ -1,10 +1,11 @@
-// Inline "undo instead of confirm" for cards (Today, Track): a line under the buttons that says what was just
-// logged, with Undo, for a few seconds. Inside a card a floating toast would scroll away with the content.
+// Inline "undo instead of confirm" for cards: a line under the buttons that says what was just logged, with Undo,
+// for 6 seconds. Inside a screen with its own Undo (UndoOfferProvider: Today's and Baby's floating toast, the night
+// look's footer, D9) the offer goes there and nothing is drawn here, so the content below never moves.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { Button, Text, UNDO_TOAST_MS, spacing } from '@/ui';
+import { Button, Text, UNDO_TOAST_MS, spacing, useUndoOffer } from '@/ui';
 
 interface Offer {
   id: number;
@@ -14,6 +15,7 @@ interface Offer {
 
 export function useUndoBar() {
   const { t } = useTranslation();
+  const screen = useUndoOffer();
   const [offer, setOffer] = useState<Offer | null>(null);
   const counter = useRef(0);
 
@@ -24,13 +26,20 @@ export function useUndoBar() {
   }, [offer]);
 
   /** Shows `message`; with `undo`, an Undo button. */
-  const show = useCallback((message: string, undo: (() => Promise<void> | void) | null = null) => {
-    counter.current += 1;
-    setOffer({ id: counter.current, message, undo });
-  }, []);
+  const show = useCallback(
+    (message: string, undo: (() => Promise<void> | void) | null = null) => {
+      if (screen) {
+        screen(message, undo);
+        return;
+      }
+      counter.current += 1;
+      setOffer({ id: counter.current, message, undo });
+    },
+    [screen],
+  );
 
   const element =
-    offer === null ? null : (
+    offer === null || screen !== null ? null : (
       <View style={styles.row} testID="infant-undo-bar">
         <Text style={styles.message} accessibilityLiveRegion="polite" accessibilityRole="alert">
           {offer.message}

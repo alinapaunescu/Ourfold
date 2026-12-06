@@ -56,6 +56,13 @@ export {
 
 export { FixedClock, systemClock, type Clock } from './clock';
 export { dayPart, isSundayEvening, type DayPart } from './dayPart';
+export {
+  DEFAULT_NIGHT_LOOK,
+  inNightWindow,
+  shouldShowNightLook,
+  type NightLookInput,
+  type NightLookPrefs,
+} from './nightLook';
 
 export {
   calendarDateToPickerValue,

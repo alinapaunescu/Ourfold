@@ -54,6 +54,9 @@ const night: Record<keyof typeof light, string> = {
   border: '#2A211A',
   text: '#E9A27F',
   textMuted: '#8C7A6B',
+  // The design's night "olive" is the dim terracotta, with near-black text on it (ourfold-baby.html, .t-n).
+  primary: '#E9A27F',
+  primaryText: '#0E0C08',
   primarySoft: '#2B1C14',
   accent: '#E9A27F',
   accentSoft: '#2B1C14',

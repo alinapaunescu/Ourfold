@@ -28,7 +28,7 @@ export interface RunningTimersProps {
 }
 
 /** "Still going? Stop it at…": a calm line, never a warning (the limits are app settings, G11). */
-function StillGoing({ timer, now, onStop }: { timer: CareEvent; now: Instant; onStop: (at: Instant) => void }) {
+export function StillGoing({ timer, now, onStop }: { timer: CareEvent; now: Instant; onStop: (at: Instant) => void }) {
   const text = useCareText();
   const { t } = text;
   const { timeZone } = useModuleContext();

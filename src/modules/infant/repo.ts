@@ -49,6 +49,7 @@ const careRow = z
     data: z.string().nullable(),
     logged_by: z.string().nullable(),
     edited_at: z.string().nullable(),
+    stopped_by: z.string().nullable().optional(),
   })
   .transform((row, ctx): CareEvent => {
     const startedAt = parseInstant(row.started_at);
@@ -76,11 +77,12 @@ const careRow = z
       loggedTz,
       loggedBy: row.logged_by,
       editedAt,
+      stoppedBy: row.stopped_by ?? null,
     };
   });
 
 const CARE_COLUMNS =
-  'id, child_id, type, started_at, ended_at, logged_tz, data, logged_by, edited_at';
+  'id, child_id, type, started_at, ended_at, logged_tz, data, logged_by, edited_at, stopped_by';
 
 const dateText = z.string().transform((value, ctx): CalendarDate => {
   const date = parseCalendarDate(value.slice(0, 10));
@@ -328,6 +330,7 @@ export function createInfantWrites(db: WriteDb, deps: WriteDeps) {
           await update(tx, 'care_events', event.id, {
             ended_at: when,
             data: serializeCareData(stoppedData(event, when)),
+            stopped_by: userId,
           });
         }
         return { started, existing, stopped };
@@ -346,7 +349,11 @@ export function createInfantWrites(db: WriteDb, deps: WriteDeps) {
       await db.writeTransaction(async (tx) => {
         for (const id of started) await update(tx, 'care_events', id, { deleted_at: now });
         for (const event of stopped) {
-          await update(tx, 'care_events', event.id, { ended_at: null, data: serializeCareData(event) });
+          await update(tx, 'care_events', event.id, {
+            ended_at: null,
+            data: serializeCareData(event),
+            stopped_by: null,
+          });
         }
       });
     },
@@ -357,13 +364,18 @@ export function createInfantWrites(db: WriteDb, deps: WriteDeps) {
       await update(db, 'care_events', event.id, {
         ended_at: endedAt,
         data: serializeCareData(stoppedData(event, endedAt)),
+        stopped_by: userId,
       });
       return { endedAt };
     },
 
     /** Undo of a stop: the timer runs again with the data it had. */
     async resumeTimer(event: CareEvent): Promise<void> {
-      await update(db, 'care_events', event.id, { ended_at: null, data: serializeCareData(event) });
+      await update(db, 'care_events', event.id, {
+        ended_at: null,
+        data: serializeCareData(event),
+        stopped_by: null,
+      });
     },
 
     async switchSide(event: CareEvent, side: Side): Promise<void> {
@@ -403,7 +415,11 @@ export function createInfantWrites(db: WriteDb, deps: WriteDeps) {
       const endedAt = entryEnd(input);
       if (input.childId !== before.childId) changes.child_id = input.childId;
       if (input.startedAt !== before.startedAt) changes.started_at = input.startedAt;
-      if (endedAt !== before.endedAt) changes.ended_at = endedAt;
+      if (endedAt !== before.endedAt) {
+        changes.ended_at = endedAt;
+        // Turning "Still running" off is a stop; on again, nobody has stopped it (the server stamps the same).
+        if (before.endedAt === null || endedAt === null) changes.stopped_by = endedAt === null ? null : userId;
+      }
       const data = serializeCareData(input.value);
       if (data !== serializeCareData(before)) changes.data = data;
       if ('started_at' in changes || 'ended_at' in changes) changes.edited_at = clock.now();
