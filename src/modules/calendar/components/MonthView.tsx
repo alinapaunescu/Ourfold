@@ -1,45 +1,63 @@
-// Month view (react-native-calendars): one dot per member colour on each day, and the picked day's items below.
+// Month view (react-native-calendars; D6, ourfold-calendar.html): one dot per member colour on each day, today
+// filled in olive, and a legend that puts an initial and a name to each colour. Tapping a day opens it in the Day
+// view.
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
 
 import { useTranslation } from '@/core/i18n';
 import { useModuleContext, type CalendarItem } from '@/core/modules';
-import { formatCalendarDateLong, parseCalendarDate, type CalendarDate } from '@/core/time';
-import { Card, Text, radii, spacing, typography, useTheme } from '@/ui';
+import { parseCalendarDate, type CalendarDate } from '@/core/time';
+import {
+  Avatar,
+  FamilyMark,
+  Text,
+  displayMemberColor,
+  radii,
+  sizes,
+  spacing,
+  typography,
+  useTheme,
+} from '@/ui';
 
-import { itemsByDay, monthMarks, type MonthMarks } from '../logic/display';
-import { ItemRow } from './ItemRow';
-import { useMemberDirectory } from './members';
+import { monthMarks, type MonthMarks } from '../logic/display';
+import { useSharedMembers } from './members';
+
+const LEGEND_MARK = 20;
 
 export interface MonthViewProps {
   items: readonly CalendarItem[];
   range: { from: CalendarDate; to: CalendarDate };
-  selected: CalendarDate;
-  onSelect: (date: CalendarDate) => void;
+  /** The month shown is the one this day is in. */
+  shown: CalendarDate;
+  today: CalendarDate;
+  onOpenDay: (date: CalendarDate) => void;
   /** Called with the first day of the month swiped or paged to. */
   onMonthChange: (firstDay: CalendarDate) => void;
 }
 
-export function MonthView({ items, range, selected, onSelect, onMonthChange }: MonthViewProps) {
+export function MonthView({
+  items,
+  range,
+  shown,
+  today,
+  onOpenDay,
+  onMonthChange,
+}: MonthViewProps) {
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
   const { timeZone } = useModuleContext();
-  const { byId } = useMemberDirectory();
+  const { members, byId } = useSharedMembers();
 
   const marks = useMemo<MonthMarks & Record<string, object>>(() => {
-    const base = monthMarks(items, range.from, range.to, timeZone, (id) => byId.get(id)?.color ?? null, colors.primary);
-    // On the picked day the circle is the primary colour, so a primary dot (whole-family items) would vanish.
-    const dots = (base[selected]?.dots ?? []).map((dot) =>
+    const colorOf = (id: string) => displayMemberColor(byId.get(id)?.color ?? null);
+    const base = monthMarks(items, range.from, range.to, timeZone, colorOf, colors.primary);
+    // Today is the olive circle, so an olive dot (whole-family items) turns to the text on olive there.
+    const dots = (base[today]?.dots ?? []).map((dot) =>
       dot.color === colors.primary ? { ...dot, selectedDotColor: colors.primaryText } : dot,
     );
-    return { ...base, [selected]: { dots, selected: true, selectedColor: colors.primary } };
-  }, [items, range.from, range.to, timeZone, byId, colors.primary, colors.primaryText, selected]);
-
-  const dayItems = useMemo(
-    () => itemsByDay(items, selected, selected, timeZone).get(selected) ?? [],
-    [items, selected, timeZone],
-  );
+    return { ...base, [today]: { dots, selected: true, selectedColor: colors.primary } };
+  }, [items, range.from, range.to, timeZone, byId, colors.primary, colors.primaryText, today]);
 
   const pick = (handler: (date: CalendarDate) => void) => (day: DateData) => {
     const date = parseCalendarDate(day.dateString);
@@ -52,14 +70,14 @@ export function MonthView({ items, range, selected, onSelect, onMonthChange }: M
         // The library reads its theme once; remount when light/dark changes.
         key={scheme}
         testID="calendar-month"
-        current={selected}
+        current={shown}
         firstDay={1}
         enableSwipeMonths
         // React 19 ignores the header's defaultProps, so the format is passed explicitly.
         monthFormat="MMMM yyyy"
         markingType="multi-dot"
         markedDates={marks}
-        onDayPress={pick(onSelect)}
+        onDayPress={pick(onOpenDay)}
         onMonthChange={pick(onMonthChange)}
         style={[styles.calendar, { borderColor: colors.border }]}
         theme={{
@@ -80,19 +98,38 @@ export function MonthView({ items, range, selected, onSelect, onMonthChange }: M
           textMonthFontFamily: typography.heading.fontFamily,
         }}
       />
-      <Card testID="calendar-day-items">
-        <Text variant="label">{formatCalendarDateLong(selected)}</Text>
-        {dayItems.length === 0 ? (
-          <Text color="textMuted">{t('calendar.emptyDay')}</Text>
-        ) : (
-          dayItems.map((item) => <ItemRow key={`${item.moduleId}:${item.id}`} item={item} />)
-        )}
-      </Card>
+      <View
+        style={styles.legend}
+        accessibilityLabel={t('calendar.legend')}
+        testID="calendar-month-legend"
+      >
+        {members.map((member) => (
+          <View key={member.userId} style={styles.legendItem}>
+            <Avatar name={member.name} color={member.color} size={LEGEND_MARK} />
+            <Text variant="caption" numberOfLines={1}>
+              {member.name}
+            </Text>
+          </View>
+        ))}
+        <View style={styles.legendItem}>
+          <View style={[styles.dot, { backgroundColor: colors.primary }]} />
+          <FamilyMark label={t('calendar.wholeFamily')} size={LEGEND_MARK} />
+          <Text variant="caption" numberOfLines={1}>
+            {t('calendar.wholeFamily')}
+          </Text>
+        </View>
+      </View>
+      <Text variant="caption" color="textMuted">
+        {t('calendar.monthHint')}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.lg },
+  wrap: { gap: spacing.md },
   calendar: { borderRadius: radii.md, borderWidth: 1, overflow: 'hidden' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 0 },
+  dot: { width: sizes.statusDot, height: sizes.statusDot, borderRadius: radii.pill },
 });

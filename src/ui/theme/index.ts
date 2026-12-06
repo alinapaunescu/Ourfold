@@ -3,6 +3,7 @@ import { Platform, useColorScheme, type ViewStyle } from 'react-native';
 
 import { useThemePreference, type ThemePreference } from './preferenceStore';
 import {
+  brandMark,
   fonts,
   memberColors,
   minTouchTarget,
@@ -18,6 +19,7 @@ import {
 } from './tokens';
 
 export {
+  brandMark,
   fonts,
   memberColors,
   minTouchTarget,

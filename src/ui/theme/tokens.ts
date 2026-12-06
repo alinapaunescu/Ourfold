@@ -139,6 +139,12 @@ export const memberColors = [
 /** Text on a member colour (an avatar's initial): white, or ink where white doesn't read (ochre). */
 export const onMemberColor = { light: '#FFFFFF', dark: '#22241A' } as const;
 
+/**
+ * The "two circles" mark (app icon, progress 2026-12-04): olive and terracotta overlapping. Inside the app it marks
+ * "Whole family" / "Anyone" (D6, ourfold-calendar.html). It's the logo, so its terracotta is not an accent (G3).
+ */
+export const brandMark = { olive: '#6F7D3C', terracotta: '#C9673F', overlap: '#3D4224' } as const;
+
 /** Retired member colours and what they are shown as. Migration 0017 rewrites them on the server. */
 export const retiredMemberColors: Readonly<Record<string, string>> = {
   '#C9845B': '#607D8B', // clay → slate

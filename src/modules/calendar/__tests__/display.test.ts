@@ -2,6 +2,7 @@ import type { CalendarItem } from '@/core/modules';
 import { calendarDate, instant, localDateTime, timeZoneId, type TimeZoneId } from '@/core/time';
 
 import {
+  ANYONE,
   applyFilters,
   eventHref,
   itemColors,
@@ -61,6 +62,7 @@ describe('occurrenceToItem', () => {
     expect(occurrenceToItem(o!, BUCHAREST, colorOf)).toEqual({
       id: 'a|2027-03-17T09:00',
       moduleId: 'calendar',
+      kind: 'event',
       title: 'a',
       date: '2027-03-17',
       allDay: false,
@@ -82,6 +84,7 @@ describe('occurrenceToItem', () => {
     expect(occurrenceToItem(o!, NY, colorOf)).toEqual({
       id: 'r|2027-03-17',
       moduleId: 'calendar',
+      kind: 'event',
       title: 'r',
       date: '2027-03-17',
       endDate: '2027-03-18',
@@ -150,8 +153,12 @@ describe('filters', () => {
   it('no filter shows everything', () => {
     expect(applyFilters(items, { members: [], modules: [] })).toHaveLength(4);
   });
-  it('a member filter keeps that member’s and whole-family items', () => {
-    expect(applyFilters(items, { members: ['alice'], modules: [] }).map((i) => i.id)).toEqual(['alice', 'family']);
+  // D6 (ourfold-calendar.html) changed this: whole-family items used to stay under any member filter; now they come
+  // with the "Anyone" chip.
+  it('a member filter keeps that member’s items; “Anyone” keeps the whole family’s', () => {
+    expect(applyFilters(items, { members: ['alice'], modules: [] }).map((i) => i.id)).toEqual(['alice']);
+    expect(applyFilters(items, { members: [ANYONE], modules: [] }).map((i) => i.id)).toEqual(['family']);
+    expect(applyFilters(items, { members: ['bob', ANYONE], modules: [] }).map((i) => i.id)).toEqual(['bob', 'family', 'chore']);
   });
   it('a source filter keeps only those modules; both combine', () => {
     expect(applyFilters(items, { members: [], modules: ['chores'] }).map((i) => i.id)).toEqual(['chore']);

@@ -32,6 +32,7 @@ export {
 } from './presets';
 export type {
   CalendarItem,
+  CalendarItemKind,
   CalendarRange,
   CalendarSource,
   ChildSummary,

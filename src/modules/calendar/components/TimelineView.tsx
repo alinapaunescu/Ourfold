@@ -1,9 +1,15 @@
-// Week and Day timelines (@howljs/calendar-kit). Items arrive already expanded (instants for timed items, dates
-// for all-day ones); the kit draws them in the viewer's zone. Tapping an item opens it; tapping an empty slot
-// starts a new event there. Dragging events is off: edits go through the editor (and its "This event / All
-// events" choice).
-import { CalendarBody, CalendarContainer, CalendarHeader, type EventItem } from '@howljs/calendar-kit';
-import { useMemo } from 'react';
+// The Day view's timeline (@howljs/calendar-kit, one day at a time; D6 removed the 7-column week on phones). Timed
+// events arrive as instants and the kit draws them in the viewer's zone, each as a bar in its member's colour
+// (shapes.tsx). All-day items and tasks are listed above it by DayView. Tapping an event opens it; tapping an
+// empty slot starts a new event there; swiping moves a day. Dragging events is off: edits go through the editor
+// (and its "This event / All events" choice).
+import {
+  CalendarBody,
+  CalendarContainer,
+  type EventItem,
+  type PackedEvent,
+} from '@howljs/calendar-kit';
+import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useModuleContext, type CalendarItem } from '@/core/modules';
@@ -18,16 +24,15 @@ import {
   type CalendarDate,
   type LocalDateTime,
 } from '@/core/time';
-import { sizes, typography, useTheme } from '@/ui';
+import { radii, spacing, typography, useTheme } from '@/ui';
 
-import { itemColors } from '../logic/display';
-import { useMemberDirectory } from './members';
+import { EventBlock, tint, useBarColor } from './shapes';
 
 /** Items shorter than this are drawn this long, so they stay tappable (the kit drops zero-length events). */
 const MIN_DRAWN_MINUTES = 30;
 
 export interface TimelineViewProps {
-  days: 1 | 7;
+  /** Timed events (others are skipped). */
   items: readonly CalendarItem[];
   /** The day the timeline opens on (later changes come back through onVisibleDate). */
   initialDate: CalendarDate;
@@ -37,42 +42,45 @@ export interface TimelineViewProps {
   onPressSlot: (at: LocalDateTime) => void;
 }
 
-export function TimelineView({ days, items, initialDate, onVisibleDate, onOpen, onPressSlot }: TimelineViewProps) {
+export function TimelineView({
+  items,
+  initialDate,
+  onVisibleDate,
+  onOpen,
+  onPressSlot,
+}: TimelineViewProps) {
   const { colors, scheme } = useTheme();
   const { timeZone } = useModuleContext();
-  const { byId } = useMemberDirectory();
+  const barColor = useBarColor();
 
   const { events, byKitId } = useMemo(() => {
     const map = new Map<string, CalendarItem>();
     const list: EventItem[] = [];
     for (const item of items) {
+      if (item.allDay || !item.start || item.kind === 'task') continue;
       const kitId = `${item.moduleId}:${item.id}`;
       map.set(kitId, item);
-      const [color = colors.primary] = itemColors(item, (id) => byId.get(id)?.color ?? null, colors.primary);
-      if (item.allDay || !item.start) {
-        list.push({
-          id: kitId,
-          title: item.title,
-          color,
-          titleColor: colors.primaryText,
-          start: { date: item.date },
-          end: { date: item.endDate ?? item.date },
-        });
-        continue;
-      }
       const minimumEnd = addMinutes(item.start, MIN_DRAWN_MINUTES);
       const end = item.end && compareInstants(item.end, minimumEnd) > 0 ? item.end : minimumEnd;
       list.push({
         id: kitId,
         title: item.title,
-        color,
-        titleColor: colors.primaryText,
+        color: tint(barColor(item), colors.background),
+        titleColor: colors.text,
         start: { dateTime: item.start },
         end: { dateTime: end },
       });
     }
     return { events: list, byKitId: map };
-  }, [items, byId, colors.primary, colors.primaryText]);
+  }, [items, barColor, colors.text, colors.background]);
+
+  const renderEvent = useCallback(
+    (event: PackedEvent) => {
+      const item = byKitId.get(event.id);
+      return item ? <EventBlock item={item} compact /> : null;
+    },
+    [byKitId],
+  );
 
   const toLocal = (iso: string) => {
     const at = parseInstant(iso);
@@ -80,19 +88,17 @@ export function TimelineView({ days, items, initialDate, onVisibleDate, onOpen, 
   };
 
   return (
-    <View style={styles.fill} testID={days === 7 ? 'calendar-week' : 'calendar-day'}>
+    <View style={styles.fill} testID="calendar-day">
       <CalendarContainer
-        // The kit reads its theme and first day once; remount on a light/dark or view change.
-        key={`${scheme}-${days}`}
-        numberOfDays={days}
-        scrollByDay={days === 1}
+        // The kit reads its theme once; remount on a light/dark change.
+        key={scheme}
+        numberOfDays={1}
+        scrollByDay
         firstDay={1}
         initialDate={initialDate}
         timeZone={timeZone}
         events={events}
         scrollToNow
-        // All-day items (chores, holidays) go in the bar under the day names (off by default in the kit).
-        useAllDayEvent
         useHaptic={false}
         allowDragToEdit={false}
         allowDragToCreate={false}
@@ -108,12 +114,14 @@ export function TimelineView({ days, items, initialDate, onVisibleDate, onOpen, 
             surface: colors.surface,
             onSurface: colors.textMuted,
           },
+          // Today is olive (the now line); nothing on the timeline is terracotta (G3).
+          nowIndicatorColor: colors.primary,
           hourTextStyle: {
             color: colors.textMuted,
             fontSize: typography.caption.fontSize,
             fontFamily: typography.caption.fontFamily,
           },
-          eventTitleStyle: { fontSize: typography.caption.fontSize, fontFamily: typography.caption.fontFamily },
+          eventContainerStyle: { borderRadius: radii.sm, padding: spacing.xs },
         }}
         onDateChanged={(iso) => {
           const local = toLocal(iso);
@@ -130,8 +138,7 @@ export function TimelineView({ days, items, initialDate, onVisibleDate, onOpen, 
           onPressSlot(combineLocal(local.date, wallTimeFromMinutes(halfHour)));
         }}
       >
-        <CalendarHeader dayBarHeight={sizes.dayBarHeight} />
-        <CalendarBody hourFormat="HH:mm" />
+        <CalendarBody hourFormat="HH:mm" renderEvent={renderEvent} />
       </CalendarContainer>
     </View>
   );

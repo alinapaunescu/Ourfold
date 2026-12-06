@@ -80,6 +80,128 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D6: Calendar look (2026-12-06)
+
+**Status:** ✅ complete, waiting for the owner's approval.
+
+### Built (tasks 1–5)
+- **Three views on phones: Day, Month and List** (`calendarStore.ts`: `'day' | 'month' | 'list'`, opens on Day).
+  - **The 7-column Week view is deleted** on phones (its timeline code, the "Week" string and its test).
+  - **Day** (`DayView.tsx`):
+    - the week strip on top (`WeekStrip.tsx`): Monday to Sunday, the shown day filled olive, today ringed in olive,
+      up to three dots in member colours; tapping a day shows it;
+    - then the day's all-day events (a soft band), baby items, and **"To do"** with "N open" / "All done";
+    - then the timeline of timed events (`@howljs/calendar-kit`, one day at a time; swiping moves a day).
+  - **Month** (`MonthView.tsx`): react-native-calendars with one dot per member colour, today filled in olive, a
+    legend that puts an initial and a name to each colour ("Whole family" with the two-circles mark), and the hint
+    "Dots show whose things are on each day. Tap a day to open it." Tapping a day opens it in the Day view.
+  - **List** (`ListView.tsx`, was `AgendaView.tsx`): "Coming up", the next 30 days that have something on them,
+    each item in its shape.
+- **Item shapes** (`shapes.tsx`, `who.tsx`):
+  - event = a bar in the member's colour (a solid stripe on a soft fill of the same colour), with title and who;
+  - task = a row with a checkbox; ticking it on the calendar completes that occurrence, with Undo;
+  - baby item = a rounded chip with the baby glyph;
+  - every item carries avatars (initials) or names ("Alex and Sam"); "Whole family" (events) and "anyone" (tasks)
+    use the two-circles mark (`FamilyMark` in `src/ui`, from the app icon's colours).
+- **The item contract** (`CalendarItem` in `src/core/modules/types.ts`, TypeScript only, no data change):
+  `kind` ('event' | 'task' | 'baby'), `done`, `setDone`, and `overdueSince`.
+  - Calendar events say `kind: 'event'`.
+  - Chores now come as tasks with `done` and `setDone`. Chores overdue today (the chores module's own rule, the
+    same as on Today) come with `overdueSince`, even from before the visible range, so the calendar lists them
+    first under today's "To do", as "Overdue since Mon" in terracotta.
+- **Filter chips in one scrolling row** (`FilterBar.tsx`): Whose (each member with their avatar, and **Anyone**
+  with the two-circles mark) and Show (Events, Chores; later sources join by themselves).
+- **Header:** "Calendar" with a line under it (the shown day in Day, "Coming up" in List), "Today", and an olive
+  round "+" for a new event on the shown day.
+- **Event editor restyled with the kit:** the fields sit in cards (When · Who's going · Details · Reminder) under
+  small labels; "This event / All events" is kept, in its own card at the top. No field or behaviour changed.
+- **Colours:** today is olive everywhere (strip, month, the timeline's now line). Nothing is terracotta except an
+  overdue task.
+- **One members query per screen** (`MemberDirectoryProvider` in `members.ts`): found on the phones, see below.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **918 tests**, all 6 time zones.
+- New and changed tests:
+  - Calendar `screens.test.tsx`:
+    - Day: the strip (selected, "today" label), all-day rows, "To do" with "2 open" and "Any time · Sam", timed
+      events only on the timeline, tapping an event, an empty slot starting a new event;
+    - today lists an overdue task first, in terracotta, and other days don't;
+    - ticking a task calls the source's `setDone(true)`, shows "“Bins” done", and Undo calls `setDone(false)`;
+    - a strip day, a swipe and "Today" move the shown day; "+" uses it;
+    - Month: the legend and hint; tapping a day opens it in the Day view;
+    - filters: a person, "Anyone", and a source;
+    - List: day labels, "Alex and Sam", times, opening an item; the empty state;
+    - only Day, Month and List (no Week); the ranges each view loads.
+  - `display.test.ts`: `kind: 'event'` on calendar items, and the Anyone filter (see Deviations).
+  - Chores `screens.test.tsx`: the calendar source gives tasks with `done`, `setDone` (which writes the
+    completion) and `overdueSince`, also for an overdue day before the range.
+
+### On-device results (2026-12-06, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS only)
+- **Day view on both phones:** strip with member-colour dots, "To do · 1 open · Bins · Any time · Alex" with
+  Alex's avatar, then the timeline with the olive now line.
+  - **Found and fixed:** at first the filter row stretched to fill the screen and pushed the timeline off it (a
+    horizontal ScrollView grows in a screen that doesn't scroll). It now takes only its own height.
+- **Time zones (Phase 6 check):** A made "Zone check", daily, 15:00–16:00, for Alina, from a tap on the 15:00 slot
+  (the editor opened at 3:00 PM). B was set to **America/New_York**: the event showed at **08:00–09:00** on B, and
+  its editor said "Planned in Europe/Bucharest. Times are shown in your time zone (America/New_York)."
+- **Recurrence (Phase 6 check):** on B, "This event" renamed only Sunday's occurrence to "Zone check moved".
+  Monday still showed "Zone check" at 08:00 on B, and A showed "Zone check moved" on Sunday at 15:00 and "Zone
+  check" on the other days.
+- **Month on A:** today filled olive, a pink dot every day from the 7th, legend "Alina · Alex · Whole family".
+  Tapping the 13th opened Sunday, December 13 in the Day view.
+  - **Found and fixed:** the legend cut "Whole family" to "Whole". Its entries no longer shrink.
+- **List on A:** days with their items.
+  - **Found and fixed:** "3:00 PM" wrapped in the time column (now wide enough for 12-hour times).
+  - **Found and fixed:** some rows showed a name that didn't match their avatar ("Whole family" next to Alina's
+    avatar): every row, name and avatar ran its own members query, and they arrived at different times. The screen
+    now reads the members once and shares them.
+  - **Found and fixed:** the timeline's hour lines showed through the event fill; it is now a solid blend.
+- **Ticking from the calendar on B:** Bins → ticked, "Done · Alex", "All done", "“Bins” done · Undo" toast;
+  unticked again from the calendar ("1 open").
+- Afterwards B went back to Europe/Bucharest with automatic time zone. The "Zone check" series stays in the dev
+  family as test data.
+
+### Deviations
+- **Week view deleted on phones**, as the task says.
+- **"Anyone" filter changes behaviour (G2):** before, whole-family items stayed under any member filter. Now a
+  person's chip shows their things, and whole-family / anyone items show with the "Anyone" chip (as in the
+  design). `display.test.ts` changed for this.
+- **Tapping a month day opens it in the Day view** (the design), instead of the old list of that day under the
+  grid.
+- **The Day view keeps the timeline** (the plan's calendar-kit) and lists all-day items and tasks above it, in a
+  part capped at 30% of the screen that scrolls on its own, so the timeline keeps most of the screen. The kit's own
+  day bar is not used (the week strip replaces it).
+- **No baby items yet:** the baby chip exists, but no module gives baby items until D7 (G10).
+- **Not shown (no data yet, G10):** the design's "Done by X" (the calendar doesn't know who completed a chore),
+  "Mine" and "Family" chips (Whose has each person and Anyone), and the " · baby" suffix on events about a child.
+- **The two-circles mark uses the logo's terracotta** (`brandMark` in tokens). It's the logo, so it isn't an
+  accent (G3).
+- **Header line in Month:** none; the grid already shows the month and year.
+
+### Owner's steps (Android; iPhone paused)
+- None. JS only, no new dev build and no migration.
+- Optional: open the Calendar and try Day, Month (tap a day) and List, and tick a chore from the Day view.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- The design's Whose row also has "Mine" and "Family". Add "Mine" (a shortcut for your own chip) in D7 with the
+  other calendar data changes (proposed), or not at all?
+- Unticking a task on the calendar gives no Undo (only ticking does, as on Today). Keep it that way (proposed)?
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D3 and D4 approved)
+- [x] Only this phase's tasks; no data or recurrence logic changed
+- [x] `npm run verify` green; no SQL or migration changed
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators (two people, one family), including Europe/Bucharest → America/New_York
+- [x] Accessibility labels on new touchables (strip days, chips, "+", task checkboxes, rows); a member colour
+      always comes with an initial or a name
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D5: Today (2026-12-05)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-06.
@@ -221,10 +343,11 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ### Open questions
 - At night, should Calendar's "Next up" also show under the baby's quick log (proposed: no, keep the night to one
-  thing), or only on the calm night as now?
+  thing), or only on the calm night as now? **Owner (2026-12-06): agreed, keep the night to one thing.**
 - Several terracotta lines can show at once: the "+", and each card with something overdue. G3 allows terracotta
   for overdue, but the design keeps one terracotta thing per screen. Keep overdue lines terracotta (proposed), or
-  make them olive when a live timer is on screen?
+  make them olive when a live timer is on screen? **Owner (2026-12-06): agreed, keep them
+  terracotta.**
 
 ### Checklist (H)
 - [x] Gate was ✅ before starting (D4 approved)

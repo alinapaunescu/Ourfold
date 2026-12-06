@@ -6,7 +6,8 @@ import type { ModuleId } from '@/core/modules';
 
 import { NO_FILTERS, type CalendarFilters } from '../logic/display';
 
-export type CalendarView = 'month' | 'week' | 'day' | 'agenda';
+/** D6: Day (the week strip and the timeline), Month and List. The 7-column Week view is gone on phones. */
+export type CalendarView = 'day' | 'month' | 'list';
 
 export interface UndoOffer {
   id: number;
@@ -31,7 +32,7 @@ const toggle = <T,>(list: readonly T[], value: T): T[] =>
 let undoCounter = 0;
 
 export const useCalendarStore = create<CalendarState>()((set) => ({
-  view: 'month',
+  view: 'day',
   filters: NO_FILTERS,
   undo: null,
   setView: (view) => set({ view }),

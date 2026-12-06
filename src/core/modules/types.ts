@@ -72,7 +72,23 @@ export interface CalendarItem {
   /** Member or module colour (hex). The calendar falls back to the theme's primary colour. */
   color?: string;
   href?: `/${string}`;
+  /**
+   * The shape the calendar draws (D6, "three kinds"): an event (a bar in the member colour), a task (a row with a
+   * checkbox) or a baby item (a chip with the baby glyph). Missing = event.
+   */
+  kind?: CalendarItemKind;
+  /** Tasks: done for this date. */
+  done?: boolean;
+  /** Tasks: ticks or unticks this occurrence from the calendar. Without it the checkbox isn't shown. */
+  setDone?: (done: boolean) => Promise<void> | void;
+  /**
+   * Tasks: still undone and overdue since this day, by the module's own rules (chores: a missed one-off, or a
+   * repeating chore's latest missed day). The calendar lists these under today's "To do".
+   */
+  overdueSince?: CalendarDate;
 }
+
+export type CalendarItemKind = 'event' | 'task' | 'baby';
 
 /** A local notification a module wants. The central scheduler decides which ones are actually scheduled. */
 export interface ModuleNotificationRequest {

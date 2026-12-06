@@ -1,8 +1,9 @@
 // New event (/calendar/event/new?date=… or ?start=…) or edit one (/calendar/event/<id>, with ?occurrence=<key>
 // when opened from one occurrence of a repeating event). Times are shown and entered in the user's current zone.
 // For a repeating event the user picks "This event" (stored as an override) or "All events" (the series).
+// D6: the fields sit in cards (When · Who’s going · Details · Reminder), as in ourfold-calendar.html.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
@@ -18,6 +19,7 @@ import {
 } from '@/core/time';
 import {
   Button,
+  Card,
   ChoiceChips,
   DateField,
   EmptyState,
@@ -148,7 +150,7 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
     <>
       <Text variant="title">{event ? t('calendar.editor.editTitle') : t('calendar.editor.newTitle')}</Text>
       {repeating ? (
-        <View style={styles.group}>
+        <Card style={styles.card}>
           <Text variant="label">{t('calendar.editor.scope')}</Text>
           <SegmentedControl<Scope>
             segments={[
@@ -160,7 +162,7 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
             testID="event-scope"
           />
           {single ? <Text color="textMuted">{t('calendar.editor.scopeHint')}</Text> : null}
-        </View>
+        </Card>
       ) : null}
       <TextField
         label={t('calendar.editor.title')}
@@ -171,135 +173,143 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
         autoFocus={event === null}
         testID="event-title"
       />
-      {single ? null : (
-        <ToggleRow
-          label={t('calendar.editor.allDay')}
-          value={form.allDay}
-          onValueChange={(allDay) =>
-            set({ allDay, reminderMinutes: allDay === initial.allDay ? initial.reminderMinutes : null })
-          }
-          testID="event-all-day"
-        />
-      )}
-      <View style={styles.row}>
-        <DateField
-          label={t('calendar.editor.startDate')}
-          value={form.startDate}
-          onChange={(value) => setStartDate(value ?? form.startDate)}
-          placeholder={t('calendar.editor.startDate')}
-          initial={form.startDate}
-          testID="event-start-date"
-        />
-        {form.allDay ? null : (
-          <TimeField
-            label={t('calendar.editor.startTime')}
-            value={form.startTime}
-            onChange={(startTime) => set({ startTime })}
-            testID="event-start-time"
+      <Group label={t('calendar.editor.groups.when')}>
+        {single ? null : (
+          <ToggleRow
+            label={t('calendar.editor.allDay')}
+            value={form.allDay}
+            onValueChange={(allDay) =>
+              set({ allDay, reminderMinutes: allDay === initial.allDay ? initial.reminderMinutes : null })
+            }
+            testID="event-all-day"
           />
         )}
-      </View>
-      <View style={styles.row}>
-        <DateField
-          label={t('calendar.editor.endDate')}
-          value={form.endDate}
-          onChange={(value) => set({ endDate: value ?? form.endDate })}
-          placeholder={t('calendar.editor.endDate')}
-          initial={form.endDate}
-          minimum={form.startDate}
-          testID="event-end-date"
-        />
-        {form.allDay ? null : (
-          <TimeField
-            label={t('calendar.editor.endTime')}
-            value={form.endTime}
-            onChange={(endTime) => set({ endTime })}
-            testID="event-end-time"
+        <View style={styles.row}>
+          <DateField
+            label={t('calendar.editor.startDate')}
+            value={form.startDate}
+            onChange={(value) => setStartDate(value ?? form.startDate)}
+            placeholder={t('calendar.editor.startDate')}
+            initial={form.startDate}
+            testID="event-start-date"
           />
-        )}
-      </View>
-      {otherZone ? (
-        <Text color="textMuted">{t('calendar.editor.zoneNote', { zone: otherZone, mine: timeZone })}</Text>
-      ) : null}
-      {repeating && scope === 'all' && timingTouched ? (
-        <Text color="textMuted">{t('calendar.editor.resetWarning')}</Text>
-      ) : null}
-      {single ? null : (
-        <>
-          <ChoiceChips<RepeatKind>
-            label={t('calendar.editor.repeat')}
-            choices={REPEAT_KINDS.map((value) => ({ value, label: t(`calendar.editor.repeatKinds.${value}`) }))}
-            selected={[form.repeat.kind]}
-            onToggle={changeKind}
-            testID="event-repeat"
-          />
-          {form.repeat.kind === 'custom' ? <Text color="textMuted">{t('calendar.editor.repeatCustom')}</Text> : null}
-          {form.repeat.kind === 'monthly' ? <Text color="textMuted">{t('calendar.editor.monthlyHint')}</Text> : null}
-          {form.repeat.kind === 'weekly' ? (
-            <ChoiceChips<`${Weekday}`>
-              label={t('calendar.editor.weekdays')}
-              multiple
-              choices={WEEKDAYS.map((day) => ({
-                value: `${day}`,
-                label: t(`calendar.weekdays.${day}`),
-                accessibilityLabel: t(`calendar.weekdaysLong.${day}`),
-              }))}
-              selected={weeklyDays.map((day) => `${day}` as const)}
-              onToggle={(value) => toggleDay(WEEKDAYS.find((day) => `${day}` === value) ?? 1)}
-              testID="event-weekdays"
+          {form.allDay ? null : (
+            <TimeField
+              label={t('calendar.editor.startTime')}
+              value={form.startTime}
+              onChange={(startTime) => set({ startTime })}
+              testID="event-start-time"
             />
-          ) : null}
-        </>
-      )}
-      <ChoiceChips
-        label={t('calendar.editor.attendees')}
-        multiple
-        choices={members.map((m) => ({ value: m.userId, label: m.name, color: m.color }))}
-        selected={form.attendeeIds}
-        onToggle={toggleAttendee}
-        testID="event-attendees"
-      />
-      <Text variant="caption" color="textMuted">
-        {t('calendar.editor.attendeesHint')}
-      </Text>
-      {single || children.length === 0 ? null : (
+          )}
+        </View>
+        <View style={styles.row}>
+          <DateField
+            label={t('calendar.editor.endDate')}
+            value={form.endDate}
+            onChange={(value) => set({ endDate: value ?? form.endDate })}
+            placeholder={t('calendar.editor.endDate')}
+            initial={form.endDate}
+            minimum={form.startDate}
+            testID="event-end-date"
+          />
+          {form.allDay ? null : (
+            <TimeField
+              label={t('calendar.editor.endTime')}
+              value={form.endTime}
+              onChange={(endTime) => set({ endTime })}
+              testID="event-end-time"
+            />
+          )}
+        </View>
+        {otherZone ? (
+          <Text color="textMuted">{t('calendar.editor.zoneNote', { zone: otherZone, mine: timeZone })}</Text>
+        ) : null}
+        {repeating && scope === 'all' && timingTouched ? (
+          <Text color="textMuted">{t('calendar.editor.resetWarning')}</Text>
+        ) : null}
+        {single ? null : (
+          <>
+            <ChoiceChips<RepeatKind>
+              label={t('calendar.editor.repeat')}
+              choices={REPEAT_KINDS.map((value) => ({ value, label: t(`calendar.editor.repeatKinds.${value}`) }))}
+              selected={[form.repeat.kind]}
+              onToggle={changeKind}
+              testID="event-repeat"
+            />
+            {form.repeat.kind === 'custom' ? <Text color="textMuted">{t('calendar.editor.repeatCustom')}</Text> : null}
+            {form.repeat.kind === 'monthly' ? <Text color="textMuted">{t('calendar.editor.monthlyHint')}</Text> : null}
+            {form.repeat.kind === 'weekly' ? (
+              <ChoiceChips<`${Weekday}`>
+                label={t('calendar.editor.weekdays')}
+                multiple
+                choices={WEEKDAYS.map((day) => ({
+                  value: `${day}`,
+                  label: t(`calendar.weekdays.${day}`),
+                  accessibilityLabel: t(`calendar.weekdaysLong.${day}`),
+                }))}
+                selected={weeklyDays.map((day) => `${day}` as const)}
+                onToggle={(value) => toggleDay(WEEKDAYS.find((day) => `${day}` === value) ?? 1)}
+                testID="event-weekdays"
+              />
+            ) : null}
+          </>
+        )}
+      </Group>
+      <Group label={t('calendar.editor.groups.who')}>
         <ChoiceChips
-          label={t('calendar.editor.child')}
-          choices={[
-            { value: NONE, label: t('calendar.editor.noChild') },
-            ...children.map((child) => ({ value: child.id, label: child.name })),
-          ]}
-          selected={[form.childId ?? NONE]}
-          onToggle={(value) => set({ childId: value === NONE ? null : value })}
-          testID="event-child"
+          label={t('calendar.editor.attendees')}
+          multiple
+          choices={members.map((m) => ({ value: m.userId, label: m.name, color: m.color }))}
+          selected={form.attendeeIds}
+          onToggle={toggleAttendee}
+          testID="event-attendees"
         />
-      )}
-      <TextField
-        label={t('calendar.editor.location')}
-        value={form.location}
-        onChangeText={(location) => set({ location })}
-        maxLength={200}
-        testID="event-location"
-      />
-      <TextField
-        label={t('calendar.editor.notes')}
-        value={form.notes}
-        onChangeText={(notes) => set({ notes })}
-        maxLength={2000}
-        multiline
-        testID="event-notes"
-      />
+        <Text variant="caption" color="textMuted">
+          {t('calendar.editor.attendeesHint')}
+        </Text>
+        {single || children.length === 0 ? null : (
+          <ChoiceChips
+            label={t('calendar.editor.child')}
+            choices={[
+              { value: NONE, label: t('calendar.editor.noChild') },
+              ...children.map((child) => ({ value: child.id, label: child.name })),
+            ]}
+            selected={[form.childId ?? NONE]}
+            onToggle={(value) => set({ childId: value === NONE ? null : value })}
+            testID="event-child"
+          />
+        )}
+      </Group>
+      <Group label={t('calendar.editor.groups.details')}>
+        <TextField
+          label={t('calendar.editor.location')}
+          value={form.location}
+          onChangeText={(location) => set({ location })}
+          maxLength={200}
+          testID="event-location"
+        />
+        <TextField
+          label={t('calendar.editor.notes')}
+          value={form.notes}
+          onChangeText={(notes) => set({ notes })}
+          maxLength={2000}
+          multiline
+          testID="event-notes"
+        />
+      </Group>
       {single ? null : (
-        <ChoiceChips
-          label={t('calendar.editor.reminder')}
-          choices={[
-            { value: NONE, label: t('calendar.editor.reminders.none') },
-            ...reminderChoices.map((value) => ({ value, label: t(`calendar.editor.reminders.${value}`) })),
-          ]}
-          selected={[reminderValue]}
-          onToggle={(value) => set({ reminderMinutes: value === NONE ? null : Number(value) })}
-          testID="event-reminder"
-        />
+        <Group label={t('calendar.editor.groups.remind')}>
+          <ChoiceChips
+            label={t('calendar.editor.reminder')}
+            choices={[
+              { value: NONE, label: t('calendar.editor.reminders.none') },
+              ...reminderChoices.map((value) => ({ value, label: t(`calendar.editor.reminders.${value}`) })),
+            ]}
+            selected={[reminderValue]}
+            onToggle={(value) => set({ reminderMinutes: value === NONE ? null : Number(value) })}
+            testID="event-reminder"
+          />
+        </Group>
       )}
       <Button label={t('calendar.editor.save')} onPress={() => void save()} disabled={saving} testID="event-save" />
       {event ? (
@@ -312,6 +322,18 @@ function EventFormView({ event, occurrenceKey, initial, timeZone, onDone }: Form
         />
       ) : null}
     </>
+  );
+}
+
+/** A labelled card of fields. */
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={styles.group}>
+      <Text variant="overline" color="textMuted">
+        {label}
+      </Text>
+      <Card style={styles.card}>{children}</Card>
+    </View>
   );
 }
 
@@ -369,5 +391,6 @@ export default function EventEditorScreen() {
 
 const styles = StyleSheet.create({
   group: { gap: spacing.xs },
+  card: { gap: spacing.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
 });

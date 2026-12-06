@@ -37,6 +37,7 @@ export function occurrenceToItem(
   const base = {
     id: `${event.id}|${occurrence.key}`,
     moduleId: event.sourceModule,
+    kind: 'event' as const,
     title: occurrence.title,
     ...(color ? { color } : {}),
     ...(occurrence.attendeeIds.length > 0 ? { memberIds: occurrence.attendeeIds } : {}),
@@ -118,8 +119,11 @@ export function monthMarks(
   return marks;
 }
 
+/** The "Anyone" chip in the Whose filter: items for no one in particular (the whole family, or anyone). */
+export const ANYONE = 'anyone';
+
 export interface CalendarFilters {
-  /** Show only items for these members (plus whole-family items). Empty = everyone. */
+  /** Show only items for these members, and with ANYONE items for no one in particular. Empty = everyone. */
   members: readonly string[];
   /** Show only items from these modules. Empty = all. */
   modules: readonly ModuleId[];
@@ -132,8 +136,8 @@ export function applyFilters(items: readonly CalendarItem[], filters: CalendarFi
     if (filters.modules.length > 0 && !filters.modules.includes(item.moduleId)) return false;
     if (filters.members.length === 0) return true;
     const ids = item.memberIds ?? [];
-    // Whole-family items concern every member.
-    return ids.length === 0 || ids.some((id) => filters.members.includes(id));
+    // D6 (ourfold-calendar.html): a person's chip shows their things; whole-family ones come with "Anyone".
+    return ids.length === 0 ? filters.members.includes(ANYONE) : ids.some((id) => filters.members.includes(id));
   });
 }
 

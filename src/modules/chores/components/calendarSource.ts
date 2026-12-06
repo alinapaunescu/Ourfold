@@ -1,34 +1,55 @@
-// Calendar contribution "Chores due": every dated chore occurrence in the visible range, as an all-day item in
-// the assignee's colour. "Any time" chores have no date and don't appear.
+// Calendar contribution "Chores due": every dated chore occurrence in the visible range, as an all-day task (D6: a
+// row with a checkbox) for its assignee, or for anyone. Ticking it on the calendar completes that occurrence.
+// Chores overdue today (the chores module's own rules, the same as on Today) come too, marked `overdueSince`, so
+// the calendar can list them under today's "To do". "Any time" chores have no date and don't appear.
 import { useMemo } from 'react';
 
-import { useModuleContext, type CalendarItem, type CalendarRange } from '@/core/modules';
+import { useModuleContext, useToday, type CalendarItem, type CalendarRange } from '@/core/modules';
+import type { CalendarDate } from '@/core/time';
 
+import { occurrenceKey } from '../logic/completion';
 import { occurrencesInRange } from '../logic/occurrences';
-import { useChores } from '../repo';
+import { useChores, useChoresForDate, useChoreWrites, useCompletedKeys, type Chore } from '../repo';
 import { useMemberDirectory } from './members';
 
 export function useChoreCalendarItems(range: CalendarRange): CalendarItem[] {
-  const { familyId } = useModuleContext();
+  const { familyId, timeZone } = useModuleContext();
+  const today = useToday(timeZone);
   const { rows } = useChores(familyId);
+  const { keys } = useCompletedKeys(familyId, range.from);
+  const { overdue } = useChoresForDate(today);
+  const writes = useChoreWrites();
   const { byId } = useMemberDirectory();
-  return useMemo(
-    () =>
-      rows.flatMap((chore) => {
-        const color = chore.assigneeUserId ? byId.get(chore.assigneeUserId)?.color : null;
-        return occurrencesInRange(chore, range).map(
-          (date): CalendarItem => ({
-            id: `${chore.id}:${date}`,
-            moduleId: 'chores',
-            title: chore.title,
-            date,
-            allDay: true,
-            ...(color ? { color } : {}),
-            ...(chore.assigneeUserId ? { memberIds: [chore.assigneeUserId] } : {}),
-            href: `/chore/${chore.id}`,
-          }),
-        );
+  return useMemo(() => {
+    const item = (chore: Chore, date: CalendarDate, done: boolean): CalendarItem => {
+      const color = chore.assigneeUserId ? byId.get(chore.assigneeUserId)?.color : null;
+      return {
+        id: `${chore.id}:${date}`,
+        moduleId: 'chores',
+        kind: 'task',
+        title: chore.title,
+        date,
+        allDay: true,
+        done,
+        setDone: (value) => writes.setChoreCompleted(chore.id, date, value),
+        ...(color ? { color } : {}),
+        ...(chore.assigneeUserId ? { memberIds: [chore.assigneeUserId] } : {}),
+        href: `/chore/${chore.id}`,
+      };
+    };
+    const late = new Map(overdue.map((entry) => [`${entry.chore.id}:${entry.date}`, entry]));
+    const items = rows.flatMap((chore) =>
+      occurrencesInRange(chore, range).map((date) => {
+        const shown = item(chore, date, keys.has(occurrenceKey(chore.id, date)));
+        const missed = late.get(shown.id);
+        if (!missed) return shown;
+        late.delete(shown.id);
+        return { ...shown, overdueSince: missed.date };
       }),
-    [rows, byId, range],
-  );
+    );
+    // Overdue days before the visible range still belong under today's "To do".
+    for (const entry of late.values())
+      items.push({ ...item(entry.chore, entry.date, false), overdueSince: entry.date });
+    return items;
+  }, [rows, byId, range, keys, overdue, writes]);
 }

@@ -103,7 +103,7 @@ export function useChore(choreId: string): { chore: Chore | null; isLoading: boo
  * Keys of completed occurrences the plan needs: everything from `since` on, plus every one-off chore's (one-offs
  * stay overdue until done, however long ago they were due).
  */
-function useCompletedKeys(familyId: string, since: CalendarDate) {
+export function useCompletedKeys(familyId: string, since: CalendarDate) {
   const { rows, isLoading } = useParsedQuery(
     completionRow,
     'chore_completions',

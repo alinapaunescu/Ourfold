@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ModulesContext, type ModulesValue } from '@/core/modules/context';
-import { MINUTE_MS, type ModuleManifest } from '@/core/modules';
+import { MINUTE_MS, type CalendarItem, type ModuleManifest } from '@/core/modules';
 import { FixedClock, instant, timeZoneId } from '@/core/time';
 
 import { useCalendarStore } from '../components/calendarStore';
@@ -109,6 +109,7 @@ jest.mock('@howljs/calendar-kit', () => {
 // --- fixtures ---------------------------------------------------------------------------------------------
 
 const NY = timeZoneId('America/New_York');
+const mockSetDone = jest.fn();
 const clock = new FixedClock(instant('2027-03-17T13:30:00Z')); // Wednesday 17 March, 09:30 in New York
 
 const choresSource: ModuleManifest = {
@@ -122,10 +123,13 @@ const choresSource: ModuleManifest = {
   calendarSources: [
     {
       id: 'chores',
-      useItems: (range) =>
-        range.from <= '2027-03-17' && range.to >= '2027-03-17'
-          ? [{ id: 'bins', moduleId: 'chores', title: 'Bins', date: range.from < '2027-03-17' ? ('2027-03-17' as typeof range.from) : range.from, allDay: true, memberIds: ['sam'], href: '/chore/bins' }]
-          : [],
+      // A task due today (Sam's), and Monday's missed one for anyone: overdue, so it comes whatever the range.
+      useItems: (range): CalendarItem[] => [
+        ...(range.from <= '2027-03-17' && range.to >= '2027-03-17'
+          ? [{ id: 'bins', moduleId: 'chores' as const, kind: 'task' as const, title: 'Bins', date: '2027-03-17' as typeof range.from, allDay: true, done: false, setDone: mockSetDone, memberIds: ['sam'], href: '/chore/bins' as const }]
+          : []),
+        { id: 'recycling', moduleId: 'chores' as const, kind: 'task' as const, title: 'Recycling', date: '2027-03-15' as typeof range.from, allDay: true, done: false, overdueSince: '2027-03-15' as typeof range.from, href: '/chore/recycling' as const },
+      ],
     },
   ],
   tables: [],
@@ -197,69 +201,128 @@ beforeEach(() => {
   mockParams = {};
   mockStoredOverride = null;
   mockRows = { events: [], overrides: [], members };
-  useCalendarStore.setState({ view: 'month', filters: { members: [], modules: [] }, undo: null });
+  useCalendarStore.setState({ view: 'day', filters: { members: [], modules: [] }, undo: null });
 });
 
 // --- Calendar tab -------------------------------------------------------------------------------------------
 
 describe('Calendar tab', () => {
-  it('month: the picked day lists events and other modules’ items, merged', async () => {
-    mockRows.events = [eventRow('dentist', 'Dentist', { attendee_user_ids: '["alex"]' })];
+  it('day: the week strip, all-day events and “To do” above, timed events on the timeline', async () => {
+    mockRows.events = [
+      eventRow('dentist', 'Dentist', { attendee_user_ids: '["alex"]' }),
+      eventRow('holiday', 'School holiday', { all_day: 1, start_date: '2027-03-17', end_date: '2027-03-17', dtstart_local: null, dtend_local: null, tzid: null }),
+    ];
     await show(<CalendarScreen />);
-    expect(screen.getByTestId('calendar-month')).toBeTruthy();
-    expect(await screen.findByText('Dentist')).toBeTruthy();
-    expect(screen.getByText('Bins')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('calendar-item-dentist|2027-03-17T11:00'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/calendar/event/dentist');
-  });
-
-  it('filters by member (whole-family items stay) and by source', async () => {
-    mockRows.events = [eventRow('dentist', 'Dentist', { attendee_user_ids: '["alex"]' }), eventRow('party', 'Party')];
-    await show(<CalendarScreen />);
-    await fireEvent.press(screen.getByTestId('calendar-filter-members-sam'));
-    expect(screen.queryByText('Dentist')).toBeNull();
-    expect(screen.getByText('Party')).toBeTruthy();
-    expect(screen.getByText('Bins')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('calendar-filter-members-sam'));
-    await fireEvent.press(screen.getByTestId('calendar-filter-sources-chores'));
-    expect(screen.queryByText('Dentist')).toBeNull();
-    expect(screen.getByText('Bins')).toBeTruthy();
-  });
-
-  it('agenda: shows the coming days, or the empty state', async () => {
-    useCalendarStore.setState({ view: 'agenda' });
-    mockRows.events = [eventRow('party', 'Party', { dtstart_local: '2027-03-20T15:00', dtend_local: '2027-03-20T18:00' })];
-    await show(<CalendarScreen />);
-    expect(screen.getByTestId('agenda-day-2027-03-20')).toBeTruthy();
-    expect(screen.getByText('Party')).toBeTruthy();
-  });
-
-  it('agenda: empty state when nothing is planned', async () => {
-    useCalendarStore.setState({ view: 'agenda', filters: { members: [], modules: ['calendar'] } });
-    await show(<CalendarScreen />);
-    expect(screen.getByText('Nothing planned')).toBeTruthy();
-  });
-
-  it('week: events go to the timeline as instants; tapping opens them; an empty slot starts a new event', async () => {
-    useCalendarStore.setState({ view: 'week' });
-    mockRows.events = [eventRow('dentist', 'Dentist')];
-    await show(<CalendarScreen />);
-    expect(screen.getByTestId('calendar-week')).toBeTruthy();
+    expect(screen.getByText('Wednesday, March 17')).toBeTruthy();
+    expect(screen.getByTestId('calendar-strip-2027-03-17').props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByLabelText('Wednesday, March 17, today')).toBeTruthy();
+    // The timeline gets timed events only, as instants; all-day ones and tasks are listed above it.
     expect(screen.getByText('Dentist @ 2027-03-17T15:00:00.000Z')).toBeTruthy();
-    expect(screen.getByText('Bins @ 2027-03-17')).toBeTruthy();
+    expect(screen.queryByText(/School holiday @/)).toBeNull();
+    expect(screen.queryByText(/Bins @/)).toBeNull();
+    expect(screen.getByText('School holiday')).toBeTruthy();
+    expect(screen.getByText('Whole family · all day')).toBeTruthy();
+    expect(screen.getByText('To do')).toBeTruthy();
+    expect(screen.getByText('2 open')).toBeTruthy();
+    expect(screen.getByText('Any time · Sam')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('kit-event-calendar:dentist|2027-03-17T11:00'));
     expect(mockRouter.push).toHaveBeenCalledWith('/calendar/event/dentist');
     await fireEvent.press(screen.getByTestId('kit-background'));
     expect(mockRouter.push).toHaveBeenLastCalledWith('/calendar/event/new?start=2027-03-18T10:30');
   });
 
-  it('switches views and makes a new event on the picked day', async () => {
+  it('day: today lists overdue tasks first, in terracotta; other days don’t', async () => {
     await show(<CalendarScreen />);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Day' }));
-    expect(screen.getByTestId('calendar-day')).toBeTruthy();
+    const overdue = screen.getByText('Overdue since Mon');
+    expect(overdue).toHaveStyle({ color: '#B5562F' });
+    expect(screen.getByText('Recycling')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('calendar-strip-2027-03-18'));
+    expect(screen.queryByText('Recycling')).toBeNull();
+    expect(screen.getByText('Nothing planned this day.')).toBeTruthy();
+  });
+
+  it('day: ticking a task completes it from the calendar and offers undo', async () => {
+    await show(<CalendarScreen />);
+    await fireEvent.press(screen.getByTestId('calendar-task-check-bins'));
+    expect(mockSetDone).toHaveBeenCalledWith(true);
+    expect(screen.getByText('“Bins” done')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(mockSetDone).toHaveBeenLastCalledWith(false);
+  });
+
+  it('day: a strip day shows that day; swiping moves it; “+” makes an event on the shown day', async () => {
+    await show(<CalendarScreen />);
+    await fireEvent.press(screen.getByTestId('calendar-strip-2027-03-19'));
+    expect(screen.getByText('Friday, March 19')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('calendar-new-event'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/calendar/event/new?date=2027-03-19');
     await fireEvent.press(screen.getByTestId('kit-swipe')); // the timeline moved to 21 March (New York)
     await fireEvent.press(screen.getByTestId('calendar-new-event'));
     expect(mockRouter.push).toHaveBeenLastCalledWith('/calendar/event/new?date=2027-03-21');
+    await fireEvent.press(screen.getByTestId('calendar-today'));
+    expect(screen.getByText('Wednesday, March 17')).toBeTruthy();
+  });
+
+  it('month: a legend puts initials to the dots; tapping a day opens it in the Day view', async () => {
+    mockRows.events = [eventRow('party', 'Party', { dtstart_local: '2027-03-20T15:00', dtend_local: '2027-03-20T18:00' })];
+    await show(<CalendarScreen />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Month' }));
+    expect(screen.getByTestId('calendar-month')).toBeTruthy();
+    const legend = screen.getByTestId('calendar-month-legend');
+    expect(legend).toHaveTextContent(/Alex.*Sam.*Whole family/);
+    expect(screen.getByText('Dots show whose things are on each day. Tap a day to open it.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('calendar-month.day_2027-03-20'));
+    expect(useCalendarStore.getState().view).toBe('day');
+    expect(screen.getByText('Saturday, March 20')).toBeTruthy();
+    expect(screen.getByText('Party @ 2027-03-20T19:00:00.000Z')).toBeTruthy();
+  });
+
+  it('filters in one row: a person shows their things, “Anyone” the whole family’s, and by source', async () => {
+    useCalendarStore.setState({ view: 'list' });
+    mockRows.events = [eventRow('dentist', 'Dentist', { attendee_user_ids: '["alex"]' }), eventRow('party', 'Party')];
+    await show(<CalendarScreen />);
+    expect(screen.getByTestId('calendar-filters')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('calendar-filter-members-sam'));
+    expect(screen.queryByText('Dentist')).toBeNull();
+    expect(screen.queryByText('Party')).toBeNull();
+    expect(screen.getByText('Bins')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('calendar-filter-members-anyone'));
+    expect(screen.getByText('Party')).toBeTruthy();
+    expect(screen.getByText('Whole family')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('calendar-filter-members-sam'));
+    await fireEvent.press(screen.getByTestId('calendar-filter-members-anyone'));
+    await fireEvent.press(screen.getByTestId('calendar-filter-sources-chores'));
+    expect(screen.queryByText('Dentist')).toBeNull();
+    expect(screen.getByText('Bins')).toBeTruthy();
+  });
+
+  it('list: the coming days with their items in their shapes, opening them', async () => {
+    useCalendarStore.setState({ view: 'list' });
+    mockRows.events = [
+      eventRow('party', 'Party', { dtstart_local: '2027-03-20T15:00', dtend_local: '2027-03-20T18:00', attendee_user_ids: '["alex","sam"]' }),
+    ];
+    await show(<CalendarScreen />);
+    expect(screen.getByText('Coming up')).toBeTruthy();
+    expect(screen.getByTestId('list-day-2027-03-17')).toHaveTextContent(/Today, Wed, Mar 17/);
+    expect(screen.getByTestId('list-day-2027-03-20')).toBeTruthy();
+    expect(screen.getByText('Alex and Sam')).toBeTruthy();
+    expect(screen.getByText('3:00 PM')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('calendar-item-party|2027-03-20T15:00'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/calendar/event/party');
+  });
+
+  it('list: empty state when nothing is planned', async () => {
+    useCalendarStore.setState({ view: 'list', filters: { members: [], modules: ['calendar'] } });
+    await show(<CalendarScreen />);
+    expect(screen.getByText('Nothing planned')).toBeTruthy();
+  });
+
+  it('has Day, Month and List (no Week view on phones)', async () => {
+    await show(<CalendarScreen />);
+    expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel ?? '')).toHaveLength(3);
+    expect(screen.queryByRole('tab', { name: 'Week' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'List' }));
+    expect(useCalendarStore.getState().view).toBe('list');
   });
 
   it('shows the editor’s undo after a delete', async () => {
@@ -272,9 +335,9 @@ describe('Calendar tab', () => {
     expect(useCalendarStore.getState().undo).toBeNull();
   });
 
-  it('loads the neighbouring weeks the month grid shows', () => {
+  it('loads the neighbouring weeks the month grid shows, the day’s week and on, and 30 days for the list', () => {
     expect(rangeFor('month', '2027-03-17' as never)).toEqual({ from: '2027-02-22', to: '2027-04-14' });
-    expect(rangeFor('agenda', '2027-03-17' as never)).toEqual({ from: '2027-03-17', to: '2027-04-15' });
+    expect(rangeFor('list', '2027-03-17' as never)).toEqual({ from: '2027-03-17', to: '2027-04-15' });
     expect(rangeFor('day', '2027-03-17' as never)).toEqual({ from: '2027-03-10', to: '2027-03-31' });
   });
 });

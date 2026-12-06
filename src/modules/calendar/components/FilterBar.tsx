@@ -1,48 +1,138 @@
-// Filter chips: by family member (whole-family items always stay) and by source module. Nothing picked = all.
-import { StyleSheet, View } from 'react-native';
+// Filter chips in one scrolling row (D6, ourfold-calendar.html): Whose (each member with their avatar, and "Anyone"
+// with the two-circles mark for items that are for no one in particular) and Show (each source: Events, Chores, and
+// later sources). Nothing picked in a group = all of it.
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { useEnabledManifests, type ModuleId } from '@/core/modules';
-import { ChoiceChips, spacing } from '@/ui';
+import { useEnabledManifests } from '@/core/modules';
+import { Avatar, FamilyMark, Text, minTouchTarget, radii, spacing, useTheme } from '@/ui';
 
+import { ANYONE } from '../logic/display';
 import { useCalendarStore } from './calendarStore';
-import { useMemberDirectory } from './members';
+import { useSharedMembers } from './members';
+
+const MARK = 22;
+
+function Chip({
+  label,
+  on,
+  onPress,
+  lead,
+  testID,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+  lead?: ReactNode;
+  testID: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      testID={testID}
+      style={[
+        styles.chip,
+        lead ? styles.withLead : null,
+        {
+          borderColor: on ? colors.primarySoft : colors.border,
+          backgroundColor: on ? colors.primarySoft : colors.surface,
+        },
+      ]}
+    >
+      {lead}
+      <Text variant="label" color={on ? 'primary' : 'text'}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
 
 export function FilterBar() {
   const { t } = useTranslation();
-  const { members } = useMemberDirectory();
+  const { colors } = useTheme();
+  const { members } = useSharedMembers();
   const filters = useCalendarStore((state) => state.filters);
   const toggleMember = useCalendarStore((state) => state.toggleMember);
   const toggleModule = useCalendarStore((state) => state.toggleModule);
   const sources = useEnabledManifests().filter((m) => (m.calendarSources ?? []).length > 0);
+  const whose = members.length > 1;
+  const show = sources.length > 1;
+  if (!whose && !show) return null;
 
   return (
-    <View style={styles.wrap}>
-      {members.length > 1 ? (
-        <ChoiceChips
-          label={t('calendar.filters.members')}
-          multiple
-          choices={members.map((m) => ({ value: m.userId, label: m.name, color: m.color }))}
-          selected={filters.members}
-          onToggle={toggleMember}
-          testID="calendar-filter-members"
-        />
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      // A horizontal row only as tall as its chips (in the Day view the screen itself doesn't scroll).
+      style={styles.scroller}
+      contentContainerStyle={styles.row}
+      testID="calendar-filters"
+    >
+      {whose ? (
+        <>
+          <Text variant="overline" color="textMuted" style={styles.group}>
+            {t('calendar.filters.members')}
+          </Text>
+          {members.map((m) => (
+            <Chip
+              key={m.userId}
+              label={m.name}
+              on={filters.members.includes(m.userId)}
+              onPress={() => toggleMember(m.userId)}
+              lead={<Avatar name={m.name} color={m.color} size={MARK} />}
+              testID={`calendar-filter-members-${m.userId}`}
+            />
+          ))}
+          <Chip
+            label={t('calendar.anyone')}
+            on={filters.members.includes(ANYONE)}
+            onPress={() => toggleMember(ANYONE)}
+            lead={<FamilyMark label={t('calendar.anyone')} size={MARK} />}
+            testID={`calendar-filter-members-${ANYONE}`}
+          />
+        </>
       ) : null}
-      {sources.length > 1 ? (
-        <ChoiceChips<ModuleId>
-          label={t('calendar.filters.sources')}
-          multiple
-          choices={sources.map((m) => ({
-            value: m.id,
-            label: t(`calendar.sources.${m.id}`, { defaultValue: t(m.nameKey) }),
-          }))}
-          selected={filters.modules}
-          onToggle={toggleModule}
-          testID="calendar-filter-sources"
-        />
+      {whose && show ? <View style={[styles.divider, { backgroundColor: colors.border }]} /> : null}
+      {show ? (
+        <>
+          <Text variant="overline" color="textMuted" style={styles.group}>
+            {t('calendar.filters.sources')}
+          </Text>
+          {sources.map((m) => (
+            <Chip
+              key={m.id}
+              label={t(`calendar.sources.${m.id}`, { defaultValue: t(m.nameKey) })}
+              on={filters.modules.includes(m.id)}
+              onPress={() => toggleModule(m.id)}
+              testID={`calendar-filter-sources-${m.id}`}
+            />
+          ))}
+        </>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: spacing.sm } });
+const styles = StyleSheet.create({
+  scroller: { flexGrow: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  group: { marginRight: -spacing.xxs },
+  chip: {
+    minHeight: minTouchTarget,
+    minWidth: minTouchTarget,
+    borderWidth: 1,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  withLead: { paddingLeft: spacing.xs },
+  divider: { width: 1, alignSelf: 'stretch', marginVertical: spacing.sm },
+});

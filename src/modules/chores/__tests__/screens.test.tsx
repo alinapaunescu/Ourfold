@@ -427,7 +427,8 @@ describe('contributions', () => {
   });
 
   // Sam's stored colour is the retired clay: it shows as slate (core/family parsing, migration 0017).
-  it('calendar source: dated occurrences in the assignee’s colour, linking to the chore', async () => {
+  // D6: chores are tasks on the calendar (a checkbox row); Monday's missed Bins is overdue on Wednesday.
+  it('calendar source: dated occurrences as tasks in the assignee’s colour, linking to the chore', async () => {
     mockRows.chores = [
       choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO', assignee_user_id: 'sam' }),
       choreRow('shelf', 'Fix shelf'),
@@ -438,14 +439,37 @@ describe('contributions', () => {
       {
         id: 'bins:2027-03-15',
         moduleId: 'chores',
+        kind: 'task',
         title: 'Bins',
         date: '2027-03-15',
         allDay: true,
+        done: false,
+        setDone: expect.any(Function),
+        overdueSince: '2027-03-15',
         color: '#607D8B',
         memberIds: ['sam'],
         href: '/chore/bins',
       },
-      expect.objectContaining({ id: 'bins:2027-03-22', date: '2027-03-22' }),
+      expect.objectContaining({ id: 'bins:2027-03-22', date: '2027-03-22', done: false }),
+    ]);
+    expect(result.current[1]).not.toHaveProperty('overdueSince');
+    // Ticking it on the calendar completes that occurrence.
+    await act(() => result.current[0]?.setDone?.(true));
+    expect(writesTo('INSERT INTO chore_completions')[0]?.params.slice(2, 4)).toEqual([
+      'bins',
+      '2027-03-15',
+    ]);
+  });
+
+  it('calendar source: an overdue day before the range still comes, for today’s “To do”', async () => {
+    mockRows.chores = [
+      choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO', assignee_user_id: 'sam' }),
+    ];
+    const range = { from: calendarDate('2027-03-17'), to: calendarDate('2027-03-23') };
+    const { result } = await renderHook(() => useChoreCalendarItems(range), { wrapper: Wrapper });
+    expect(result.current.map((item) => [item.date, item.overdueSince])).toEqual([
+      ['2027-03-22', undefined],
+      ['2027-03-15', '2027-03-15'],
     ]);
   });
 });
