@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D8: Baby by day (2026-12-06)
 
-**Status:** ✅ complete, waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-06.
 
 ### Built (tasks 1–8)
 - **The Baby screen** (`InfantScreen.tsx`) is on `ModuleScreen`: the pinned tab, or `/infant` from Home (one
