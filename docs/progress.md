@@ -82,7 +82,7 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D10: Baby notes (2026-12-06)
 
-**Status:** ⏳ built and checked on two emulators, waiting for the owner's approval.
+**Status:** ✅ complete, approved by the owner on 2026-12-07.
 
 ### Built (tasks 1–5)
 - **Migration `0020_child_notes.sql`:**
