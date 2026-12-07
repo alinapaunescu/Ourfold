@@ -87,7 +87,10 @@ const ctxValue: ModulesValue = {
   writes: { setEnabled: jest.fn(), setHiddenForMe: jest.fn(), applyChanges: jest.fn() },
 };
 
-const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
 
 function Wrapper({ children }: { children: ReactNode }) {
   return (
@@ -118,12 +121,30 @@ beforeEach(() => {
 // --- Lists --------------------------------------------------------------------------------------------
 
 describe('Lists', () => {
-  it('lists the family lists, creates one and opens it', async () => {
-    mockRows.lists = [{ id: 'l1', name: 'Groceries', kind: 'shopping', sort_key: 'a0', open_count: 2 }];
+  it('groups the lists by kind with what is left, "Shared with Sam", and creates one', async () => {
+    mockRows.lists = [
+      {
+        id: 'l1',
+        name: 'Groceries',
+        kind: 'shopping',
+        sort_key: 'a0',
+        open_count: 2,
+        total_count: 3,
+      },
+      { id: 'l2', name: 'Weekend', kind: 'packing', sort_key: 'a1', open_count: 4, total_count: 6 },
+      { id: 'l3', name: 'House', kind: 'todo', sort_key: 'a2', open_count: 0, total_count: 0 },
+    ];
     await show(<ListsScreen />);
-    expect(screen.getByRole('button', { name: 'Open Groceries' })).toBeTruthy();
-    expect(screen.getByText('Shopping · 2 to go')).toBeTruthy();
+    expect(screen.getByText('Shared with Sam')).toBeTruthy();
+    expect(screen.getByTestId('lists-shopping')).toHaveTextContent(/Shopping.*Groceries.*2 to get/);
+    expect(screen.getByTestId('lists-todo')).toHaveTextContent(/To-do.*House.*Nothing on it yet/);
+    expect(screen.getByTestId('lists-packing')).toHaveTextContent(
+      /Packing.*Weekend.*2 of 6 packed/,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Groceries' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/list/l1');
 
+    await fireEvent.press(screen.getByTestId('new-list-open'));
     await fireEvent.press(screen.getByTestId('new-list-create'));
     expect(screen.getByText('Give the list a name.')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('new-list-name'), 'Holiday');
@@ -132,19 +153,60 @@ describe('Lists', () => {
     const insert = writesTo('INSERT INTO lists')[0]!;
     expect(insert.params.slice(1, 4)).toEqual(['fam', 'Holiday', 'packing']);
     expect(mockRouter.push).toHaveBeenCalledWith(`/list/${String(insert.params[0])}`);
+    expect(screen.queryByTestId('new-list')).toBeNull();
   });
 
-  it('screen readers can reorder lists with Move down', async () => {
+  it('screen readers can reorder lists within their kind with Move down', async () => {
     mockRows.lists = [
-      { id: 'l1', name: 'Groceries', kind: 'shopping', sort_key: 'a0', open_count: 0 },
-      { id: 'l2', name: 'Chores', kind: 'todo', sort_key: 'a1', open_count: 0 },
+      {
+        id: 'l1',
+        name: 'Groceries',
+        kind: 'shopping',
+        sort_key: 'a0',
+        open_count: 0,
+        total_count: 2,
+      },
+      {
+        id: 'l2',
+        name: 'Pharmacy',
+        kind: 'shopping',
+        sort_key: 'a1',
+        open_count: 0,
+        total_count: 1,
+      },
     ];
     await show(<ListsScreen />);
-    expect(screen.getAllByText(/All done/)).toHaveLength(2);
-    await fireEvent(screen.getByTestId('lists-handle-l1'), 'accessibilityAction', {
+    expect(screen.getAllByText('All done')).toHaveLength(2);
+    await fireEvent(screen.getByTestId('lists-order-shopping-handle-l1'), 'accessibilityAction', {
       nativeEvent: { actionName: 'moveDown' },
     });
     expect(writesTo('UPDATE lists SET sort_key')[0]?.params).toEqual(['a2', 'l1']);
+  });
+
+  it('deletes a list with a swipe (or the screen reader), with Undo', async () => {
+    mockRows.lists = [
+      {
+        id: 'l1',
+        name: 'Groceries',
+        kind: 'shopping',
+        sort_key: 'a0',
+        open_count: 1,
+        total_count: 1,
+      },
+    ];
+    await show(<ListsScreen />);
+    await fireEvent(screen.getByRole('button', { name: 'Open Groceries' }), 'accessibilityAction', {
+      nativeEvent: { actionName: 'Delete' },
+    });
+    expect(writesTo('UPDATE lists SET deleted_at')[0]?.params).toEqual([clock.now(), 'l1']);
+    expect(screen.getByText('List “Groceries” deleted')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('screen-undo-undo'));
+    expect(writesTo('UPDATE lists SET deleted_at')[1]?.params).toEqual([null, 'l1']);
+  });
+
+  it('shows the empty state with no lists', async () => {
+    await show(<ListsScreen />);
+    expect(screen.getByTestId('lists-empty')).toBeTruthy();
   });
 });
 
@@ -153,10 +215,37 @@ describe('Lists', () => {
 describe('List screen', () => {
   beforeEach(() => {
     mockParams = { id: 'l1' };
-    mockRows.lists = [{ id: 'l1', name: 'Groceries', kind: 'shopping', sort_key: 'a0', open_count: 0 }];
+    mockRows.lists = [
+      {
+        id: 'l1',
+        name: 'Groceries',
+        kind: 'shopping',
+        sort_key: 'a0',
+        open_count: 0,
+        total_count: 0,
+      },
+    ];
     mockRows.items = [
-      { id: 'i1', list_id: 'l1', text: 'Milk', checked_at: null, checked_by: null, assignee_user_id: null, sort_key: 'a0' },
-      { id: 'i2', list_id: 'l1', text: 'Eggs', checked_at: null, checked_by: null, assignee_user_id: null, sort_key: 'a1' },
+      {
+        id: 'i1',
+        list_id: 'l1',
+        text: 'Milk',
+        checked_at: null,
+        checked_by: null,
+        assignee_user_id: null,
+        sort_key: 'a0',
+        created_by: 'sam',
+      },
+      {
+        id: 'i2',
+        list_id: 'l1',
+        text: 'Eggs',
+        checked_at: null,
+        checked_by: null,
+        assignee_user_id: null,
+        sort_key: 'a1',
+        created_by: 'alex',
+      },
       {
         id: 'i3',
         list_id: 'l1',
@@ -165,18 +254,25 @@ describe('List screen', () => {
         checked_by: 'sam',
         assignee_user_id: null,
         sort_key: 'a2',
+        created_by: null,
       },
     ];
   });
 
-  it('adds an item and keeps the field ready for the next', async () => {
+  it('adds an item at the top and keeps the field ready for the next', async () => {
     await show(<ListScreen />);
     expect(screen.getByText('Groceries')).toBeTruthy();
-    expect(screen.getByText('Done (1)')).toBeTruthy();
+    expect(screen.getByText('2 to get')).toBeTruthy();
+    expect(screen.getByTestId('items-checked')).toHaveTextContent(/In the basket · 1.*Bread/);
+    expect(screen.getByTestId('items')).toHaveTextContent(/Milk.*Eggs/);
     await fireEvent.changeText(screen.getByTestId('item-text'), 'Butter');
     await fireEvent(screen.getByTestId('item-text'), 'submitEditing');
-    expect(writesTo('INSERT INTO list_items')[0]?.params.slice(1, 4)).toEqual(['fam', 'l1', 'Butter']);
+    const insert = writesTo('INSERT INTO list_items')[0]!;
+    expect(insert.params.slice(1, 4)).toEqual(['fam', 'l1', 'Butter']);
     expect(screen.getByTestId('item-text').props.value).toBe('');
+    await fireEvent.changeText(screen.getByTestId('item-text'), 'Jam');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add to Groceries' }));
+    expect(writesTo('INSERT INTO list_items')[1]?.params[3]).toBe('Jam');
   });
 
   it('clears the field before the write, so typing on starts the next item (found on device)', async () => {
@@ -203,13 +299,18 @@ describe('List screen', () => {
   it('checks with a tap, unchecks with a swipe, deletes with undo', async () => {
     await show(<ListScreen />);
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Check “Milk”' }));
-    expect(writesTo('UPDATE list_items SET checked_at')[0]?.params).toEqual([clock.now(), 'alex', 'i1']);
-    expect(screen.getByText('“Milk” checked')).toBeTruthy();
+    expect(writesTo('UPDATE list_items SET checked_at')[0]?.params).toEqual([
+      clock.now(),
+      'alex',
+      'i1',
+    ]);
+    expect(screen.getByText('In the basket: Milk')).toBeTruthy();
     await fireEvent(screen.getByTestId('item-i3-swipe'), 'swipeableWillOpen', 'right');
     expect(writesTo('UPDATE list_items SET checked_at')[1]?.params).toEqual([null, null, 'i3']);
+    expect(screen.getByText('“Bread” unchecked')).toBeTruthy();
     await fireEvent(screen.getByTestId('item-i2-swipe'), 'swipeableWillOpen', 'left');
     expect(screen.getByText('“Eggs” deleted')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    await fireEvent.press(screen.getByTestId('screen-undo-undo'));
     expect(writesTo('UPDATE list_items SET deleted_at')[1]?.params).toEqual([null, 'i2']);
   });
 
@@ -219,6 +320,32 @@ describe('List screen', () => {
       nativeEvent: { actionName: 'Delete' },
     });
     expect(writesTo('UPDATE list_items SET deleted_at')[0]?.params).toEqual([clock.now(), 'i2']);
+  });
+
+  it('Clear removes the ticked items in one go, with Undo', async () => {
+    await show(<ListScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear 1 ticked item' }));
+    expect(writesTo('UPDATE list_items SET deleted_at')[0]?.params).toEqual([clock.now(), 'i3']);
+    expect(screen.getByText('Cleared 1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('screen-undo-undo'));
+    expect(writesTo('UPDATE list_items SET deleted_at')[1]?.params).toEqual([null, 'i3']);
+  });
+
+  it('a packing list keeps its ticks (no Clear) and says "Packed"', async () => {
+    mockRows.lists = [
+      { id: 'l1', name: 'Weekend', kind: 'packing', sort_key: 'a0', open_count: 0, total_count: 0 },
+    ];
+    await show(<ListScreen />);
+    expect(screen.getByTestId('items-checked')).toHaveTextContent(/Packed · 1/);
+    expect(screen.queryByRole('button', { name: 'Clear 1 ticked item' })).toBeNull();
+  });
+
+  it('screen readers can reorder items with Move down', async () => {
+    await show(<ListScreen />);
+    await fireEvent(screen.getByTestId('items-order-handle-i1'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'moveDown' },
+    });
+    expect(writesTo('UPDATE list_items SET sort_key')[0]?.params).toEqual(['a2', 'i1']);
   });
 
   it('renames the list', async () => {
@@ -241,19 +368,34 @@ describe('List screen', () => {
 describe('Add to list', () => {
   it('adds to the shopping list by default, or the one picked', async () => {
     mockRows.lists = [
-      { id: 'l0', name: 'To-do', kind: 'todo', sort_key: 'a0', open_count: 0 },
-      { id: 'l1', name: 'Groceries', kind: 'shopping', sort_key: 'a1', open_count: 0 },
+      { id: 'l0', name: 'To-do', kind: 'todo', sort_key: 'a0', open_count: 0, total_count: 0 },
+      {
+        id: 'l1',
+        name: 'Groceries',
+        kind: 'shopping',
+        sort_key: 'a1',
+        open_count: 0,
+        total_count: 0,
+      },
     ];
     await show(<AddToListScreen />);
     await fireEvent.changeText(screen.getByTestId('add-to-list-text'), 'Milk');
     await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
-    expect(writesTo('INSERT INTO list_items')[0]?.params.slice(1, 4)).toEqual(['fam', 'l1', 'Milk']);
+    expect(writesTo('INSERT INTO list_items')[0]?.params.slice(1, 4)).toEqual([
+      'fam',
+      'l1',
+      'Milk',
+    ]);
     expect(screen.getByText('Added to Groceries')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'To-do' }));
     await fireEvent.changeText(screen.getByTestId('add-to-list-text'), 'Call school');
     await fireEvent(screen.getByTestId('add-to-list-text'), 'submitEditing');
-    expect(writesTo('INSERT INTO list_items')[1]?.params.slice(1, 4)).toEqual(['fam', 'l0', 'Call school']);
+    expect(writesTo('INSERT INTO list_items')[1]?.params.slice(1, 4)).toEqual([
+      'fam',
+      'l0',
+      'Call school',
+    ]);
   });
 
   it('without lists, it sends you to make one', async () => {
@@ -262,4 +404,3 @@ describe('Add to list', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/list');
   });
 });
-

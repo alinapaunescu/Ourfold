@@ -1,45 +1,42 @@
-// One shared list: add items, check them (swipe right or tap), delete (swipe left), drag to reorder; undo for
-// every change. Checked items move to a "Done" section below.
+// One shared list (D11, ourfold-home.html "Lists"), on the shared ModuleScreen: its name and what's left ("4 to
+// get"), an add field at the top that stays open (type, press return, type the next one), the open items in your
+// own order (drag by the handle, or "Move up / down"), and the ticked ones below under "In the basket · 2" (shopping),
+// "Done · 2" (to-do) or "Packed · 2" (packing). Shopping and to-do lists have Clear; packing keeps its ticks so you
+// can unpack. Swipe right to tick, left to delete (or the screen reader's actions, G8). Undo for 6 seconds.
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
-import { Button, Card, EmptyState, ReorderableList, Screen, Text, TextField, spacing, useUndo } from '@/ui';
+import {
+  Button,
+  EmptyState,
+  GroupedList,
+  Icon,
+  IconButton,
+  ModuleScreen,
+  ReorderableList,
+  Screen,
+  Text,
+  TextField,
+  spacing,
+  useUndoOffers,
+} from '@/ui';
 
 import { ListItemRow } from '../components/ListItemRow';
+import { useListMembers } from '../components/members';
 import { useListWrites, useList, useListItems, type FamilyList, type ListItem } from '../repo';
 
-function Title({ list }: { list: FamilyList }) {
+function RenameForm({ list, onDone }: { list: FamilyList; onDone: () => void }) {
   const { t } = useTranslation();
   const writes = useListWrites();
-  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(list.name);
-
-  if (!editing) {
-    return (
-      <View style={styles.titleRow}>
-        <Text variant="title" style={styles.fill}>
-          {list.name}
-        </Text>
-        <Button
-          label={t('lists.list.rename')}
-          variant="ghost"
-          onPress={() => {
-            setName(list.name);
-            setEditing(true);
-          }}
-          testID="list-rename"
-        />
-      </View>
-    );
-  }
   const save = async () => {
     if (name.trim().length > 0 && name.trim() !== list.name) await writes.renameList(list.id, name);
-    setEditing(false);
+    onDone();
   };
   return (
-    <View style={styles.titleRow}>
+    <View style={styles.addRow}>
       <View style={styles.fill}>
         <TextField
           label={t('lists.lists.name')}
@@ -62,8 +59,10 @@ export default function ListScreen() {
   const { list, isLoading } = useList(id);
   const { open, checked } = useListItems(id);
   const writes = useListWrites();
-  const undo = useUndo(t('lists.undo'));
+  const { byId } = useListMembers();
+  const undo = useUndoOffers({ undoLabel: t('lists.undo'), undoAvailable: t('common.undoAvailable') });
   const [text, setText] = useState('');
+  const [renaming, setRenaming] = useState(false);
 
   if (!list) {
     return (
@@ -72,6 +71,7 @@ export default function ListScreen() {
       </Screen>
     );
   }
+  const kind = list.kind;
 
   // Clear the field before the write: letters typed right after Enter start the next item instead of joining the
   // last one, and a double Enter can't add it twice. The text comes back only if the write fails.
@@ -90,7 +90,9 @@ export default function ListScreen() {
     const wasChecked = item.checked_at !== null;
     await writes.setItemChecked(item.id, !wasChecked);
     undo.show(
-      t(wasChecked ? 'lists.list.uncheckedToast' : 'lists.list.checkedToast', { text: item.text }),
+      wasChecked
+        ? t('lists.list.uncheckedToast', { text: item.text })
+        : t(`lists.list.tickedToast.${kind}`, { text: item.text }),
       () => writes.setItemChecked(item.id, wasChecked),
     );
   };
@@ -98,66 +100,105 @@ export default function ListScreen() {
     await writes.deleteListItem(item.id);
     undo.show(t('lists.list.deletedToast', { text: item.text }), () => writes.restoreListItem(item.id));
   };
+  const clear = async () => {
+    const ids = await writes.clearChecked(checked);
+    undo.show(t('lists.list.cleared', { count: ids.length }), () => writes.restoreListItems(ids));
+  };
   const row = (item: ListItem) => (
-    <ListItemRow item={item} onToggle={() => void toggle(item)} onDelete={() => void remove(item)} />
+    <ListItemRow
+      item={item}
+      kind={kind}
+      addedBy={item.created_by ? (byId.get(item.created_by) ?? null) : null}
+      onToggle={() => void toggle(item)}
+      onDelete={() => void remove(item)}
+    />
   );
 
   return (
-    <View style={styles.fill}>
-      <Screen edges={['bottom']} testID="list-screen">
-        <Title list={list} />
-        <View style={styles.addRow}>
-          <View style={styles.fill}>
-            <TextField
-              label={t('lists.list.addItem')}
-              placeholder={t('lists.list.addPlaceholder')}
-              value={text}
-              onChangeText={setText}
-              maxLength={200}
-              returnKeyType="done"
-              submitBehavior="submit"
-              onSubmitEditing={() => void add()}
-              testID="item-text"
-            />
-          </View>
-          <Button label={t('lists.list.add')} onPress={() => void add()} testID="item-add" />
+    <ModuleScreen
+      title={list.name}
+      subtitle={t(`lists.left.${kind}`, { count: open.length })}
+      isTabRoot={false}
+      right={
+        renaming ? null : (
+          <Button
+            label={t('lists.list.rename')}
+            variant="ghost"
+            onPress={() => setRenaming(true)}
+            testID="list-rename"
+          />
+        )
+      }
+      overlay={undo.toast}
+      edges={['bottom']}
+      testID="list-screen"
+    >
+      {renaming ? <RenameForm list={list} onDone={() => setRenaming(false)} /> : null}
+      <View style={styles.addRow}>
+        <View style={styles.fill}>
+          <TextField
+            label={t('lists.list.addItem')}
+            placeholder={t(`lists.list.addPlaceholder.${kind}`)}
+            value={text}
+            onChangeText={setText}
+            maxLength={200}
+            returnKeyType="done"
+            submitBehavior="submit"
+            onSubmitEditing={() => void add()}
+            testID="item-text"
+          />
         </View>
-        {open.length === 0 && checked.length === 0 ? (
-          <Text color="textMuted">{t('lists.list.empty')}</Text>
-        ) : null}
-        {open.length > 0 ? (
-          <Card>
-            <ReorderableList
-              items={open}
-              renderItem={row}
-              labels={(item) => ({
-                handle: t('lists.list.reorder', { text: item.text }),
-                moveUp: t('lists.list.moveUp'),
-                moveDown: t('lists.list.moveDown'),
+        <IconButton
+          icon={<Icon name="plus" colorToken="primary" />}
+          accessibilityLabel={t('lists.list.addTo', { name: list.name })}
+          onPress={() => void add()}
+          testID="item-add"
+        />
+      </View>
+      {open.length === 0 && checked.length === 0 ? (
+        <Text color="textMuted">{t('lists.list.empty')}</Text>
+      ) : null}
+      {open.length > 0 ? (
+        <GroupedList testID="items">
+          <ReorderableList
+            items={open}
+            renderItem={row}
+            labels={(item) => ({
+              handle: t('lists.list.reorder', { text: item.text }),
+              moveUp: t('lists.list.moveUp'),
+              moveDown: t('lists.list.moveDown'),
+            })}
+            onMove={(from, to) => void writes.moveListItem(open, from, to)}
+            testID="items-order"
+          />
+        </GroupedList>
+      ) : checked.length > 0 ? (
+        <Text color="textMuted">{t('lists.list.allDone')}</Text>
+      ) : null}
+      {checked.length > 0 ? (
+        <GroupedList
+          label={t(`lists.list.tickedHeader.${kind}`, { count: checked.length })}
+          {...(kind === 'packing'
+            ? {}
+            : {
+                action: {
+                  label: t('common.clear'),
+                  accessibilityLabel: t('lists.list.clearLabel', { count: checked.length }),
+                  onPress: () => void clear(),
+                },
               })}
-              onMove={(from, to) => void writes.moveListItem(open, from, to)}
-              testID="items"
-            />
-          </Card>
-        ) : null}
-        {checked.length > 0 ? (
-          <Card testID="items-checked">
-            <Text variant="label" color="textMuted">
-              {t('lists.list.checkedHeader', { count: checked.length })}
-            </Text>
-            {checked.map((item) => (
-              <View key={item.id}>{row(item)}</View>
-            ))}
-          </Card>
-        ) : null}
-      </Screen>
-      {undo.element}
-    </View>
+          testID="items-checked"
+        >
+          {checked.map((item) => (
+            <View key={item.id}>{row(item)}</View>
+          ))}
+        </GroupedList>
+      ) : null}
+    </ModuleScreen>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
 });

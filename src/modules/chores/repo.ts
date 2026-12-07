@@ -29,7 +29,13 @@ import {
   type WallTime,
 } from '@/core/time';
 
-import { completionId, occurrenceKey, planCompletionWrite } from './logic/completion';
+import {
+  completionId,
+  occurrenceKey,
+  planCompletionWrite,
+  type ClosedOccurrence,
+  type CompletionWrite,
+} from './logic/completion';
 import { LOOKBACK_DAYS, planChores, type ChorePlan, type ChoreSchedule } from './logic/occurrences';
 
 // ---------------------------------------------------------------------------------------------------------
@@ -106,6 +112,16 @@ export type Chore = z.infer<typeof choreRow> & ChoreSchedule;
 
 const completionRow = z.object({ chore_id: z.string(), occurrence_date: dateText });
 
+// D11: who closed an occurrence, when, and whether it was a skip (null on rows synced before migration 0021).
+const closedRow = completionRow.extend({
+  completed_by: z.string().nullish(),
+  completed_at: z.string().nullish(),
+  skipped: z.number().nullish(),
+});
+
+/** SQL: a completion that is a real tick, not a skip (D11). Skips earn no credit and finish nothing. */
+const NOT_SKIPPED = 'COALESCE(skipped, 0) = 0';
+
 // ---------------------------------------------------------------------------------------------------------
 // Reads
 // ---------------------------------------------------------------------------------------------------------
@@ -135,26 +151,34 @@ export function useChore(choreId: string): { chore: Chore | null; isLoading: boo
 }
 
 /**
- * Keys of completed occurrences the plan needs: everything from `since` on, plus every one-off chore's (one-offs
- * stay overdue until done, however long ago they were due).
+ * Keys of closed (ticked or skipped) occurrences the plan needs: everything from `since` on, plus every one-off
+ * chore's (one-offs stay overdue until done, however long ago they were due). `closed` says how each was closed.
  */
 export function useCompletedKeys(familyId: string, since: CalendarDate) {
   const { rows, isLoading } = useParsedQuery(
-    completionRow,
+    closedRow,
     'chore_completions',
-    `SELECT cc.chore_id, cc.occurrence_date FROM chore_completions cc
+    `SELECT cc.chore_id, cc.occurrence_date, cc.completed_by, cc.completed_at, cc.skipped FROM chore_completions cc
        JOIN chores c ON c.id = cc.chore_id
       WHERE cc.family_id = ? AND cc.deleted_at IS NULL AND (cc.occurrence_date >= ? OR c.rrule IS NULL)`,
     [familyId, since],
   );
-  const keys = useMemo(
-    () => new Set(rows.map((row) => occurrenceKey(row.chore_id, row.occurrence_date))),
-    [rows],
-  );
-  return { keys, isLoading };
+  return useMemo(() => {
+    const closed = new Map<string, ClosedOccurrence>();
+    for (const row of rows) {
+      closed.set(occurrenceKey(row.chore_id, row.occurrence_date), {
+        choreId: row.chore_id,
+        date: row.occurrence_date,
+        by: row.completed_by ?? null,
+        at: row.completed_at ?? null,
+        skipped: row.skipped === 1,
+      });
+    }
+    return { keys: new Set(closed.keys()), closed, isLoading };
+  }, [rows, isLoading]);
 }
 
-/** Who completed occurrences from `since` on, and when: the creator's "Alex finished…" line (D7). */
+/** Who completed occurrences from `since` on, and when: the creator's "Alex finished…" line (D7). Not skips. */
 const completionByRow = z.object({
   id: z.string(),
   chore_id: z.string(),
@@ -167,26 +191,34 @@ export function useCompletionsSince(familyId: string, since: CalendarDate) {
     completionByRow,
     'chore_completions',
     `SELECT id, chore_id, completed_by, completed_at FROM chore_completions
-      WHERE family_id = ? AND deleted_at IS NULL AND occurrence_date >= ?`,
+      WHERE family_id = ? AND deleted_at IS NULL AND occurrence_date >= ? AND ${NOT_SKIPPED}`,
     [familyId, since],
   );
 }
 
 const choreIdRow = z.object({ chore_id: z.string() });
 
-/** Chores someone has ticked at least once (any occurrence): "Sam asked you…" stops at the first tick. */
+/** Chores someone has ticked at least once (any occurrence): "Sam asked you…" stops at the first tick (a skip
+ * isn't one: the ask still stands for the next time). */
 export function useEverCompletedChoreIds(familyId: string): ReadonlySet<string> {
   const { rows } = useParsedQuery(
     choreIdRow,
     'chore_completions',
-    'SELECT DISTINCT chore_id FROM chore_completions WHERE family_id = ? AND deleted_at IS NULL',
+    `SELECT DISTINCT chore_id FROM chore_completions WHERE family_id = ? AND deleted_at IS NULL AND ${NOT_SKIPPED}`,
     [familyId],
   );
   return useMemo(() => new Set(rows.map((row) => row.chore_id)), [rows]);
 }
 
-/** Overdue, due on `date`, upcoming and "any time" chores, with whether each occurrence is done. */
-export function useChoresForDate(date: CalendarDate): ChorePlan<Chore> & { isLoading: boolean } {
+/**
+ * Overdue, due on `date`, upcoming and "any time" chores, with whether each occurrence is closed (`done`: ticked or
+ * skipped, D11). `closed` says which, by whom and when; `chores` is every live chore.
+ */
+export function useChoresForDate(date: CalendarDate): ChorePlan<Chore> & {
+  isLoading: boolean;
+  closed: ReadonlyMap<string, ClosedOccurrence>;
+  chores: readonly Chore[];
+} {
   const { familyId } = useModuleContext();
   const chores = useChores(familyId);
   const completed = useCompletedKeys(familyId, addDays(date, -LOOKBACK_DAYS));
@@ -194,7 +226,12 @@ export function useChoresForDate(date: CalendarDate): ChorePlan<Chore> & { isLoa
     () => planChores(chores.rows, (id, day) => completed.keys.has(occurrenceKey(id, day)), date),
     [chores.rows, completed.keys, date],
   );
-  return { ...plan, isLoading: chores.isLoading || completed.isLoading };
+  return {
+    ...plan,
+    closed: completed.closed,
+    chores: chores.rows,
+    isLoading: chores.isLoading || completed.isLoading,
+  };
 }
 
 /** The parts of a PowerSync database the reminder planner reads (structural, so tests can fake it). */
@@ -202,7 +239,10 @@ export interface ReadDb {
   getAll<T>(sql: string, params?: unknown[]): Promise<T[]>;
 }
 
-/** Every live chore and the completed occurrence keys from `since` on (the scheduler's read, outside React). */
+/**
+ * Every live chore and the closed occurrence keys from `since` on (the scheduler's read, outside React). A skipped
+ * occurrence counts as closed: it has no reminders left.
+ */
 export async function loadChoresForReminders(
   db: ReadDb,
   familyId: string,
@@ -371,6 +411,52 @@ export function createChoreWrites(db: WriteDb, deps: WriteDeps) {
     });
   }
 
+  /**
+   * Closes (ticks, or skips with `skip`) or reopens one occurrence: its one row with the stable id (§7, D11).
+   * Idempotent, and an occurrence already closed stays as it is, whoever closed it and how (the first wins).
+   * Only a tick emits `household.choreCompleted`: a skip earns no credit (Fair Share, Phase 13).
+   */
+  async function writeOccurrence(
+    choreId: string,
+    occurrenceDate: CalendarDate,
+    completed: boolean,
+    { skip = false }: { skip?: boolean } = {},
+  ): Promise<CompletionWrite> {
+    const id = completionId(choreId, occurrenceDate);
+    const skipped = completed && skip ? 1 : 0;
+    const write = await db.writeTransaction(async (tx) => {
+      const existing = await tx.getOptional<{ deleted_at: string | null }>(
+        'SELECT deleted_at FROM chore_completions WHERE id = ?',
+        [id],
+      );
+      const plan = planCompletionWrite(existing, completed);
+      const now = clock.now();
+      if (plan === 'insert') {
+        await tx.execute(
+          `INSERT INTO chore_completions (id, family_id, chore_id, occurrence_date, completed_by, completed_at,
+                                          skipped, created_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [id, familyId, choreId, occurrenceDate, userId, now, skipped, userId, now],
+        );
+      } else if (plan === 'undelete') {
+        await update(tx, 'chore_completions', id, {
+          deleted_at: null,
+          completed_by: userId,
+          completed_at: now,
+          skipped,
+        });
+      } else if (plan === 'delete') {
+        await update(tx, 'chore_completions', id, { deleted_at: now });
+      }
+      return plan;
+    });
+    if ((write === 'insert' || write === 'undelete') && skipped === 0) {
+      deps.onCompleted(choreId, occurrenceDate, userId);
+    }
+    if (write !== 'none') remindersChanged();
+    return write;
+  }
+
   return {
     async createChore(input: ChoreInput): Promise<string> {
       const id = newId();
@@ -442,34 +528,25 @@ export function createChoreWrites(db: WriteDb, deps: WriteDeps) {
       await moveRows('chores', rows, from, to);
     },
 
-    /** Completes or uncompletes one occurrence. Idempotent; completing emits `household.choreCompleted`. */
-    async setChoreCompleted(choreId: string, occurrenceDate: CalendarDate, completed: boolean): Promise<void> {
-      const id = completionId(choreId, occurrenceDate);
-      const write = await db.writeTransaction(async (tx) => {
-        const existing = await tx.getOptional<{ deleted_at: string | null }>(
-          'SELECT deleted_at FROM chore_completions WHERE id = ?',
-          [id],
-        );
-        const plan = planCompletionWrite(existing, completed);
-        const now = clock.now();
-        if (plan === 'insert') {
-          await tx.execute(
-            `INSERT INTO chore_completions (id, family_id, chore_id, occurrence_date, completed_by, completed_at,
-                                            created_by, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [id, familyId, choreId, occurrenceDate, userId, now, userId, now],
-          );
-        } else if (plan === 'undelete') {
-          await update(tx, 'chore_completions', id, { deleted_at: null, completed_by: userId, completed_at: now });
-        } else if (plan === 'delete') {
-          await update(tx, 'chore_completions', id, { deleted_at: now });
-        }
-        return plan;
-      });
-      if (write === 'insert' || write === 'undelete') deps.onCompleted(choreId, occurrenceDate, userId);
-      if (write !== 'none') remindersChanged();
+    /** Ticks (or skips, with `skip`) or reopens one occurrence; see writeOccurrence. */
+    async setChoreCompleted(
+      choreId: string,
+      occurrenceDate: CalendarDate,
+      completed: boolean,
+      options: { skip?: boolean } = {},
+    ): Promise<void> {
+      await writeOccurrence(choreId, occurrenceDate, completed, options);
     },
 
+    /** Ticks one occurrence; 'none' when it was already closed (the partner's tick or skip came first). */
+    async tickOccurrence(choreId: string, occurrenceDate: CalendarDate): Promise<CompletionWrite> {
+      return writeOccurrence(choreId, occurrenceDate, true);
+    },
+
+    /** "Skip this time" (D11): closes the occurrence with no credit to anyone. Undo reopens it. */
+    async skipOccurrence(choreId: string, occurrenceDate: CalendarDate): Promise<CompletionWrite> {
+      return writeOccurrence(choreId, occurrenceDate, true, { skip: true });
+    },
   };
 }
 

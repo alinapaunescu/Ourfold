@@ -161,6 +161,8 @@ export const sizes = {
   /** Height of the week/day timeline's day bar. */
   dayBarHeight: 60,
   statusDot: 10,
+  /** A chore's effort, as 1–3 small dots (D11). */
+  effortDot: 6,
   icon: 22,
   checkbox: 26,
   /** Buttons (D3). */

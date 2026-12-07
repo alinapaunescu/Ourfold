@@ -193,7 +193,7 @@ describe('setChoreCompleted', () => {
     await writes(db).setChoreCompleted('c1', day, true);
     expect(calls[0]).toEqual({ sql: 'SELECT deleted_at FROM chore_completions WHERE id = ?', params: [id] });
     expect(calls[1]?.sql).toMatch(/^INSERT INTO chore_completions/);
-    expect(calls[1]?.params).toEqual([id, 'fam', 'c1', '2027-03-15', 'alex', now, 'alex', now]);
+    expect(calls[1]?.params).toEqual([id, 'fam', 'c1', '2027-03-15', 'alex', now, 0, 'alex', now]);
     expect(onCompleted).toHaveBeenCalledWith('c1', day, 'alex');
   });
 
@@ -208,10 +208,25 @@ describe('setChoreCompleted', () => {
     const { db, calls } = fakeDb({ existing: { deleted_at: '2027-03-15T09:00:00Z' } });
     await writes(db).setChoreCompleted('c1', day, true);
     expect(calls[1]).toEqual({
-      sql: 'UPDATE chore_completions SET deleted_at = ?, completed_by = ?, completed_at = ? WHERE id = ?',
-      params: [null, 'alex', now, id],
+      sql: 'UPDATE chore_completions SET deleted_at = ?, completed_by = ?, completed_at = ?, skipped = ? WHERE id = ?',
+      params: [null, 'alex', now, 0, id],
     });
     expect(onCompleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('a skip (D11) writes the same row with skipped = 1, and no completion event', async () => {
+    const { db, calls } = fakeDb({ existing: null });
+    expect(await writes(db).skipOccurrence('c1', day)).toBe('insert');
+    expect(calls[1]?.params).toEqual([id, 'fam', 'c1', '2027-03-15', 'alex', now, 1, 'alex', now]);
+    expect(onCompleted).not.toHaveBeenCalled();
+    expect(onRemindersChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('a skip of an occurrence already closed (ticked or skipped) writes nothing', async () => {
+    const { db, calls } = fakeDb({ existing: { deleted_at: null } });
+    expect(await writes(db).skipOccurrence('c1', day)).toBe('none');
+    expect(calls).toHaveLength(1);
+    expect(onRemindersChanged).not.toHaveBeenCalled();
   });
 
   it('uncompleting soft-deletes the row (R19) without an event', async () => {

@@ -1,4 +1,4 @@
-// List writes: soft deletes, plain patches, sort keys at the end of a list.
+// List writes: soft deletes, plain patches, new lists at the end and new items at the top (D11).
 import { FixedClock, instant } from '@/core/time';
 
 import { createListWrites, type WriteDb } from '../repo';
@@ -33,14 +33,28 @@ function writes(db: WriteDb) {
 }
 
 describe('lists and items', () => {
-  it('creates a list at the end and adds items at the end of their list', async () => {
+  it('creates a list at the end and adds an item at the top of its list (D11)', async () => {
     const { db, calls } = fakeDb({ keys: [{ id: 'l0', sort_key: 'a0' }] });
     const w = writes(db);
     const listId = await w.createList(' Groceries ', 'shopping');
     const itemId = await w.addListItem(listId, ' Milk ');
     const inserts = calls.filter((c) => c.sql.startsWith('INSERT'));
     expect(inserts[0]?.params).toEqual([listId, 'fam', 'Groceries', 'shopping', 'a1', 'alex', now]);
-    expect(inserts[1]?.params).toEqual([itemId, 'fam', listId, 'Milk', 'a1', 'alex', now]);
+    expect(inserts[1]?.params).toEqual([itemId, 'fam', listId, 'Milk', 'Zz', 'alex', now]);
+  });
+
+  it('Clear deletes the ticked items in one transaction, and its Undo brings them back', async () => {
+    const { db, calls } = fakeDb();
+    const w = writes(db);
+    expect(await w.clearChecked([{ id: 'i1' }, { id: 'i2' }])).toEqual(['i1', 'i2']);
+    await w.restoreListItems(['i1', 'i2']);
+    expect(await w.clearChecked([])).toEqual([]);
+    expect(calls).toEqual([
+      { sql: 'UPDATE list_items SET deleted_at = ? WHERE id = ?', params: [now, 'i1'] },
+      { sql: 'UPDATE list_items SET deleted_at = ? WHERE id = ?', params: [now, 'i2'] },
+      { sql: 'UPDATE list_items SET deleted_at = ? WHERE id = ?', params: [null, 'i1'] },
+      { sql: 'UPDATE list_items SET deleted_at = ? WHERE id = ?', params: [null, 'i2'] },
+    ]);
   });
 
   it('checks, unchecks, deletes and restores with plain patches', async () => {

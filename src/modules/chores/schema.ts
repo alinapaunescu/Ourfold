@@ -41,6 +41,8 @@ export const choresTables = {
       occurrence_date: column.text,
       completed_by: column.text,
       completed_at: column.text,
+      // D11 (migration 0021): 1 = "Skip this time" (moved on, no credit). Rows synced before 0021 read null (= 0).
+      skipped: column.integer,
       ...audit,
     },
     { indexes: { family_date: ['family_id', 'occurrence_date'], chore: ['chore_id'] } },

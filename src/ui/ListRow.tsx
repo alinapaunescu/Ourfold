@@ -2,7 +2,7 @@
 // subline, then a chevron or a trailing control. `link` rows are olive words, `danger` rows red words, both
 // without an icon. The row grows with the text size; nothing has a fixed height.
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type AccessibilityActionEvent, type AccessibilityActionInfo } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -27,6 +27,9 @@ export interface ListRowProps {
   /** Defaults to the title and subline. */
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** Extra screen-reader actions, such as the row's swipe actions (G8, `swipeAccessibility`). */
+  accessibilityActions?: AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   testID?: string;
 }
 
@@ -48,6 +51,8 @@ export function ListRow({
   onPress,
   accessibilityLabel,
   accessibilityHint,
+  accessibilityActions,
+  onAccessibilityAction,
   testID,
 }: ListRowProps) {
   const { colors } = useTheme();
@@ -104,6 +109,8 @@ export function ListRow({
       accessibilityRole={variant === 'link' ? 'link' : 'button'}
       accessibilityLabel={accessibilityLabel ?? [title, subtitle, tag].filter(Boolean).join(', ')}
       {...(accessibilityHint ? { accessibilityHint } : {})}
+      {...(accessibilityActions ? { accessibilityActions } : {})}
+      {...(onAccessibilityAction ? { onAccessibilityAction } : {})}
       onPress={onPress}
       {...(testID ? { testID } : {})}
       style={({ pressed }) => [styles.row, pressed ? { backgroundColor: colors.surfaceMuted } : null]}

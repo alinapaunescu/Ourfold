@@ -3,6 +3,8 @@
 // D7: "For" a person or Anyone (a child can be attached, making it a baby task, but never does it), an optional
 // "by" time, up to two reminders (on the doer's phone), and the creator's switches "Tell me when it's done" and
 // "If it's not done by …, tell me" when someone else may do it. Giving it to someone else records you as "asked by".
+// D11: a repeating chore with an open occurrence (overdue or due today) has "Skip this time": it moves on with no
+// credit to anyone, and the Chores screen offers Undo.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
@@ -28,7 +30,9 @@ import {
 
 import { useMemberDirectory } from '../components/members';
 import { repeatToRrule, rruleToRepeat, WEEKDAYS, type Repeat, type RepeatKind, type Weekday } from '../logic/repeat';
-import { useChore, useChoreWrites, type Chore, type ChoreInput } from '../repo';
+import { useChoreUndo } from '../components/choreUndo';
+import { canSkip } from '../logic/groups';
+import { useChore, useChoresForDate, useChoreWrites, type Chore, type ChoreInput } from '../repo';
 
 const ANYONE = 'anyone';
 const NO_CHILD = 'none';
@@ -41,6 +45,36 @@ interface FormProps {
   chore: Chore | null;
   today: CalendarDate;
   onSaved: () => void;
+}
+
+/** "Skip this time" for the chore's open occurrence (overdue or today), if it repeats and has one. */
+function SkipThisTime({ chore, today, onSkipped }: { chore: Chore; today: CalendarDate; onSkipped: () => void }) {
+  const { t } = useTranslation();
+  const writes = useChoreWrites();
+  const plan = useChoresForDate(today);
+  const entry = [...plan.overdue, ...plan.today].find(
+    (candidate) => candidate.chore.id === chore.id && canSkip(candidate, today),
+  );
+  if (!entry) return null;
+  const skip = async () => {
+    if ((await writes.skipOccurrence(chore.id, entry.date)) !== 'none') {
+      useChoreUndo.getState().offer({
+        message: t('chores.chores.skippedToast', { title: chore.title }),
+        undo: async () => {
+          await writes.setChoreCompleted(chore.id, entry.date, false);
+        },
+      });
+    }
+    onSkipped();
+  };
+  return (
+    <>
+      <Button label={t('chores.chores.skip')} variant="secondary" onPress={() => void skip()} testID="chore-skip" />
+      <Text variant="caption" color="textMuted">
+        {t('chores.editor.skipHint')}
+      </Text>
+    </>
+  );
 }
 
 function ChoreForm({ chore, today, onSaved }: FormProps) {
@@ -261,6 +295,7 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
         disabled={saving}
         testID="chore-save"
       />
+      {chore ? <SkipThisTime chore={chore} today={today} onSkipped={onSaved} /> : null}
     </>
   );
 }

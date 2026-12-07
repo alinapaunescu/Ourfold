@@ -80,6 +80,216 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D11: Chores and Lists screens (2026-12-07)
+
+**Status:** ✅ complete. The owner replied “approved, continue with d12” on 2026-12-07 (after the 0021 push
+question); recorded here as D11's approval.
+
+### Built (tasks 1–6)
+- **Migration `0021_chore_skip.sql`:**
+  - `chore_completions.skipped boolean not null default false`, with a column comment.
+  - `private.completion_owner()` is redefined. While the old and new rows are both live, the first close wins:
+    it keeps `completed_by`, `completed_at` **and** `skipped`. Otherwise (a new row, or an undeleted one) it
+    stamps `completed_by` with the caller.
+  - RLS, the publication, the `powersync_role` grant and the Sync Streams need no change (`SELECT *`).
+- **Fair Share (Phase 13) must count only `skipped = false`.** This is written in the migration header, in
+  `logic/completion.ts` and in `repo.ts`. Every credit read in the app already excludes skips
+  (`useCompletionsSince`, `useEverCompletedChoreIds`, the "finished" lines). Only a tick emits
+  `household.choreCompleted`.
+- **Chores client:**
+  - `schema.ts` has `skipped`.
+  - `repo.ts`:
+    - one internal `writeOccurrence` closes or reopens an occurrence through its stable id
+      (`stableId('chore', id, date)`);
+    - `tickOccurrence` and `skipOccurrence` return the write ('none' when the partner's tick or skip came first);
+    - `setChoreCompleted` keeps its old shape for Today, Calendar and the Ask cards;
+    - `useCompletedKeys` and `useChoresForDate` also return who closed each occurrence, when, and whether it was
+      a skip.
+  - `logic/groups.ts`:
+    - `groupChores` sorts the plan into Overdue · Today · This week · Later · Any time · Done, filtered by Whose
+      (Everyone, Mine, a member's, Anyone);
+    - `countForYou` gives the title line;
+    - `homeCounts` gives the Home line;
+    - `canSkip`.
+- **The Chores screen** (on `ModuleScreen`):
+  - the title line "3 for you today" (or "Nothing for you today");
+  - the Whose chips;
+  - the groups. Each row has the tick on the left and the title. Under it: "Overdue · since Mon, Mar 15" (in the
+    accent), "by 6:00 PM", the date, or "Any time", then the repeat icon and rule and 1–3 effort dots. Who is on
+    the right (their avatar, or an "Anyone" pill).
+  - Done rows read "Done at 14:02", "Alex did this at 14:02", "Skipped this time" or "Alex skipped this time".
+  - A tick, skip or delete offers the floating Undo for 6 s.
+  - The "+" FAB opens the chore editor (`/chore/new`), the same task sheet Calendar opens.
+- **Skip this time:**
+  - overdue rows of a repeating chore show a "Skip this time" link;
+  - a screen reader gets "Skip this time" as an action on overdue and today rows;
+  - the chore editor has a "Skip this time" button with the caption "It moves on to the next time, and nobody
+    gets credit for it." The editor closes, and the Chores screen offers the Undo (`choreUndo.ts`, the same
+    hand-back pattern as D10's notes).
+  - A skip writes the same stable completion id with `skipped = 1`. Undo reopens the occurrence.
+- **Both tick the same chore:** the first upload wins on the server, and the local write is a no-op once the row
+  has arrived. The other phone's Done row reads "Alex did this at 14:02".
+- **A missed repeating chore stays as one overdue row:** the planner keeps only the newest missed occurrence and
+  shows no upcoming entry while it is overdue.
+- **Lists screen** (on `ModuleScreen`):
+  - "Shared with Alex";
+  - lists grouped by kind (Shopping · To-do · Packing), each with an icon and what's left ("4 to get", "2 of 6
+    packed", "All done", "Nothing on it yet");
+  - drag a list by its handle, or "Move up / down", within its kind;
+  - swipe left (or the screen reader's "Delete") to delete, with Undo;
+  - "New list" opens an inline form (name, kind, Create) and then opens the new list.
+- **One list:**
+  - the name, and what's left as the subtitle ("2 to get");
+  - Rename;
+  - the add field at the top: type, press return, type the next one. New items go **on top**;
+  - open items in your order (drag or Move up / down);
+  - ticked items below under "In the basket · 2" / "Done · 2" / "Packed · 2". Shopping and to-do lists have
+    Clear, with Undo; packing keeps its ticks;
+  - swipe right to tick (or untick), left to delete, or the screen reader's actions;
+  - who added an item shows on the right;
+  - toasts "In the basket: Milk", "Done: …", "Packed: …", "“Eggs” deleted", "Cleared 2", each with Undo.
+- **Home rows:**
+  - Chores: "1 overdue · 3 today", "3 today · 1 yours", "Nothing due today". The overdue count is yours plus
+    Anyone's.
+  - Lists: "Groceries · 4 to get" / "· 2 to pack", or "Groceries · all done".
+- **Kit:**
+  - icons `repeat`, `cart`, `todo`, `bag` (Phosphor);
+  - `sizes.effortDot`;
+  - `ListRow` takes accessibility actions.
+  - `ChoresPanel` and `ListsPanel` are deleted (their screens replace them).
+- Strings: `chores.*` and `lists.*` in `en.json`. Unused keys were removed.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1133 tests**, all 6 time zones.
+- pgTAP: `supabase/tests/120-chore-skip.sql` has 14 assertions:
+  - the column, not null, default false;
+  - a plain tick reads `skipped = false`;
+  - a skip is stamped with the caller;
+  - Bob's later tick keeps Alice's skip, and a later skip keeps a tick (the first wins);
+  - a wrong-id duplicate fails (23505);
+  - undo, then a re-tick belongs to the new caller;
+  - a credit query counts only the tick;
+  - a non-member can't insert or read.
+  - The whole suite: **273 assertions in 14 files, PASS** on the local database.
+  - Port 54322 was inside Windows' reserved range again, so `supabase test db` couldn't connect. I applied 0021
+    and ran each test file with `psql` inside the `supabase_db_ourfold` container. Freeing the port needs the
+    admin WinNAT restart.
+- New and changed tests:
+  - `chores/__tests__/skip.test.ts` (14): real SQL on Node's built-in `node:sqlite`:
+    - skip vs tick on the same occurrence, either order (the first wins);
+    - undo, then re-tick or re-skip;
+    - a fast-check property: at most one row per occurrence;
+    - a missed every-other-day chore is one overdue row, and a property test of the same;
+    - skipping moves the chore on;
+    - `canSkip`;
+    - `groupChores` groups and Whose filters;
+    - the counts.
+  - `chores/__tests__/repo.test.ts`: the `skipped` column in inserts and undeletes; a skip earns no
+    `choreCompleted` event.
+  - `chores/__tests__/screens.test.tsx`:
+    - the empty state and "+";
+    - the groups, with who, when, repeat and effort;
+    - the Whose chips;
+    - one-tap tick with Undo;
+    - skip on an overdue row and by the screen reader's action;
+    - the Done lines ("Sam did this at…", "Skipped this time");
+    - swipe delete;
+    - the 6 s toast;
+    - the Home line;
+    - the editor's Skip this time with its hand-back Undo, and no Skip for a one-off.
+  - `lists/__tests__/screens.test.tsx`:
+    - groups by kind with the count lines and "Shared with Sam";
+    - the inline New list form;
+    - Move down within a kind;
+    - delete a list with Undo;
+    - the add field (Enter and the + button);
+    - tick, untick, delete with Undo;
+    - Clear with Undo;
+    - packing has no Clear;
+    - item Move down;
+    - rename.
+  - `lists/__tests__/repo.test.ts`: new items at the top; Clear and its Undo.
+
+### On-device results (2026-12-07, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS + migration)
+- **Migration 0021 pushed to ourfold-dev** with the owner's OK. A dry run first showed only 0021. No Sync Streams
+  change.
+- **A, Chores:**
+  - "1 for you today";
+  - the chips Everyone · Mine · Alex's (with his colour dot) · Anyone;
+  - Overdue: "Bins / Overdue · since Sun, Dec 6 · Every week ●●●" with Alex's avatar and "Skip this time", and
+    "Night reminder check" (●○○) with Alina's.
+- **A tick shows on B within about 8 s:** A ticked "Night reminder check" and got "“Night reminder check” done ·
+  Undo", and the row moved to Done ("Done at 12:22 PM"). On B the row was under Done as **"Alina did this at
+  12:22 PM"**.
+- **Skip on B:** "Skip this time" on Bins gave "“Bins” skipped this time · Undo".
+  - Bins moved on to **This week · Sun, Dec 13**;
+  - Done read "Skipped this time" on B and **"Alex skipped this time"** on A;
+  - A's Today showed no "finished" line or other credit for it.
+- **Home rows:** "Chores · Nothing due today" and "Lists · Groceries · 3 to get"; B's row followed A's changes.
+- **Lists:**
+  - "Shared with Alex" on A, "Shared with Alina" on B;
+  - Shopping › Groceries with the cart icon and "3 to get".
+- **One list:**
+  - A typed "Oat milk" and pressed return. It went **on top**, the field cleared, and the subtitle read "4 to get";
+  - A ticked Pears: "In the basket: Pears · Undo", and Pears moved under "IN THE BASKET · 4" with Clear;
+  - on B, Groceries showed Oat milk on top (Alina's avatar), Wipes with Alex's, and the same basket.
+- **Swipe on B:** swiping right on Wipes ticked it ("In the basket: Wipes").
+  - My first Undo tap reached the toast after it had gone (adb is slow), so I unticked Wipes by its box.
+  - A quick tick-then-Undo on Nappies brought it back. A matched B.
+- Not checked on device: drag reorder (Move up / down is unit-tested), Clear, the New list form, dark mode,
+  large text, TalkBack (labels and actions are unit-tested), iPhone.
+- Test entries stay in the dev family: "Night reminder check" ticked and Bins skipped (both closed today, for their Dec 6
+  occurrence), and "Oat milk" on Groceries with Pears ticked.
+- Seen in passing: in the ticked section, the avatars sit a little further right than in the open rows, because
+  ticked rows have no drag handle. Left as it is.
+
+### Deviations
+- **Two extra groups, "Later" and "Any time"**, so no chore is hidden. "This week" is the next 6 days.
+- **Done also shows anything closed today**, most recent first, including skips.
+- **Skip only for a repeating chore's open occurrence** (a one-off has no "next time"):
+  - a visible link on overdue rows;
+  - a screen-reader action on overdue and today rows;
+  - a button in the editor.
+  - On a skipped Done row, the box brings it back.
+- **A skipped occurrence counts as closed** on Calendar and Today (shown as done there).
+- **The Home overdue count** is yours plus Anyone's, not the partner's own chores.
+- **List items are now added at the top** (next to the add field). Lists themselves are still added at the end.
+- **"New list" is an inline form**, not a sheet or a FAB (the prototype has no FAB on Lists).
+- **The ticked section isn't collapsible.** The design text says they "drop below with a count".
+- **The Whose chips show their label** ("Whose") because `ChoiceChips` always does.
+- **"Asked you" and "Alex finished…" ignore skips:** only a tick finishes an ask.
+- **Tests use Node's built-in `node:sqlite`** for real SQL. This is not a new dependency.
+
+### Owner's steps (Android; iPhone paused)
+- None needed: 0021 is already on ourfold-dev (with your OK), the Sync Streams are unchanged, and there's no new
+  dependency or dev build (JS only).
+- Optional, on your phone: open Chores, skip an overdue repeating chore ("Skip this time"), and check that the
+  other phone shows "… skipped this time" and the chore moved on to its next day.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- **A missed monthly chore leaves Overdue after 7 days** (the planner looks back 7 days). Keep it overdue until
+  its next due day instead?
+- **Skipped occurrences show as done (checked) on Calendar.** Show them differently there (struck through, or
+  hidden)?
+- **Fair Share (Phase 13)** must read `chore_completions` with `skipped = false`. This is noted here for whoever
+  builds it.
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D10 approved)
+- [x] Only this phase's tasks
+- [x] `npm run verify` green; pgTAP green
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators (two people, one family): a tick on one shows on the other with "did this
+      at", a skip shows "skipped this time" with no credit, list add/tick/swipe/Undo sync
+- [x] Accessibility labels on new touchables (ticks, skip, who, Whose chips, add, Clear, Rename, list rows), and
+      screen-reader actions for swipe (tick, skip, delete) and reorder
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D10: Baby notes (2026-12-06)
 
 **Status:** ✅ complete, approved by the owner on 2026-12-07.

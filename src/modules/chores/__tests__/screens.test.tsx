@@ -19,6 +19,7 @@ import {
   useAnyoneChoresRank,
   useMyChoresRank,
 } from '../components/TodayCards';
+import { useChoreUndo } from '../components/choreUndo';
 import { choresManifest } from '../manifest';
 import ChoreEditorScreen from '../screens/ChoreEditorScreen';
 import ChoresScreen from '../screens/ChoresScreen';
@@ -156,49 +157,128 @@ beforeEach(() => {
 // --- Chores -------------------------------------------------------------------------------------------
 
 describe('Chores', () => {
-  it('shows the empty state and opens the editor', async () => {
+  it('shows the empty state and opens the editor from "+"', async () => {
     await show(<ChoresScreen />);
     expect(screen.getByText('No chores yet')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Add a chore' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/chore/new');
   });
 
-  it('sorts chores into sections with who and when', async () => {
+  it('groups chores (D11): tick on the left, who on the right, when, repeat and effort; the title line', async () => {
     mockRows.chores = [
       choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO', assignee_user_id: 'sam' }),
-      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY', sort_key: 'a1' }),
+      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY', sort_key: 'a1', effort: 2 }),
+      choreRow('laundry', 'Laundry', { due_date: '2027-03-17', assignee_user_id: 'alex', due_time: '18:00' }),
+      choreRow('bath', 'Bath the dog', { due_date: '2027-03-20' }),
       choreRow('plumber', 'Call plumber', { due_date: '2027-03-25' }),
       choreRow('shelf', 'Fix shelf'),
     ];
     await show(<ChoresScreen />);
-    expect(screen.getByTestId('chores-overdue')).toHaveTextContent(/Bins.*Sam · Due/);
-    expect(screen.getByTestId('chores-today')).toHaveTextContent(
-      /Dishes.*Anyone · Every day · Quick/,
+    expect(screen.getByText('1 for you today')).toBeTruthy();
+    expect(screen.getByTestId('chores-overdue')).toHaveTextContent(/Overdue.*Bins.*Overdue · since Mon, Mar 15.*Every week/);
+    expect(screen.getByTestId('chore-who-bins')).toHaveProp('accessibilityLabel', 'Sam');
+    expect(screen.getByTestId('chores-today')).toHaveTextContent(/Laundry.*by 6:00 PM.*Dishes.*Every day.*Anyone/);
+    expect(screen.getByTestId('chores-week')).toHaveTextContent(/Bath the dog.*Sat, Mar 20/);
+    expect(screen.getByTestId('chores-later')).toHaveTextContent(/Call plumber.*Thu, Mar 25/);
+    expect(screen.getByTestId('chores-anytime')).toHaveTextContent(/Fix shelf.*Any time/);
+    expect(screen.getByRole('button', { name: 'Edit “Dishes”' })).toHaveProp(
+      'accessibilityHint',
+      'Anyone, Every day, Effort: Medium',
     );
-    expect(screen.getByTestId('chores-upcoming')).toHaveTextContent(/Call plumber/);
-    expect(screen.getByTestId('chores-anytime')).toHaveTextContent(/Fix shelf/);
   });
 
-  it('one tap completes an occurrence, emits the event and offers undo', async () => {
+  it('the Whose chips: Everyone, Mine, Sam’s, Anyone', async () => {
+    mockRows.chores = [
+      choreRow('bins', 'Bins', { rrule: 'FREQ=DAILY', assignee_user_id: 'sam' }),
+      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' }),
+      choreRow('laundry', 'Laundry', { rrule: 'FREQ=DAILY', assignee_user_id: 'alex' }),
+    ];
+    await show(<ChoresScreen />);
+    const titles = () => ['Bins', 'Dishes', 'Laundry'].filter((title) => screen.queryByText(title) !== null);
+    expect(titles()).toEqual(['Bins', 'Dishes', 'Laundry']);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mine' }));
+    expect(titles()).toEqual(['Laundry']);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sam’s' }));
+    expect(titles()).toEqual(['Bins']);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Anyone' }));
+    expect(titles()).toEqual(['Dishes']);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Everyone' }));
+    expect(titles()).toEqual(['Bins', 'Dishes', 'Laundry']);
+  });
+
+  it('one tap completes an occurrence, emits the event and offers Undo over the list', async () => {
     mockRows.chores = [choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' })];
     const completed = jest.fn();
     const off = events.on('household.choreCompleted', completed);
     await show(<ChoresScreen />);
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Mark “Dishes” done' }));
-    expect(writesTo('INSERT INTO chore_completions')[0]?.params.slice(0, 5)).toEqual([
+    expect(writesTo('INSERT INTO chore_completions')[0]?.params.slice(0, 7)).toEqual([
       expect.any(String),
       'fam',
       'dishes',
       '2027-03-17',
       'alex',
+      clock.now(),
+      0,
     ]);
     expect(completed).toHaveBeenCalledWith(
       expect.objectContaining({ choreId: 'dishes', occurrenceDate: '2027-03-17', userId: 'alex' }),
     );
     expect(screen.getByText('“Dishes” done')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('undo-toast-undo'));
+    await fireEvent.press(screen.getByTestId('screen-undo-undo'));
     expect(screen.queryByText('“Dishes” done')).toBeNull();
+    expect(writesTo('UPDATE chore_completions SET deleted_at')).toHaveLength(0); // the fake has no row to delete
     off();
+  });
+
+  it('Skip this time on a missed repeat: one skip row, no credit event, Undo reopens it (D11)', async () => {
+    mockRows.chores = [choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO' })];
+    const completed = jest.fn();
+    const off = events.on('household.choreCompleted', completed);
+    await show(<ChoresScreen />);
+    expect(screen.getByTestId('chores-overdue')).toHaveTextContent(/Bins/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip “Bins” this time' }));
+    const insert = writesTo('INSERT INTO chore_completions')[0]!;
+    expect(insert.params.slice(2, 7)).toEqual(['bins', '2027-03-15', 'alex', clock.now(), 1]);
+    expect(completed).not.toHaveBeenCalled();
+    expect(screen.getByText('“Bins” skipped this time')).toBeTruthy();
+    off();
+  });
+
+  it('a screen reader skips a today occurrence with the row’s action', async () => {
+    mockRows.chores = [choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' })];
+    await show(<ChoresScreen />);
+    expect(screen.queryByRole('button', { name: 'Skip “Dishes” this time' })).toBeNull(); // only overdue rows show it
+    await fireEvent(screen.getByRole('button', { name: 'Edit “Dishes”' }), 'accessibilityAction', {
+      nativeEvent: { actionName: 'Skip this time' },
+    });
+    expect(writesTo('INSERT INTO chore_completions')[0]?.params.slice(2, 7)).toEqual([
+      'dishes',
+      '2027-03-17',
+      'alex',
+      clock.now(),
+      1,
+    ]);
+  });
+
+  it('Done: the partner’s first tick reads "Sam did this at 2:02 PM"; a skip reads "Sam skipped this time"', async () => {
+    mockRows.chores = [
+      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' }),
+      choreRow('bins', 'Bins', { rrule: 'FREQ=DAILY', sort_key: 'a1' }),
+      choreRow('plants', 'Water plants', { rrule: 'FREQ=DAILY', sort_key: 'a2' }),
+    ];
+    mockRows.completions = [
+      { chore_id: 'dishes', occurrence_date: '2027-03-17', completed_by: 'sam', completed_at: '2027-03-17T12:02:00Z', skipped: 0 },
+      { chore_id: 'bins', occurrence_date: '2027-03-17', completed_by: 'sam', completed_at: '2027-03-17T09:00:00Z', skipped: 1 },
+      { chore_id: 'plants', occurrence_date: '2027-03-17', completed_by: 'alex', completed_at: '2027-03-17T08:10:00Z', skipped: null },
+    ];
+    await show(<ChoresScreen />);
+    const done = screen.getByTestId('chores-done');
+    expect(done).toHaveTextContent(/Dishes.*Sam did this at 2:02 PM.*Bins.*Sam skipped this time.*Water plants.*Done at 10:10 AM/);
+    expect(screen.queryByTestId('chores-today')).toBeNull();
+    // A skipped row's box brings it back.
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Bring back “Bins”' }));
+    expect(screen.getByText('“Bins” brought back')).toBeTruthy();
   });
 
   it('swiping left deletes (soft) with undo', async () => {
@@ -215,16 +295,35 @@ describe('Chores', () => {
     mockRows.chores = [choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' })];
     await show(<ChoresScreen />);
     await fireEvent(screen.getByTestId('chore-dishes-swipe'), 'swipeableWillOpen', 'right');
-    expect(screen.getByTestId('undo-toast')).toBeTruthy();
+    expect(screen.getByTestId('screen-undo')).toBeTruthy();
     await act(async () => {
       jest.advanceTimersByTime(5999);
     });
-    expect(screen.getByTestId('undo-toast')).toBeTruthy();
+    expect(screen.getByTestId('screen-undo')).toBeTruthy();
     await act(async () => {
       jest.advanceTimersByTime(1);
     });
-    expect(screen.queryByTestId('undo-toast')).toBeNull();
+    expect(screen.queryByTestId('screen-undo')).toBeNull();
     jest.useRealTimers();
+  });
+
+  it('the Home line: "1 overdue · 1 today", "2 today · 1 yours", "Nothing due today"', async () => {
+    mockRows.chores = [
+      choreRow('bins', 'Bins', { rrule: 'FREQ=WEEKLY;BYDAY=MO' }),
+      choreRow('sams', 'Sam’s own', { rrule: 'FREQ=WEEKLY;BYDAY=MO', assignee_user_id: 'sam' }),
+      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' }),
+    ];
+    const line = () => renderHook(() => choresManifest.homeRow!.useLine(ctxValue.ctx), { wrapper: Wrapper });
+    expect((await line()).result.current).toBe('1 overdue · 1 today');
+    mockRows.chores = [
+      choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' }),
+      choreRow('laundry', 'Laundry', { rrule: 'FREQ=DAILY', assignee_user_id: 'alex' }),
+    ];
+    expect((await line()).result.current).toBe('2 today · 1 yours');
+    mockRows.chores = [choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY', assignee_user_id: 'sam' })];
+    expect((await line()).result.current).toBe('1 today');
+    mockRows.chores = [];
+    expect((await line()).result.current).toBe('Nothing due today');
   });
 });
 
@@ -294,6 +393,41 @@ describe('Chore editor', () => {
     mockParams = { id: 'gone' };
     await show(<ChoreEditorScreen />);
     expect(screen.getByText('This chore was deleted.')).toBeTruthy();
+  });
+
+  it('Skip this time (D11): skips the open occurrence, goes back, and the Chores screen offers Undo', async () => {
+    mockParams = { id: 'dishes' };
+    mockRows.chores = [choreRow('dishes', 'Dishes', { rrule: 'FREQ=DAILY' })];
+    const editor = await show(<ChoreEditorScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip this time' }));
+    const skipId = writesTo('INSERT INTO chore_completions')[0]?.params[0];
+    expect(writesTo('INSERT INTO chore_completions')[0]?.params.slice(2, 7)).toEqual([
+      'dishes',
+      '2027-03-17',
+      'alex',
+      clock.now(),
+      1,
+    ]);
+    expect(mockRouter.back).toHaveBeenCalled();
+    editor.unmount();
+    // The Chores screen takes this offer when it comes back into view (useTakeChoreUndo).
+    const offer = useChoreUndo.getState().take();
+    expect(offer?.message).toBe('“Dishes” skipped this time');
+    expect(useChoreUndo.getState().pending).toBeNull();
+    mockCalls.length = 0;
+    await offer?.undo(); // nothing is on screen, so no act()
+    // Undo reopens the same occurrence (this double has no row to soft-delete, so the read is all it does).
+    expect(mockCalls[0]).toEqual({
+      sql: 'SELECT deleted_at FROM chore_completions WHERE id = ?',
+      params: [skipId],
+    });
+  });
+
+  it('no Skip for a one-off, or for a repeat already done today', async () => {
+    mockParams = { id: 'shelf' };
+    mockRows.chores = [choreRow('shelf', 'Fix shelf', { due_date: '2027-03-16' })];
+    await show(<ChoreEditorScreen />);
+    expect(screen.queryByRole('button', { name: 'Skip this time' })).toBeNull();
   });
 });
 

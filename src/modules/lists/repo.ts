@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { useParsedQuery, usePowerSync } from '@/core/db';
 import { useModuleContext } from '@/core/modules';
-import { keyAtEnd, newId, planMove, sortByKey, type Ordered } from '@/core/sync';
+import { keyAtEnd, keyAtStart, newId, planMove, sortByKey, type Ordered } from '@/core/sync';
 import type { Clock } from '@/core/time';
 
 // ---------------------------------------------------------------------------------------------------------
@@ -15,12 +15,16 @@ import type { Clock } from '@/core/time';
 export const LIST_KINDS = ['todo', 'shopping', 'packing'] as const;
 export type ListKind = (typeof LIST_KINDS)[number];
 
+/** The order of the kind groups on the Lists screen (D11, ourfold-home.html). */
+export const LIST_KIND_ORDER: readonly ListKind[] = ['shopping', 'todo', 'packing'];
+
 const listRow = z.object({
   id: z.string(),
   name: z.string(),
   kind: z.enum(LIST_KINDS),
   sort_key: z.string(),
   open_count: z.number().int(),
+  total_count: z.number().int(),
 });
 export type FamilyList = z.infer<typeof listRow>;
 
@@ -32,6 +36,8 @@ const listItemRow = z.object({
   checked_by: z.string().nullable(),
   assignee_user_id: z.string().nullable(),
   sort_key: z.string(),
+  /** Who added it (shown on the right, D11). */
+  created_by: z.string().nullish(),
 });
 export type ListItem = z.infer<typeof listItemRow>;
 
@@ -45,7 +51,8 @@ export function useLists(familyId: string) {
     'lists',
     `SELECT l.id, l.name, l.kind, l.sort_key,
             (SELECT count(*) FROM list_items i
-              WHERE i.list_id = l.id AND i.deleted_at IS NULL AND i.checked_at IS NULL) AS open_count
+              WHERE i.list_id = l.id AND i.deleted_at IS NULL AND i.checked_at IS NULL) AS open_count,
+            (SELECT count(*) FROM list_items i WHERE i.list_id = l.id AND i.deleted_at IS NULL) AS total_count
        FROM lists l WHERE l.family_id = ? AND l.deleted_at IS NULL ORDER BY l.sort_key, l.id`,
     [familyId],
   );
@@ -55,7 +62,7 @@ export function useList(listId: string): { list: FamilyList | null; isLoading: b
   const { rows, isLoading } = useParsedQuery(
     listRow,
     'lists',
-    `SELECT l.id, l.name, l.kind, l.sort_key, 0 AS open_count
+    `SELECT l.id, l.name, l.kind, l.sort_key, 0 AS open_count, 0 AS total_count
        FROM lists l WHERE l.id = ? AND l.deleted_at IS NULL`,
     [listId],
   );
@@ -67,7 +74,7 @@ export function useListItems(listId: string) {
   const result = useParsedQuery(
     listItemRow,
     'list_items',
-    `SELECT id, list_id, text, checked_at, checked_by, assignee_user_id, sort_key FROM list_items
+    `SELECT id, list_id, text, checked_at, checked_by, assignee_user_id, sort_key, created_by FROM list_items
       WHERE list_id = ? AND deleted_at IS NULL ORDER BY sort_key, id`,
     [listId],
   );
@@ -165,7 +172,7 @@ export function createListWrites(db: WriteDb, deps: WriteDeps) {
       await moveRows('lists', rows, from, to);
     },
 
-    /** Adds an item at the end of the list. */
+    /** Adds an item at the top of the list, under the add field (D11: you see what you just typed). */
     async addListItem(listId: string, text: string): Promise<string> {
       const id = newId();
       await db.writeTransaction(async (tx) => {
@@ -177,7 +184,7 @@ export function createListWrites(db: WriteDb, deps: WriteDeps) {
         await tx.execute(
           `INSERT INTO list_items (id, family_id, list_id, text, sort_key, created_by, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [id, familyId, listId, text.trim(), keyAtEnd(existing), userId, clock.now()],
+          [id, familyId, listId, text.trim(), keyAtStart(existing), userId, clock.now()],
         );
       });
       return id;
@@ -207,6 +214,25 @@ export function createListWrites(db: WriteDb, deps: WriteDeps) {
 
     async restoreListItem(itemId: string): Promise<void> {
       await update(db, 'list_items', itemId, { deleted_at: null });
+    },
+
+    /** "Clear" (D11): soft-deletes the checked items, in one transaction. Returns their ids for Undo. */
+    async clearChecked(items: readonly Pick<ListItem, 'id'>[]): Promise<string[]> {
+      const now = clock.now();
+      const ids = items.map((item) => item.id);
+      if (ids.length === 0) return ids;
+      await db.writeTransaction(async (tx) => {
+        for (const id of ids) await update(tx, 'list_items', id, { deleted_at: now });
+      });
+      return ids;
+    },
+
+    /** Undo of "Clear": brings the items back, in one transaction. */
+    async restoreListItems(ids: readonly string[]): Promise<void> {
+      if (ids.length === 0) return;
+      await db.writeTransaction(async (tx) => {
+        for (const id of ids) await update(tx, 'list_items', id, { deleted_at: null });
+      });
     },
 
     async moveListItem(rows: readonly Ordered[], from: number, to: number): Promise<void> {

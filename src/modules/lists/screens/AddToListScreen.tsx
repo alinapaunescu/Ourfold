@@ -60,7 +60,7 @@ export default function AddToListScreen() {
       />
       <TextField
         label={t('lists.list.addItem')}
-        placeholder={t('lists.list.addPlaceholder')}
+        placeholder={t('lists.addToList.placeholder')}
         value={text}
         onChangeText={(value) => {
           setText(value);

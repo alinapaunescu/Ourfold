@@ -330,11 +330,9 @@
     "chores": {
       "overdue": "Overdue",
       "today": "Today",
-      "upcoming": "Coming up",
       "anytime": "Any time",
       "emptyTitle": "No chores yet",
       "emptyBody": "Add the jobs that keep the house running. Give them to someone, or leave them for whoever gets there first.",
-      "nothingToday": "Nothing due today.",
       "add": "Add a chore",
       "markDone": "Mark “{{title}}” done",
       "markNotDone": "Mark “{{title}}” not done",
@@ -345,15 +343,34 @@
       "notDoneToast": "“{{title}}” marked not done",
       "deletedToast": "“{{title}}” deleted",
       "anyone": "Anyone",
-      "due": "Due {{date}}",
-      "next": "Next: {{date}}",
       "repeat": {
         "daily": "Every day",
         "weekly": "Every week",
         "monthly": "Every month",
         "custom": "Repeats"
       },
-      "notFound": "This chore was deleted."
+      "notFound": "This chore was deleted.",
+      "thisWeek": "This week",
+      "later": "Later",
+      "doneGroup": "Done",
+      "overdueSince": "Overdue · since {{date}}",
+      "byTime": "by {{time}}",
+      "anytimeLine": "Any time",
+      "effort": "Effort: {{level}}",
+      "skip": "Skip this time",
+      "skipLabel": "Skip “{{title}}” this time",
+      "markNotSkipped": "Bring back “{{title}}”",
+      "skippedToast": "“{{title}}” skipped this time",
+      "unskippedToast": "“{{title}}” brought back",
+      "someone": "Someone",
+      "doneShort": "Done",
+      "doneAt": "Done at {{time}}",
+      "didThis": "{{name}} did this",
+      "didThisAt": "{{name}} did this at {{time}}",
+      "skippedByYou": "Skipped this time",
+      "skippedBy": "{{name}} skipped this time",
+      "nothingHere": "Nothing here",
+      "tapPlus": "Tap + to add a chore."
     },
     "editor": {
       "newTitle": "New chore",
@@ -395,7 +412,8 @@
       "tellDone": "Tell me when it’s done",
       "tellLate": "If it’s not done by a set time, tell me",
       "lateTime": "Not done by",
-      "tellHint": "For now these show on your Today screen, not as notifications."
+      "tellHint": "For now these show on your Today screen, not as notifications.",
+      "skipHint": "It moves on to the next time, and nobody gets credit for it."
     },
     "weekdays": {
       "1": "Mon",
@@ -429,7 +447,8 @@
     "home": {
       "overdue": "{{overdue}} overdue · {{today}} today",
       "today": "{{count}} today",
-      "nothing": "Nothing due today"
+      "nothing": "Nothing due today",
+      "todayMine": "{{count}} today · {{mine}} yours"
     },
     "reminder": {
       "dueBy": "Due by {{time}}",
@@ -449,6 +468,18 @@
       "finished": "{{name}} finished {{title}}",
       "late": "{{title}} isn’t done yet. It’s {{name}}’s.",
       "lateAnyone": "{{title}} isn’t done yet. It’s for anyone."
+    },
+    "whose": {
+      "label": "Whose",
+      "all": "Everyone",
+      "mine": "Mine",
+      "member": "{{name}}’s",
+      "anyone": "Anyone"
+    },
+    "screen": {
+      "forYou_one": "{{count}} for you today",
+      "forYou_other": "{{count}} for you today",
+      "nothingForYou": "Nothing for you today"
     }
   },
   "lists": {
@@ -461,7 +492,6 @@
       "newList": "New list",
       "name": "List name",
       "nameRequired": "Give the list a name.",
-      "kind": "Type",
       "kinds": {
         "todo": "To-do",
         "shopping": "Shopping",
@@ -469,25 +499,34 @@
       },
       "create": "Create list",
       "open": "Open {{name}}",
-      "openCount_one": "{{count}} to go",
-      "openCount_other": "{{count}} to go",
       "allDone": "All done",
       "deletedToast": "List “{{name}}” deleted",
-      "swipeDelete": "Delete"
+      "swipeDelete": "Delete",
+      "groups": {
+        "shopping": "Shopping",
+        "todo": "To-do",
+        "packing": "Packing"
+      },
+      "packedOf": "{{done}} of {{count}} packed",
+      "nothingYet": "Nothing on it yet"
     },
     "list": {
       "addItem": "Add an item",
-      "addPlaceholder": "e.g. Milk",
-      "add": "Add",
+      "addPlaceholder": {
+        "shopping": "e.g. Oat milk",
+        "todo": "e.g. Fix the shelf",
+        "packing": "e.g. Phone chargers"
+      },
       "empty": "Nothing on this list yet.",
-      "checkedHeader_one": "Done ({{count}})",
-      "checkedHeader_other": "Done ({{count}})",
       "check": "Check “{{text}}”",
       "uncheck": "Uncheck “{{text}}”",
-      "swipeCheck": "Check",
+      "swipeCheck": {
+        "shopping": "In the basket",
+        "todo": "Done",
+        "packing": "Packed"
+      },
       "swipeUncheck": "Uncheck",
       "swipeDelete": "Delete",
-      "checkedToast": "“{{text}}” checked",
       "uncheckedToast": "“{{text}}” unchecked",
       "deletedToast": "“{{text}}” deleted",
       "reorder": "Reorder “{{text}}”",
@@ -495,7 +534,24 @@
       "moveDown": "Move down",
       "rename": "Rename list",
       "deleteList": "Delete list",
-      "notFound": "This list was deleted."
+      "notFound": "This list was deleted.",
+      "tickedToast": {
+        "shopping": "In the basket: {{text}}",
+        "todo": "Done: {{text}}",
+        "packing": "Packed: {{text}}"
+      },
+      "tickedHeader": {
+        "shopping": "In the basket · {{count}}",
+        "todo": "Done · {{count}}",
+        "packing": "Packed · {{count}}"
+      },
+      "cleared_one": "Cleared {{count}}",
+      "cleared_other": "Cleared {{count}}",
+      "clearLabel_one": "Clear {{count}} ticked item",
+      "clearLabel_other": "Clear {{count}} ticked items",
+      "addTo": "Add to {{name}}",
+      "allDone": "All done",
+      "add": "Add"
     },
     "addToList": {
       "title": "Add to a list",
@@ -503,13 +559,27 @@
       "pick": "List",
       "noLists": "There are no lists yet. Make one first.",
       "makeList": "Make a list",
-      "added": "Added to {{name}}"
+      "added": "Added to {{name}}",
+      "placeholder": "e.g. Oat milk"
     },
     "home": {
       "shopping": "{{name}} · {{count}} to get",
       "todo": "{{name}} · {{count}} to do",
       "packing": "{{name}} · {{count}} to pack",
-      "none": "No lists yet"
+      "none": "No lists yet",
+      "allDone": "{{name}} · all done"
+    },
+    "shared": {
+      "with": "Shared with {{name}}",
+      "family": "Shared with your family"
+    },
+    "left": {
+      "shopping_one": "{{count}} to get",
+      "shopping_other": "{{count}} to get",
+      "todo_one": "{{count}} to do",
+      "todo_other": "{{count}} to do",
+      "packing_one": "{{count}} to pack",
+      "packing_other": "{{count}} to pack"
     }
   },
   "calendar": {
