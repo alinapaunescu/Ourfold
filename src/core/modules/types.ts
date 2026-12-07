@@ -196,6 +196,12 @@ export interface ModuleManifest {
   calendarSources?: readonly CalendarSource[];
   quickActions?: readonly QuickAction[];
   settingsScreen?: `/${string}`;
+  /**
+   * D13: the routes of this module's night look. With App lock on and "Night look opens without the lock", these
+   * (and only these) open without a face or fingerprint during the night look's hours; the first is where the app
+   * opens.
+   */
+  nightLookRoutes?: readonly `/${string}`[];
   notifications?: (ctx: ModuleContext) => Promise<ModuleNotificationRequest[]>;
   onEnable?: (ctx: ModuleContext) => Promise<void>;
   /** Must NOT delete data: turning a module off only hides it. */

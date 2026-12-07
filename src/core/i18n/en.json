@@ -1227,9 +1227,10 @@
       "notificationsHidden": "Details hidden on the lock screen",
       "nightWindow": "Every night {{from}}–{{to}}",
       "nightOff": "Off",
-      "privacyLine": "No ads, no tracking",
       "lookLine": "{{theme}} · {{weight}}, {{volume}}",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "lockOn": "App lock on",
+      "lockOff": "App lock off"
     },
     "family": {
       "title": "Family",
@@ -1314,7 +1315,24 @@
     "privacy": {
       "title": "Privacy and security",
       "promise": "No ads, no tracking, no analytics. Your health data is encrypted on this phone and only shared with your family.",
-      "lockLater": "App lock comes in the next update."
+      "thisPhone": "This phone",
+      "lockIos": "Lock with Face ID",
+      "lockAndroid": "Lock with fingerprint or face",
+      "lockHint": "Asks when Ourfold opens",
+      "lockAfter": "Lock after",
+      "after": {
+        "0": "At once",
+        "1": "1 min",
+        "5": "5 min"
+      },
+      "nightOpen": "Night look opens without the lock",
+      "nightOpenHint": "In your night look hours, so logging stays two taps",
+      "onlyThisPhone": "Only on this phone. Your partner’s phone is unaffected.",
+      "why": {
+        "notEnrolled": "Set up a fingerprint or face unlock in your phone’s settings first.",
+        "noHardware": "This phone has no fingerprint or face unlock.",
+        "unavailable": "App lock needs the newest version of Ourfold on this phone."
+      }
     },
     "look": {
       "title": "Appearance and units",
@@ -1363,5 +1381,15 @@
       "anyway": "Sign out anyway",
       "done": "Everything has reached the family. Signing out…"
     }
+  },
+  "lock": {
+    "title": "Ourfold is locked",
+    "useFaceId": "Use Face ID to open",
+    "useBiometrics": "Use your fingerprint or face",
+    "nightOpen": "In your night look hours, the night look opens without the lock. Everything else stays locked.",
+    "nightLocked": "The night look is locked too.",
+    "unlock": "Unlock",
+    "openNight": "Open the night look",
+    "prompt": "Open Ourfold"
   }
 }

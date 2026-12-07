@@ -3,11 +3,13 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import '@/core/i18n';
+import { DEFAULT_LOCK_SETTINGS, useLockStore } from '@/core/lock';
 import { resolvePrefs, type Prefs } from '@/core/prefs/prefs';
 
 import AppearanceScreen from '../screens/AppearanceScreen';
 import InviteScreen from '../screens/InviteScreen';
 import NotificationsSettingsScreen from '../screens/NotificationsSettingsScreen';
+import PrivacyScreen from '../screens/PrivacyScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import SignOutScreen from '../screens/SignOutScreen';
@@ -58,6 +60,18 @@ jest.mock('@/core/modules', () => ({
 
 jest.mock('@/core/notifications', () => ({ ReminderTimingCard: () => null }));
 
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
+  getItem: () => null,
+  setItemAsync: jest.fn(async () => undefined),
+}));
+let mockSupport: 'ready' | 'notEnrolled' | 'noHardware' | 'unavailable' = 'ready';
+const mockAuthenticate = jest.fn(async (): Promise<'ok' | 'cancelled' | 'cantLock'> => 'ok');
+jest.mock('@/core/lock/biometrics', () => ({
+  lockSupport: async () => mockSupport,
+  authenticate: () => mockAuthenticate(),
+}));
+
 const mockWrites = {
   updateMyName: jest.fn(async (_name: string) => undefined),
   updateMyColor: jest.fn(async (_memberId: string | null, _color: string) => undefined),
@@ -95,6 +109,8 @@ beforeEach(() => {
   mockOnline = true;
   mockPrefs = {};
   mockMembers = [alina, alex];
+  mockSupport = 'ready';
+  useLockStore.setState({ settings: DEFAULT_LOCK_SETTINGS, locked: false, authenticating: false });
 });
 
 describe('Settings root', () => {
@@ -216,5 +232,47 @@ describe('Invite', () => {
     await act(async () => undefined);
     expect(screen.getAllByText('Needs a connection').length).toBeGreaterThan(0);
     expect(mockCreateInvite).not.toHaveBeenCalled();
+  });
+});
+
+describe('Privacy and security › App lock (D13)', () => {
+  it('turning the lock on asks for a face or fingerprint first, then shows Lock after and the night look switch', async () => {
+    await render(<PrivacyScreen />);
+    expect(await screen.findByText('Asks when Ourfold opens')).toBeTruthy();
+    expect(screen.queryByTestId('lock-after')).toBeNull();
+    await fireEvent(screen.getByTestId('lock-enabled'), 'valueChange', true);
+    await waitFor(() => expect(useLockStore.getState().settings.enabled).toBe(true));
+    expect(mockAuthenticate).toHaveBeenCalledTimes(1);
+    expect(useLockStore.getState().locked).toBe(false);
+
+    await fireEvent.press(screen.getByTestId('segment-5'));
+    expect(useLockStore.getState().settings.afterMinutes).toBe(5);
+    expect(screen.getByTestId('lock-night-open').props.value).toBe(true);
+    await fireEvent(screen.getByTestId('lock-night-open'), 'valueChange', false);
+    expect(useLockStore.getState().settings.nightOpen).toBe(false);
+  });
+
+  it('a cancelled check leaves the lock off', async () => {
+    mockAuthenticate.mockResolvedValueOnce('cancelled');
+    await render(<PrivacyScreen />);
+    await screen.findByText('Asks when Ourfold opens');
+    await fireEvent(screen.getByTestId('lock-enabled'), 'valueChange', true);
+    await act(async () => undefined);
+    expect(useLockStore.getState().settings.enabled).toBe(false);
+  });
+
+  it('without a fingerprint or face set up, the switch is off and says why', async () => {
+    mockSupport = 'notEnrolled';
+    await render(<PrivacyScreen />);
+    expect(await screen.findByText('Set up a fingerprint or face unlock in your phone’s settings first.')).toBeTruthy();
+    expect(screen.getByTestId('lock-enabled').props.disabled).toBe(true);
+  });
+
+  it('the Settings root says whether it is on', async () => {
+    await render(<SettingsScreen />);
+    expect(screen.getByText('App lock off')).toBeTruthy();
+    useLockStore.setState({ settings: { ...DEFAULT_LOCK_SETTINGS, enabled: true } });
+    await render(<SettingsScreen />);
+    expect(screen.getByText('App lock on')).toBeTruthy();
   });
 });

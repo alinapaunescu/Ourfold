@@ -2,9 +2,10 @@
 // the Quick-Log sheet, and the notification scheduler. src/app/(app)/_layout.tsx passes the registry in.
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Stack } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 import { useTranslation } from '@/core/i18n';
+import { LockGate } from '@/core/lock';
 import { useNotificationRouting, useNotificationScheduler } from '@/core/notifications';
 import { PrefsProvider, useResolvedPrefs } from '@/core/prefs';
 import { useThemePreference } from '@/ui';
@@ -14,7 +15,6 @@ import { ModulesProvider } from '../ModulesProvider';
 import type { ModuleRegistry } from '../types';
 import { QuickLogSheet } from './QuickLogSheet';
 
-/** Settings › Appearance (D12): the stored look drives the theme on this phone. */
 /** Settings sub-screens and the title of the screen back goes to (each draws its own big title, like D10). */
 const SETTINGS_SCREENS: readonly (readonly [string, string])[] = [
   ['profile', 'tabs.settings'],
@@ -29,6 +29,7 @@ const SETTINGS_SCREENS: readonly (readonly [string, string])[] = [
   ['sign-out', 'tabs.settings'],
 ];
 
+/** Settings › Appearance (D12): the stored look drives the theme on this phone. */
 function ThemeFromPrefs() {
   const { theme } = useResolvedPrefs();
   const setPreference = useThemePreference((state) => state.setPreference);
@@ -84,6 +85,17 @@ function AppStack() {
   );
 }
 
+/** D13: the app lock covers everything, sheets included; the enabled modules say which routes are the night look. */
+function LockedApp({ children }: { children: ReactNode }) {
+  const { ctx, enabledManifests } = useModules();
+  const nightLookRoutes = enabledManifests.flatMap((manifest) => manifest.nightLookRoutes ?? []);
+  return (
+    <LockGate clock={ctx.clock} timeZone={ctx.timeZone} nightLookRoutes={nightLookRoutes}>
+      {children}
+    </LockGate>
+  );
+}
+
 export interface AppShellProps {
   registry: ModuleRegistry;
 }
@@ -93,10 +105,12 @@ export function AppShell({ registry }: AppShellProps) {
     <ModulesProvider registry={registry}>
       <PrefsProvider>
         <ThemeFromPrefs />
-        <BottomSheetModalProvider>
-          <AppStack />
-          <QuickLogSheet />
-        </BottomSheetModalProvider>
+        <LockedApp>
+          <BottomSheetModalProvider>
+            <AppStack />
+            <QuickLogSheet />
+          </BottomSheetModalProvider>
+        </LockedApp>
       </PrefsProvider>
     </ModulesProvider>
   );

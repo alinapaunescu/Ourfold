@@ -22,6 +22,8 @@ export const infantManifest: ModuleManifest = {
   category: 'life-stage',
   scope: 'family',
   routeGroup: '/infant',
+  // The night look, and the bottle entry it opens when there's no bottle to repeat (D13 app lock).
+  nightLookRoutes: ['/infant/night', '/infant/entry/new'],
   // Tracking starts with a born baby: at least one child with a birth date (task 11).
   requirement: (ctx): RequirementResult => {
     if (ctx.children.some((child) => child.birthDate !== null)) return { ok: true };

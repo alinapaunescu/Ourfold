@@ -1,7 +1,9 @@
-// Small pieces the Settings screens share (D12): a labelled segmented choice and an hour stepper.
+// Small pieces the Settings screens share (D12): a labelled segmented choice, a switch row inset like a list row
+// (inside a GroupedList card), and an hour stepper.
+import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, SegmentedControl, Text, radii, spacing, useTheme } from '@/ui';
+import { Button, SegmentedControl, Text, ToggleRow, radii, spacing, useTheme } from '@/ui';
 
 export function SettingChoice<T extends string>({
   label,
@@ -27,6 +29,15 @@ export function SettingChoice<T extends string>({
           {hint}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** A switch row inside a GroupedList card, with the same inset as a ListRow. */
+export function SettingToggle(props: ComponentProps<typeof ToggleRow>) {
+  return (
+    <View style={styles.toggle}>
+      <ToggleRow {...props} />
     </View>
   );
 }
@@ -84,6 +95,7 @@ export function shiftHour(value: string, by: number): string {
 
 const styles = StyleSheet.create({
   choice: { gap: spacing.xs },
+  toggle: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',

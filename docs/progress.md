@@ -80,10 +80,142 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D13: App lock (2026-12-07)
+
+**Status:** ⏳ built and unit-tested. **The on-device acceptance waits for the new dev build** (G15: only the owner
+runs EAS). Then I'll run the emulator check: fingerprint enrolled, the lock asks at start, and at 03:00 with "Night
+look opens without the lock" the night look opens while Settings stays locked.
+
+### Built (tasks 1–5)
+- **Package:** `npx expo install expo-local-authentication` → `~58.0.3` (tech_stack §5.4, gate G-g).
+  - `app.config.ts` adds its config plugin with the Face ID purpose string ("Ourfold uses Face ID to open when App
+    lock is on.").
+  - On Android the plugin adds `USE_BIOMETRIC` and `USE_FINGERPRINT` (checked with `expo config --type introspect`).
+- **Loaded only when present** (`core/lock/biometrics.ts`):
+  - The package asks for its native module as soon as it loads, and Metro reports a failing `require` to the
+    global error handler instead of throwing it. A plain try/catch gave a red screen on today's dev build.
+  - So the module is looked up first with `requireOptionalNativeModule` from `expo`. Without it App lock is
+    "unavailable" and the app never fails to start.
+  - Support states: ready, not enrolled, no hardware, unavailable.
+  - `authenticate` keeps the phone's PIN or pattern as the fallback. "Can't check any more" (no face, fingerprint
+    or screen lock left) opens the app instead of locking someone out of their own data.
+- **Device-only settings** (`core/lock/settings.ts`, `store.ts`):
+  - SecureStore key `ourfold.appLock`, `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`, never synced;
+  - `enabled` (default off), `afterMinutes` 0 | 1 | 5 (default 1, as in the design), `nightOpen` (default **on**);
+  - read synchronously at start, so a locked app never shows a frame of the family's data. A cold start with the
+    lock on starts locked.
+- **The decisions** (`core/lock/decision.ts`, pure):
+  - `shouldLockOnReturn`: lock on, and away at least "Lock after". A clock set backwards counts as long enough;
+  - `gateView`: open / locked / nightOnly;
+  - `isNightLookRoute`.
+- **The gate** (`core/lock/LockGate.tsx`):
+  - AppShell wraps the whole signed-in app in it, sheets included;
+  - the app stays mounted underneath (unlocking returns to the same screen) but is hidden from screen readers;
+  - the locked screen reads "Ourfold is locked" and "Use Face ID to open" (iPhone) or "Use your fingerprint or face"
+    (Android), with an Unlock button. It asks straight away;
+  - leaving the app starts the "Lock after" count, using the injected clock (R23). A background caused by the face
+    or fingerprint prompt itself (or the PIN screen behind it) doesn't count;
+  - while locked, a minute tick moves the gate between night and day.
+- **The night look gets through:**
+  - modules declare `nightLookRoutes` in their manifest; the Baby module's are `/infant/night` and
+    `/infant/entry/new`, the bottle entry the night look opens;
+  - locked, with "Night look opens without the lock" on, in the night look hours, the app opens the night look by
+    itself without asking;
+  - anything else (Settings, Today…) shows the locked screen, with "Open the night look" and Unlock. It doesn't
+    prompt by itself there, so the way back stays one tap.
+- **Settings › Privacy and security**, This phone:
+  - "Lock with fingerprint or face" (Android) or "Lock with Face ID" (iPhone), "Asks when Ourfold opens";
+  - turning it on asks for a face or fingerprint first;
+  - without one enrolled, the switch is disabled with the reason ("Set up a fingerprint or face unlock in your
+    phone's settings first.", "This phone has no fingerprint or face unlock.", or "App lock needs the newest version
+    of Ourfold on this phone.");
+  - when on: "Lock after" (At once · 1 min · 5 min) and "Night look opens without the lock";
+  - "Only on this phone. Your partner's phone is unaffected."
+  - The Settings root's Privacy row now reads "App lock on" or "App lock off", as in the design.
+- **Fixed from D12:** switch rows in Settings' grouped cards had no inset, so their text touched the card's edge
+  (seen on the phone). A shared `SettingToggle` now insets them like a list row, on Privacy and Notifications.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1241 tests**, all 6 time zones.
+- New tests:
+  - `core/lock/__tests__/decision.test.ts`:
+    - `gateView` cases, and **every combination of on × locked × nightOpen × night**;
+    - `shouldLockOnReturn` for at once, 1 min and 5 min at the edges; lock off; not left; clock backwards;
+    - `isNightLookRoute`;
+    - settings parsing and defaults.
+  - `biometrics.test.ts`: support states; the PIN fallback; which errors stay locked and which open.
+  - `unavailable.test.ts`: without the native module, "unavailable" and "can't lock", and the package is never
+    loaded.
+  - `gate.test.tsx` (11), on a fixed clock in Bucharest:
+    - lock off opens;
+    - locked at start asks at once; cancelled stays locked with the content hidden; Unlock opens;
+    - "can't check" opens;
+    - **at 03:00 the night look opens without asking, and Settings stays locked** with "Open the night look";
+    - with the switch off, the night look is locked too;
+    - no Baby module means no night pass;
+    - by day the night look is locked;
+    - 30 s away with "1 min" stays open, 2 min locks; "At once" locks;
+    - the prompt's own background doesn't relock.
+  - `settings/__tests__/screens.test.tsx` (+4): turning on asks first and then shows Lock after and the night
+    switch; a cancelled check leaves it off; not enrolled → disabled with the reason; the root line.
+- **On today's dev build** (no native module yet, emulator-5554): the app starts normally. Privacy shows the
+  switch off and disabled, with "App lock needs the newest version of Ourfold on this phone." The root reads "App
+  lock off", and the Notifications switches are inset.
+
+### On-device acceptance (waiting for the new dev build)
+- Not run yet. The plan once the build is installed:
+  - enrol a fingerprint on emulator-5554 (Settings › Security; `adb -e emu finger touch 1` to touch);
+  - turn on App lock; restart, and check that "Ourfold is locked" asks;
+  - set the emulator to 03:00 (or a night window around now), lock, and check that the night look opens without
+    asking while Settings shows the lock;
+  - check "Lock after".
+
+### Deviations
+- **"Night look opens without the lock" follows the night look hours** (Settings › Night look). The design says
+  "during your night shift", and night shifts come with Phase 12. Its hint says "In your night look hours, so
+  logging stays two taps".
+- **Turning the lock on asks for a face or fingerprint first**, so nobody locks themselves out with a sensor that
+  doesn't work. Turning it off doesn't ask (you're already in).
+- **The locked screen has an Unlock button**, and "Open the night look" when the night look may open. After a
+  cancelled prompt there is otherwise no way to try again.
+- **The phone's PIN or pattern also unlocks** (the system fallback). If the phone can't check at all any more, the
+  app opens rather than locking you out.
+- **The locked screen shows the lock icon**, not a face glyph: one icon for both platforms.
+- **The bottle entry (`/infant/entry/new`) counts as part of the night look**, because the night look opens it when
+  there's no bottle to repeat.
+
+### Owner's steps (Android; iPhone paused)
+- **New dev build** (G15; the native module is new):
+  `eas build --profile development --platform android`, then install it on the emulators (drag the APK onto each
+  window) or on your phone. Tell me when it's in, and I'll run the on-device acceptance.
+- Optional, on your phone after the build: Settings › Privacy and security → Lock with fingerprint or face. Leave
+  the app for a minute and come back: it asks.
+- iPhone checks: paused (no Apple Developer account). The Face ID purpose string is already in `app.config.ts`.
+
+### Open questions
+- Should the app switcher's preview be blurred while the lock is on (a privacy screen in recents)? That's a
+  separate native setting, not in D13.
+- Once Night shifts (Phase 12) exist, should "Night look opens without the lock" follow the shift only, or the
+  shift and the night look hours?
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (G-g ✅, D12 approved)
+- [x] Only this phase's tasks (plus the D12 switch-row inset seen on the phone)
+- [x] `npm run verify` green
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [ ] Checked on an Android emulator with a fingerprint enrolled: **waiting for the new dev build**
+- [x] Accessibility: the locked screen is modal, the app behind it hidden from screen readers; labelled switches
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for the dev build, then approval.**
+
+---
+
 ## D12: Settings (2026-12-07)
 
-**Status:** ⏳ built and checked, waiting for the owner's approval. Migration 0022 is **not pushed** to ourfold-dev
-yet (a dry run shows only 0022). It needs your OK.
+**Status:** ✅ complete. The owner replied “approve and continue with d13” on 2026-12-07 (to "Approve D12 and push
+migration 0022?"); recorded here as D12's approval. **Migration 0022 pushed to ourfold-dev** the same day (the dry
+run had shown only 0022).
 
 ### Built (tasks 1–9)
 - **Root** (`core/settings/screens/SettingsScreen.tsx`, on `ModuleScreen` with the sync badge):
@@ -220,9 +352,7 @@ yet (a dry run shows only 0022). It needs your OK.
 - **The Settings root sign-out** skips the confirm screen when nothing is waiting to upload.
 
 ### Owner's steps (Android; iPhone paused)
-- **Approve pushing migration 0022 to ourfold-dev** (`npx supabase db push --remote`; the dry run shows only
-  0022). Until then, "Leave this family" uses the old rule: the owner can't leave while others remain. No Sync
-  Streams change is needed.
+- None for the server: 0022 is on ourfold-dev (with your OK). No Sync Streams change is needed.
 - Optional, on your phone: Settings › Appearance and units → lb. The baby's weight changes on your phone only.
   Settings › Notifications → Hide details.
 - Replace the placeholder `TERMS_URL` (and the privacy policy URL) in `src/core/config/links.ts` when the pages
@@ -246,7 +376,7 @@ yet (a dry run shows only 0022). It needs your OK.
       switches)
 - [x] Owner's steps written, iPhone steps marked "paused"
 - [x] Deviations and open questions written
-- [ ] Migration 0022 pushed to ourfold-dev: **waiting for your OK**
+- [x] Migration 0022 pushed to ourfold-dev (with the owner's OK)
 - [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
 
 ---

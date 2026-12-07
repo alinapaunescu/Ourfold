@@ -6,8 +6,9 @@
 import { useTranslation } from '@/core/i18n';
 import { ReminderTimingCard } from '@/core/notifications';
 import { usePrefs, useResolvedPrefs, type NotificationPrefs } from '@/core/prefs';
-import { GroupedList, ModuleScreen, ToggleRow } from '@/ui';
+import { GroupedList, ModuleScreen } from '@/ui';
 
+import { SettingToggle } from '../components';
 import { useSettingsFamily } from '../useSettingsFamily';
 
 export default function NotificationsSettingsScreen() {
@@ -28,7 +29,7 @@ export default function NotificationsSettingsScreen() {
       testID="notifications-settings"
     >
       <GroupedList label={t('settings.notifications.forYou')}>
-        <ToggleRow
+        <SettingToggle
           label={t('settings.notifications.tasks')}
           description={
             partner
@@ -39,13 +40,13 @@ export default function NotificationsSettingsScreen() {
           onValueChange={set('tasks')}
           testID="notif-tasks"
         />
-        <ToggleRow
+        <SettingToggle
           label={t('settings.notifications.reminders')}
           value={notifications.reminders}
           onValueChange={set('reminders')}
           testID="notif-reminders"
         />
-        <ToggleRow
+        <SettingToggle
           label={t('settings.notifications.brief')}
           description={t('settings.notifications.briefHint')}
           value={notifications.handoverBrief}
@@ -56,7 +57,7 @@ export default function NotificationsSettingsScreen() {
       <GroupedList
         label={partner ? t('settings.notifications.about', { name: partner }) : t('settings.notifications.aboutFamily')}
       >
-        <ToggleRow
+        <SettingToggle
           label={
             partner
               ? t('settings.notifications.partnerLogs', { name: partner })
@@ -69,7 +70,7 @@ export default function NotificationsSettingsScreen() {
         />
       </GroupedList>
       <GroupedList label={t('settings.notifications.lockScreen')}>
-        <ToggleRow
+        <SettingToggle
           label={t('settings.notifications.hide')}
           description={t('settings.notifications.hideHint')}
           value={notifications.hideDetails}

@@ -9,6 +9,7 @@ import { usePendingUploads } from '@/core/db';
 import { SyncStatusBadge } from '@/core/db/SyncStatusBadge';
 import { useTranslation } from '@/core/i18n';
 import { useEnabledManifests, usePinning } from '@/core/modules';
+import { useLockStore } from '@/core/lock';
 import { useResolvedPrefs } from '@/core/prefs';
 import {
   Avatar,
@@ -32,6 +33,7 @@ export default function SettingsScreen() {
   const email = useAccountEmail();
   const prefs = useResolvedPrefs();
   const pending = usePendingUploads();
+  const lockOn = useLockStore((state) => state.settings.enabled);
   const { family, me, partnerJoined, children } = useSettingsFamily();
   const enabled = useEnabledManifests().filter((manifest) => manifest.scope !== 'always-on');
   const { tab } = usePinning();
@@ -125,7 +127,7 @@ export default function SettingsScreen() {
       <GroupedList label={t('settings.groups.privacy')}>
         <ListRow
           title={t('settings.privacy.title')}
-          subtitle={t('settings.root.privacyLine')}
+          subtitle={lockOn ? t('settings.root.lockOn') : t('settings.root.lockOff')}
           icon="shield"
           onPress={go('/settings/privacy')}
           testID="settings-privacy"

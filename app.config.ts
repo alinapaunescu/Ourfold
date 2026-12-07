@@ -57,6 +57,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-localization',
     'expo-secure-store',
+    // App lock (D13): Face ID on iPhone, fingerprint or face on Android (adds USE_BIOMETRIC). Needs a new dev build.
+    ['expo-local-authentication', { faceIDPermission: 'Ourfold uses Face ID to open when App lock is on.' }],
     '@react-native-community/datetimepicker',
     // Local reminders everywhere; push once FCM (Android, manual_tasks H6) and APNs (iPhone) are set up.
     ['expo-notifications', { color: '#5F6D2F' }], // olive `primary` (ADR 011)
