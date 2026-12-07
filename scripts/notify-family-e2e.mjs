@@ -4,8 +4,8 @@
 //   npx supabase start            (the full stack: the function runs in the edge runtime behind Kong)
 //   node scripts/notify-family-e2e.mjs
 //
-// It starts `supabase functions serve notify-family` with test-only settings (a made-up shared secret, the mock's
-// URL), seeds a family through the real triggers, calls the function as the pg_cron sweep would, checks what the
+// It puts a made-up shared secret in the local Vault, starts `supabase functions serve notify-family` pointed at
+// the mock, seeds a family through the real triggers, calls the function as the pg_cron sweep would, checks what the
 // mock received, and removes what it seeded. Uses `docker exec` for SQL, so the database port needn't be open.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -17,7 +17,8 @@ const DB_CONTAINER = 'supabase_db_ourfold';
 // The API port can be moved when Windows reserves 54321 (SUPABASE_API_PORT=55321 npx supabase start).
 const FUNCTION_URL = `http://127.0.0.1:${process.env.SUPABASE_API_PORT ?? '54321'}/functions/v1/notify-family`;
 const MOCK_PORT = 4599;
-const TEST_SECRET = 'local-e2e-test-value';
+// A made-up value for the local database only; the real one is made in ourfold-dev's Vault (H6b).
+const TEST_SECRET = 'local-e2e-test-value-not-a-real-secret-000000';
 
 const SAM = 'e2e00000-0000-4000-8000-000000000001';
 const ALEX = 'e2e00000-0000-4000-8000-000000000002';
@@ -57,10 +58,12 @@ const cleanup = `
   delete from public.family_members where family_id = '${FAMILY}';
   delete from public.families where id = '${FAMILY}';
   delete from auth.users where id in ('${SAM}', '${ALEX}');
+  delete from vault.secrets where name = 'notify_family_secret';
 `;
 
 const seed = `
   begin;
+  select vault.create_secret('${TEST_SECRET}', 'notify_family_secret');
   select tests.create_user('${SAM}', 'sam-e2e@test.local', 'Sam');
   select tests.create_user('${ALEX}', 'alex-e2e@test.local', 'Alex');
   insert into public.families (id, name, home_timezone) values ('${FAMILY}', 'E2E family', '${zone}');
@@ -143,7 +146,7 @@ function check(name, actual, expected) {
 
 const envDir = mkdtempSync(join(tmpdir(), 'notify-family-'));
 const envFile = join(envDir, '.env');
-writeFileSync(envFile, `NOTIFY_FAMILY_SECRET=${TEST_SECRET}\nEXPO_PUSH_URL=http://host.docker.internal:${MOCK_PORT}\n`);
+writeFileSync(envFile, `EXPO_PUSH_URL=http://host.docker.internal:${MOCK_PORT}\n`);
 
 await new Promise((resolve) => mock.listen(MOCK_PORT, '0.0.0.0', resolve));
 const serve = spawn(`npx supabase functions serve notify-family --env-file "${envFile}"`, {
@@ -165,6 +168,7 @@ try {
   await waitForFunction(serve);
 
   check('a wrong secret is refused', (await call('wrong')).status, 401);
+  check('a long wrong secret is refused too', (await call(TEST_SECRET.replace(/0$/, '1'))).status, 401);
 
   const first = await call(TEST_SECRET);
   check('the run answers', first.status, 200);

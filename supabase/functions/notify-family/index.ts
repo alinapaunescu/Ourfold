@@ -1,9 +1,10 @@
 // notify-family (D16): sends the partner messages queued in push_outbox (migration 0024) as Expo pushes.
 //
 // Called with POST by the database (pg_net), never by the app: on a new message, and by the pg_cron sweep every
-// minute. The caller proves itself with the shared secret in `x-notify-secret` (Vault on the database side,
-// NOTIFY_FAMILY_SECRET here; both set by the owner, manual_tasks.md H6b). verify_jwt is off for this function in
-// config.toml because the database has no user JWT to send.
+// minute. The caller proves itself with the shared secret in `x-notify-secret`. The secret lives only in the
+// database's Vault (made there by the owner, manual_tasks.md H6b); the function asks the database whether the one
+// it was sent matches (notify_family_secret_ok, migration 0025), so nothing is copied into the function's settings.
+// verify_jwt is off for this function in config.toml because the database has no user JWT to send.
 //
 // Each run:
 //   1. On a sweep, queue "isn't done yet" for today's tasks past their "not done by" time (logic.ts).
@@ -56,11 +57,11 @@ const CHORE_COLUMNS =
   'id, family_id, title, rrule, dtstart_local, due_date, due_time, assignee_user_id, assigned_by, created_by, ' +
   'notify_when_done, notify_if_not_done_by, deleted_at';
 
-function sameSecret(given: string | null, expected: string | undefined): boolean {
-  if (!given || !expected || given.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < given.length; i += 1) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0;
+/** Whether the caller sent the Vault secret. Anything short, missing or unreadable is a no. */
+async function callerAllowed(db: SupabaseClient, given: string | null): Promise<boolean> {
+  if (!given || given.length < 32 || given.length > 512) return false;
+  const { data, error } = await db.rpc('notify_family_secret_ok', { p_secret: given });
+  return !error && data === true;
 }
 
 function json(body: unknown, status = 200): Response {
@@ -328,7 +329,10 @@ async function drain(db: SupabaseClient, nowMs: number) {
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
-  if (!sameSecret(request.headers.get('x-notify-secret'), Deno.env.get('NOTIFY_FAMILY_SECRET'))) {
+  const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  if (!(await callerAllowed(db, request.headers.get('x-notify-secret')))) {
     return json({ error: 'unauthorized' }, 401);
   }
   const reason = await request
@@ -336,9 +340,6 @@ Deno.serve(async (request) => {
     .then((body: { reason?: unknown }) => (typeof body?.reason === 'string' ? body.reason : 'queued'))
     .catch(() => 'queued');
 
-  const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const nowMs = Date.now();
   try {
     const late = reason === 'sweep' ? await queueLate(db, nowMs) : 0;

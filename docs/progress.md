@@ -110,10 +110,16 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
     the free one included.
   - The kick reads the function URL and the shared secret from **Supabase Vault**. There are no secrets in the
     migration (R5). Until the owner adds them (H6b), the kick does nothing and messages wait.
+- **Migration 0025 `notify_family_secret_check`** (asked for by the owner, to make H6b simpler):
+  - `notify_family_secret_ok(secret)` (service_role only) tells the function whether the secret it was sent
+    is the one in Vault.
+  - So the secret exists only in the database. The owner's step is one SQL paste, with nothing to copy into the
+    function's settings, the chat or a shell history.
+  - Values shorter than 32 characters never match.
   - `claim_push_outbox(limit)` (service_role only) claims waiting rows with `for update skip locked`. A claim
     older than 5 minutes counts as failed. There are 5 tries at most. Rows are deleted after 30 days.
 - **Edge Function `supabase/functions/notify-family`** (Deno; `verify_jwt = false` in `config.toml`, because the
-  caller is the database, which proves itself with `x-notify-secret`):
+  caller is the database, which proves itself with `x-notify-secret`, checked against Vault through 0025):
   - On a sweep it queues **"…isn't done yet"** for today's tasks past their "not done by" time in the family's
     zone that are still open (a skip closes them). Only today's, so switching it on never sends a backlog.
   - It **re-checks each message before sending**. It drops a message if the task was deleted, is done
@@ -133,8 +139,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
     (`jest.config.js` roots include `supabase/functions`). Only the Deno entry file is left out of `tsc`.
 - **D7's stand-ins:** the editor caption "For now these show on your Today screen, not as notifications." is
   gone. The **Today cards stay** as the in-app record. The comments saying "until D16" are updated.
-- **`manual_tasks.md` H6b:** the owner's steps for the shared secret. It is made in the SQL editor, so it never
-  goes through chat or the PowerShell history.
+- **`manual_tasks.md` H6b:** two SQL lines in the editor: the function's address, and a random secret made
+  inside Vault.
 
 ### Verified
 - `npm run verify` green: typecheck, lint, depcheck, **1305 tests**, all 6 time zones.
@@ -154,10 +160,16 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
   - with Vault secrets, a parent's change kicks the function once with the secret, the function's own rows
     don't kick it again, and the sweep kicks when a message waits.
 
+  `supabase/tests/160-notify-family-secret.sql` has **7 assertions**, all passing:
+  - parents and signed-out callers can't call the check;
+  - nothing matches before the secret exists;
+  - the Vault secret matches, and a different, null or empty value doesn't.
+
   Every other pgTAP file still passes (run with `psql` in the container).
 - **`functions serve` with a mocked Expo endpoint:** `scripts/notify-family-e2e.mjs` (not part of `verify`).
   It seeds a family through the real triggers, calls the function as the sweep does, and checks what the mock
-  received. **11 checks pass:** a wrong secret is refused; the design's sentences reach Sam; Alex gets only the
+  received. The made-up secret sits in the local Vault, as on `ourfold-dev`. **12 checks pass:** a wrong secret
+  is refused, a long wrong one too; the design's sentences reach Sam; Alex gets only the
   open ask, on both phones, as "You have an update in Ourfold." (Hide details); a tap opens the task; the
   re-check drops the ask Alex already ticked and the one he handed back; the uninstalled phone's token is
   deleted; a second run sends nothing.
@@ -198,7 +210,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
    - `notify-family` v1 is ACTIVE with `verify_jwt` off;
    - on the hosted runtime, a GET gets the function's own 405, and a POST without the secret gets its own 401;
    - the `notify-family-sweep` cron job runs every minute but sends nothing until the H6b Vault secrets exist.
-3. **H6b:** the two Vault secrets and the function secret, in the dashboard.
+3. **H6b:** paste two SQL lines in the SQL editor. Migration 0025 is pushed and the function redeployed first,
+   with the owner's OK.
 4. A new Android dev build: `eas build --profile development --platform android`. It now includes
    `google-services.json`. Install it on both phones and allow notifications.
 5. Check: Alina gives Alex a task → Alex's phone shows "Alina asked you: …" within a minute.
