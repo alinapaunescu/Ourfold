@@ -98,6 +98,22 @@ describe('createFamilyApi', () => {
     },
   );
 
+  it('previewInvite normalises the code and returns who is in the family', async () => {
+    const preview = {
+      family: { name: 'The Os' },
+      members: [{ display_name: 'Sam', color: '#9B6BC2', role: 'owner' }],
+      children: [{ name: 'Robin', birth_date: '2026-10-15', due_date: null }],
+    };
+    const { rpc, calls } = fakeRpc({ data: { ok: true, ...preview }, error: null });
+    await expect(createFamilyApi(rpc).previewInvite('k7pq 2x')).resolves.toEqual(preview);
+    expect(calls[0]).toEqual({ fn: 'preview_invite', args: { p_code: 'K7PQ2X' } });
+  });
+
+  it('previewInvite turns a failure into its error code', async () => {
+    const { rpc } = fakeRpc({ data: { ok: false, error: 'invite_expired' }, error: null });
+    expect(await errorCodeOf(createFamilyApi(rpc).previewInvite('K7PQ2X'))).toBe('invite_expired');
+  });
+
   it('removeMember sends both ids', async () => {
     const { rpc, calls } = fakeRpc({ data: null, error: null });
     await createFamilyApi(rpc).removeMember(FAMILY_ID, '11111111-1111-4111-8111-111111111111');

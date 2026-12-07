@@ -80,10 +80,155 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D15: Onboarding and joining (2026-12-07)
+
+**Status:** built, verified, and checked on the two emulators. Waiting for the owner's approval. Gate **G-h**
+was answered by the owner on 2026-12-07: "Approve as designed". The trial and payment screens stay with M1–M3.
+
+### Built (tasks 1–6)
+- **The order** comes from `ourfold-onboarding.html`, without the trial:
+  - **Starting a family:** Welcome ("Start a family" / "I have an invite code") → Sign in → About you → Your
+    data → "Where is your family right now?" → Your family → Invite your partner → Today. The bar reads
+    "1 of 5" to "5 of 5".
+  - **Joining:** Welcome or the `ourfold://join/CODE` link ("Sign in to join", code filled in) → Enter your
+    invite code → "Join Sam's family?" → About you → Your data → Today. The bar reads "1 of 4" to "4 of 4".
+  - Signing in with an account that has no family opens the same two ways in. That screen also has Sign out.
+- **`src/core/family/flow.ts`** is pure. It holds:
+  - `onboardingGuards`: the `Stack.Protected` guards in the new `OnboardingStack`, which only stop skipping ahead;
+  - `onboardingRoute`: where "/" sends someone, after sign-in or a restart;
+  - `onboardingStep`: the "i of n" count;
+  - `stageReady` and `stageChildren`: the life stage → its fields → the children rows.
+- **`onboardingStore`** remembers the run in memory only:
+  - the intent, the stage draft, the checked code with its preview, the family just created, and "just joined";
+  - after a restart, "/" works out the screen again from what is saved.
+- **Root gate:** it now stays in onboarding right after creating a family (for the Invite step) and right after
+  joining (for About you and Your data, even when both were done in an earlier family).
+- **Life stage** asks only what the stage needs:
+  - **Expecting:** the due date. The expected baby is saved as "Baby".
+  - **Baby is here:** the name and birth date. "Born early? Add the due date" adds the due date and explains
+    corrected age, using `isPreterm` (more than 3 weeks early). "Twins? Add a second baby" adds the second
+    baby's name.
+  - **Trying:** a privacy note.
+  - **Family with kids:** "add children later".
+  - "Turns on:" lists the preset's modules that exist, from the registry.
+  - **Create the family** runs `create_family`, then adds the children rows (local writes, synced as usual),
+    and keeps the preset. ModulesProvider switches the preset's modules on once the app opens.
+- **Joining:**
+  - The code is upper-cased as typed, spaces are dropped, and it stops at 6 characters. O, 0, I or 1 is pointed
+    out straight away.
+  - Continue asks the server who is behind the code. **"Join Sam's family?"** shows the members, the children
+    (with age, or "baby due …") and what is shared, before anything happens. "Not my family" goes back.
+- **Errors:**
+  - Wrong, expired and used codes all say "That code didn't work. Check it with your partner, or ask them for a
+    new one."
+  - "Start a family" after an invite link asks "Joining someone? Use the code they shared instead.", with Use
+    the code first; Start a family is one more tap.
+  - Offline, Create, Continue and Join say "Needs a connection", and what was typed stays.
+- **No notification permission** is asked anywhere in onboarding.
+- **Migration 0023 `preview_invite(code)`:**
+  - It is security definer and needs a signed-in caller. It returns the family name, the members (name, colour,
+    role) and the children (name, birth and due date) for a live code, without joining or using the code up.
+  - A failed preview counts toward `accept_invite`'s 10 failures an hour.
+  - **Pushed to `ourfold-dev`** on 2026-12-07 with the owner's OK. The dry run showed only 0023.
+- **Screens:**
+  - new: `WelcomeScreen` (both "/welcome" and "/start"), `AboutYouScreen`, `LifeStageScreen` (moved from core/modules), `InviteScreen`,
+    `JoinConfirmScreen`, plus the shared `OnboardingFrame` (Back, "i of n", the bar) and `TextLink`;
+  - restyled: Consent, Your family, Enter your invite code, Sign in (Back, "Sign in to join").
+- **Routes:**
+  - `(auth)/welcome`, `(onboarding)/about-you` (was `welcome`), `invite`, `join-confirm`;
+  - every route file is a one-line re-export;
+  - the `(onboarding)` layout passes the registry, as the `(app)` layout does.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1280 tests**, all 6 time zones.
+- **New tests:**
+  - `flow.test.ts`: the guards for each step, where "/" sends someone (always to an open screen), the step
+    counts, stage → children rows, typed codes, and the shared error words;
+  - previewInvite in `api.test.ts`;
+  - the "just created or joined" gate case;
+  - screen tests for Welcome (including the invite-link question), About you (the partner's colour locked),
+    Your data, Life stage, Your family (children, preset, Invite; offline), Invite, Enter your code
+    (look-alikes, same words for expired) and "Join …?" (nothing happens before Join).
+- **pgTAP:** `supabase/tests/140-preview-invite.sql` has **12 assertions**, all passing:
+  - it needs sign-in;
+  - lower case works;
+  - members, colours and children are returned;
+  - the code is not used up, the caller doesn't join, and nothing is recorded on success;
+  - a failure counts as an attempt, and the 10-an-hour limit applies;
+  - a used code returns `invite_used`.
+
+  `001-schema` and `030-membership-rpcs` still pass. The files were run with `psql` in the container, as in D11–D12.
+
+### On-device results (two emulators, 2026-12-07)
+- With the owner's OK, both test users left the old test family (Settings › Family › Leave). Both then saw the new
+  Welcome.
+- **Alina (emulator-5554), starting a family:**
+  - About you "1 of 5" → Your data "2 of 5" → stage "3 of 5": Baby is here, Robin, born 10 Nov, due 10 Dec.
+    The corrected-age note showed, and "Turns on: Calendar, Baby, Chores, Lists."
+  - Your family "4 of 5" (Europe/Bucharest from the phone) → Invite "5 of 5" with a code. Share opened with
+    the code and the `ourfold://join/…` link.
+  - Do this later → Today with **Robin's baby card**: the preset was on and the child created.
+- **Alex (emulator-5556), joining:**
+  - Opening the shared link showed "Enter your invite code" "1 of 4" with the code filled in.
+  - Continue → "Join Our family?" "2 of 4": Alina · owner · Robin, 3 weeks · 3 days until due date, and both
+    "what's shared" lines.
+  - Join → **Today within one sync**, with Robin's card.
+- **Found on device and fixed:**
+  - After Join, Alex skipped About you and Your data, because his name and consent already existed from the old
+    family. The gate now holds onboarding after joining.
+  - With that fix live, Alex was on About you "3 of 4" with no Back and "Rose, Alina's colour" locked →
+    Your data "4 of 4" → I agree → Today.
+  - **About you had no screen behind it:** it navigated before the navigator knew the new guard, which restarted
+    the stack. Navigation now waits one tick (`useGoWhen`).
+  - **Back didn't show:** `router.canGoBack()` is stale during render, so the frame uses `useCanGoBack()`.
+  - **"Twins? Add a second baby" was cut short** on Android: the links are now full-width text links.
+- **Not run on device:**
+  - signed-out Welcome → Sign in → email code, because signing in again needs the owner (R6);
+  - the offline label;
+  - a wrong or expired code.
+
+  All three are covered by the screen tests.
+
+### Deviations
+- **No trial, payment or "You're covered" screens** (M-phases). Starting has 5 steps, not 6. The trial line on
+  Welcome and the "Covered by Sam's plan" line on "Join …?" are left out.
+- **An expected baby is saved as "Baby"**, because a child needs a name and the design asks only for the due date.
+  It can be renamed in Settings › Family.
+- **No "Welcome, Sam" card on Today**, and no "Waiting for your partner" card. They are in the design's Today
+  mock-up but not in D15's tasks.
+- **"Change" (time zone)** opens a text field for a zone name, as before, not a list.
+- **"Sign out"** is on the two-ways-in screen when you're already signed in, so a wrong account can get out.
+- `LifeStageScreen` moved from `core/modules/screens` to `core/family/screens`. `usePresetStore` is now exported
+  from `@/core/modules`.
+
+### Owner's steps (Android; iPhone paused)
+- Nothing new to set up. 0023 is on `ourfold-dev`.
+- The old test family is closed, and the emulators are now in "Our family" with Robin. Your own phone, if it was
+  in the old family, will show the Welcome: join "Our family" from Alina's Settings › Family › Invite.
+- The new dev build from D13/D14 is still needed for the lock and icons. D15 needs no native change.
+- iPhone: paused (Apple sign-in waits for G-k).
+
+### Open questions
+- Should "Baby" for an expected baby be something else, for example the family's name for the bump?
+- The policy and terms links are still the placeholders in `src/core/config/links.ts`.
+
+### Checklist (H)
+- [x] Gate G-h ✅ (approved as designed)
+- [x] Only this phase's tasks
+- [x] `npm run verify` green; pgTAP green
+- [x] Migration pushed only with the owner's OK (dry run first)
+- [x] Checked on two emulators: Sam creates with a baby, Alex joins from the link and lands on Today
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D14: App icon, splash and notification icon (2026-12-07)
 
-**Status:** ⏳ built, waiting for the owner's approval. **The icons show only after a new dev build** (app icon,
-splash and notification icon are native resources), so the on-device acceptance waits for that build too.
+**Status:** ✅ complete. The owner replied “approved continue with d15” on 2026-12-07; recorded here as D14's
+approval. **The icons show only after a new dev build** (app icon, splash and notification icon are native
+resources); the on-device check waits for that build.
 
 ### Built (tasks 1–3)
 - **Gate G-l answered** by the owner on 2026-12-07: "Headless Edge". The PNGs are rendered from the SVGs by the

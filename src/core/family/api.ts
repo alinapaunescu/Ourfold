@@ -1,4 +1,4 @@
-// Typed wrappers for the online-only family RPCs in supabase/migrations/0003 and 0007.
+// Typed wrappers for the online-only family RPCs in supabase/migrations/0003, 0007 and 0023.
 // The Supabase client arrives in Phase 3, so this file takes a minimal `rpc` function instead of importing it:
 //   createFamilyApi((fn, args) => supabase.rpc(fn, args))
 // Every result is parsed with zod (R14). Failures become a FamilyApiError with a stable code for the UI.
@@ -11,7 +11,12 @@ export type RpcResult = {
 };
 
 export type FamilyRpcName =
-  'create_family' | 'create_invite' | 'accept_invite' | 'leave_family' | 'remove_member';
+  | 'create_family'
+  | 'create_invite'
+  | 'preview_invite'
+  | 'accept_invite'
+  | 'leave_family'
+  | 'remove_member';
 
 export type RpcCaller = (
   fn: FamilyRpcName,
@@ -59,6 +64,36 @@ export function isWellFormedInviteCode(input: string): boolean {
 
 const familyIdSchema = z.uuid();
 const inviteCodeSchema = z.string().regex(INVITE_CODE_PATTERN);
+const inviteFailure = z.object({
+  ok: z.literal(false),
+  error: z.enum(['invalid_code', 'invite_expired', 'invite_used', 'already_member', 'too_many_attempts']),
+});
+const calendarDateText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const invitePreviewSchema = z.discriminatedUnion('ok', [
+  z.object({
+    ok: z.literal(true),
+    family: z.object({ name: z.string() }),
+    members: z.array(
+      z.object({
+        display_name: z.string().nullable(),
+        color: z.string().nullable(),
+        role: z.enum(['owner', 'adult', 'caregiver']),
+      }),
+    ),
+    children: z.array(
+      z.object({
+        name: z.string(),
+        birth_date: calendarDateText.nullable(),
+        due_date: calendarDateText.nullable(),
+      }),
+    ),
+  }),
+  inviteFailure,
+]);
+
+/** What preview_invite() shows before joining (D15, "Join Sam's family?"). */
+export type InvitePreview = Omit<Extract<z.infer<typeof invitePreviewSchema>, { ok: true }>, 'ok'>;
+
 const acceptInviteSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), family_id: z.uuid() }),
   z.object({
@@ -120,6 +155,16 @@ export function createFamilyApi(rpc: RpcCaller) {
     async createInvite(familyId: string): Promise<string> {
       const data = await call(rpc, 'create_invite', { p_family_id: familyId });
       return parse(inviteCodeSchema, data);
+    },
+
+    /** Who is in the family behind a code, without joining or using the code up (D15). */
+    async previewInvite(code: string): Promise<InvitePreview> {
+      const data = await call(rpc, 'preview_invite', { p_code: normalizeInviteCode(code) });
+      const result = parse(invitePreviewSchema, data);
+      if (!result.ok) {
+        throw new FamilyApiError(result.error);
+      }
+      return { family: result.family, members: result.members, children: result.children };
     },
 
     /** Joins the family as an adult. Returns the family id. */

@@ -24,6 +24,7 @@ describe('decideGate', () => {
     ['no family yet', { hasFamily: false }, 'onboarding'],
     ['family but no consent', { hasConsent: false }, 'onboarding'],
     ['family and consent', {}, 'app'],
+    ['just created or joined: the last steps stay on screen (D15)', { finishing: true }, 'onboarding'],
   ])('%s', (_name, change, expected) => {
     expect(decideGate({ ...ready, ...change })).toBe(expected);
   });

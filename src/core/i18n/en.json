@@ -79,7 +79,8 @@
     "saveFailed": "That didn't save. Please try again.",
     "undo": "Undo",
     "delete": "Delete",
-    "undoAvailable": "Undo available."
+    "undoAvailable": "Undo available.",
+    "back": "Back"
   },
   "configError": {
     "title": "Ourfold isn’t set up yet",
@@ -109,12 +110,14 @@
   },
   "auth": {
     "signIn": {
-      "title": "Welcome to Ourfold",
-      "intro": "One calm place for your family. Sign in to start or join your family.",
+      "title": "Sign in",
+      "intro": "Ourfold never asks for a password",
       "google": "Continue with Google",
-      "or": "Or get a sign-in code by email",
-      "emailLabel": "Email address",
-      "sendCode": "Email me a code"
+      "or": "or",
+      "emailLabel": "Email",
+      "sendCode": "Email me a code",
+      "titleJoin": "Sign in to join",
+      "sameAccount": "Use the same account on every phone. You can add another way to sign in later, in Settings › You."
     },
     "verify": {
       "header": "Enter code",
@@ -160,51 +163,111 @@
     "offline": "You’re offline. Connect to the internet to finish setting up."
   },
   "onboarding": {
-    "welcome": {
-      "title": "Hello!",
-      "intro": "What should your family call you? Your colour marks your things in the shared calendar and lists.",
-      "nameLabel": "Your name",
-      "colorLabel": "Your colour"
-    },
     "consent": {
-      "header": "Your data",
-      "title": "How Ourfold handles your data",
-      "stored": "What you log, including health details like cycle or pregnancy information, is stored encrypted on your phone and synced to Ourfold’s servers so your devices stay in step.",
-      "private": "Your cycle data is private to you. Your partner only sees a summary, and only if you choose to share one.",
-      "never": "We never sell your data or use it for ads, and the app contains no analytics or tracking.",
-      "control": "You can export or delete your data at any time in Settings.",
-      "readPolicy": "Read the privacy policy",
-      "readPolicyHint": "Opens the privacy policy in your browser",
-      "agree": "I agree"
-    },
-    "start": {
-      "header": "Your family",
-      "title": "Set up your family",
-      "createTitle": "Start a new family",
-      "createBody": "You can invite your partner afterwards.",
-      "create": "Start a family",
-      "joinTitle": "Join your partner",
-      "joinBody": "Use the 6-character code from their Family tab.",
-      "join": "Enter a code"
+      "title": "Your data, in plain words",
+      "control": "You can download or delete everything at any time, in Settings.",
+      "agree": "I agree",
+      "noAdsTitle": "No ads, no tracking, no analytics.",
+      "noAdsBody": "We never sell your data.",
+      "encrypted": "What you log, including health details, is encrypted on your phone and synced so your family’s phones stay in step.",
+      "shared": "Family things are shared with your family. Cycle stays private to you.",
+      "notAdviceTitle": "Not medical advice",
+      "notAdviceBody": "Estimates for information only. Not medical advice. Not a method of contraception.",
+      "privacy": "Privacy policy",
+      "terms": "Terms",
+      "opensInBrowser": "Opens in your browser"
     },
     "create": {
-      "header": "New family",
-      "title": "Name your family",
+      "title": "Your family",
       "nameLabel": "Family name",
-      "nameHint": "For example \"The Parkers\" or \"Home\".",
       "zoneLabel": "Home time zone",
-      "zoneHint": "Used for reminders and the shared calendar.",
       "zoneInvalid": "Use a time zone name like Europe/Bucharest.",
-      "submit": "Create family",
-      "settingUp": "Setting up your family…"
+      "submit": "Create the family",
+      "settingUp": "Setting up your family…",
+      "subtitle": "Your partner joins it next",
+      "zoneNote": "From your phone. Reminders and the shared calendar use it, even when one of you travels.",
+      "zoneChange": "Change"
     },
     "join": {
-      "header": "Join a family",
       "title": "Enter your invite code",
-      "intro": "Codes work once and expire after 3 days.",
       "codeLabel": "Invite code",
-      "submit": "Join family",
-      "joining": "Joining your family…"
+      "joining": "Joining your family…",
+      "subtitle": "From your partner, or tap the link they sent",
+      "note": "Six letters and numbers. Codes never use O, 0, I or 1, so there’s nothing to mix up.",
+      "lookalike": "Codes never use O, 0, I or 1. Check that one with your partner.",
+      "didntWork": "That code didn’t work. Check it with your partner, or ask them for a new one."
+    },
+    "step": "{{index}} of {{total}}",
+    "hello": {
+      "title": "Ourfold",
+      "mark": "Ourfold",
+      "tagline": "One calm place for your family: the calendar, the chores, and the baby at 3 a.m.",
+      "start": "Start a family",
+      "haveCode": "I have an invite code",
+      "joiningSomeone": "Joining someone? Use the code they shared instead.",
+      "useCode": "Use the code"
+    },
+    "you": {
+      "title": "About you",
+      "subtitle": "Your family sees this",
+      "nameLabel": "Your name",
+      "colorLabel": "Your colour",
+      "colorNote": "Your colour marks your events, chores and logs for everyone."
+    },
+    "stage": {
+      "title": "Where is your family right now?",
+      "subtitle": "Picks what Ourfold shows. Change it any time.",
+      "ttc": {
+        "title": "Trying for a baby",
+        "line": "Cycle, private to you"
+      },
+      "expecting": {
+        "title": "Expecting",
+        "line": "Pregnancy, week by week"
+      },
+      "newBaby": {
+        "title": "Baby is here",
+        "line": "Baby log, night shifts, development"
+      },
+      "familyWithKids": {
+        "title": "Family with kids",
+        "line": "Calendar, chores and lists"
+      },
+      "ttcNote": "Cycle is private to you. Your partner sees nothing unless you choose to share.",
+      "dueDate": "Due date",
+      "dueDateNote": "Weeks and the countdown use it. You can change it later.",
+      "babyName": "Baby’s name",
+      "birthDate": "Birth date",
+      "addDueDate": "Born early? Add the due date",
+      "addTwin": "Twins? Add a second baby",
+      "secondName": "Second baby’s name",
+      "earlyCorrected": "Born more than 3 weeks early, so Ourfold also shows {{name}}’s corrected age.",
+      "earlyNotNeeded": "Born close to the due date: no corrected age needed.",
+      "yourBaby": "your baby",
+      "kidsNote": "Add children in Settings › Family whenever you like.",
+      "turnsOn": "Turns on: {{modules}}.",
+      "unbornName": "Baby"
+    },
+    "invite": {
+      "title": "Invite your partner",
+      "subtitle": "They join on their own phone",
+      "codeLabel": "Your family code",
+      "share": "Share the invite",
+      "later": "Do this later",
+      "open": "Open Ourfold"
+    },
+    "confirm": {
+      "title": "Join {{family}}?",
+      "subtitle": "Nothing happens until you tap Join",
+      "owner": "{{name}} · owner",
+      "someone": "Someone",
+      "and": " and ",
+      "babyDue": "baby due {{date}}",
+      "shared": "You’ll share the calendar, chores and lists.",
+      "sharedWithChild": "You’ll share the calendar, chores and lists, and {{child}}’s logs and notes.",
+      "private": "{{name}}’s private things, like Cycle, stay private.",
+      "join": "Join",
+      "notMine": "Not my family"
     }
   },
   "color": {
@@ -804,11 +867,6 @@
         "name": "Custom",
         "description": "Keep what’s on now and choose modules yourself."
       }
-    },
-    "onboarding": {
-      "header": "Life stage",
-      "title": "Where is your family right now?",
-      "intro": "This picks which parts of Ourfold to show. You can change it any time."
     }
   },
   "infant": {

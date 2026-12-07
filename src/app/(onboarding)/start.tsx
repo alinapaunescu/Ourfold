@@ -1,1 +1,1 @@
-export { default } from '@/core/family/screens/StartScreen';
+export { default } from '@/core/family/screens/WelcomeScreen';

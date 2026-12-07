@@ -1,61 +1,95 @@
-// Joins a family with an invite code (online-only RPC). The code can come from a deep link.
+// "Enter your invite code" (D15). Six characters, upper-cased as typed; O, 0, I or 1 is pointed out straight away.
+// Continue asks the server who is behind the code (preview_invite) without joining; "Join Sam's family?" follows.
+// Wrong, expired and used codes get the same words, so codes can't be guessed. A link's code is filled in.
 import { useState } from 'react';
 
+import { useStatus } from '@/core/db';
 import { useTranslation } from '@/core/i18n';
-import { Banner, Button, LoadingView, Screen, Text, TextField } from '@/ui';
+import { Banner, Button, Card, Text, TextField } from '@/ui';
 
-import { isWellFormedInviteCode, normalizeInviteCode } from '../api';
-import { familyErrorKey } from '../errors';
+import { FamilyApiError, isWellFormedInviteCode } from '../api';
+import { OnboardingFrame } from '../components/OnboardingFrame';
+import { useGoWhen } from '../components/useGoWhen';
+import { joinErrorKey, typedInviteCode } from '../errors';
 import { useInviteStore } from '../inviteStore';
+import { useOnboardingStore } from '../onboardingStore';
 import { getFamilyApi } from '../repo';
 
 export default function JoinFamilyScreen() {
   const { t } = useTranslation();
-  const pendingCode = useInviteStore((state) => state.pendingCode);
-  const setPendingCode = useInviteStore((state) => state.setPendingCode);
-  const [code, setCode] = useState(pendingCode ?? '');
+  const online = useStatus().connected;
+  const linkCode = useInviteStore((state) => state.pendingCode);
+  const setLinkCode = useInviteStore((state) => state.setPendingCode);
+  const setIntent = useOnboardingStore((state) => state.setIntent);
+  const preview = useOnboardingStore((state) => state.preview);
+  const setPreview = useOnboardingStore((state) => state.setPreview);
+  const goConfirm = useGoWhen(preview !== null, '/join-confirm');
+  const [code, setCode] = useState(linkCode ?? preview?.code ?? '');
   const [busy, setBusy] = useState(false);
-  const [joined, setJoined] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
-  const normalized = normalizeInviteCode(code);
-  const valid = isWellFormedInviteCode(normalized);
+  const typed = typedInviteCode(code);
+  const valid = isWellFormedInviteCode(code);
 
-  const join = async () => {
+  const check = async () => {
     if (!valid) return;
     setBusy(true);
     setErrorKey(null);
     try {
-      await getFamilyApi().acceptInvite(normalized);
-      setPendingCode(null);
-      setJoined(true);
+      setPreview({ code, preview: await getFamilyApi().previewInvite(code) });
+      goConfirm();
     } catch (error) {
-      setErrorKey(familyErrorKey(error));
+      setErrorKey(joinErrorKey(error instanceof FamilyApiError ? error.code : 'unexpected'));
     } finally {
       setBusy(false);
     }
   };
 
-  if (joined) return <LoadingView label={t('common.loading')} message={t('onboarding.join.joining')} />;
+  const shownError = typed.lookalike ? t('onboarding.join.lookalike') : errorKey ? t(errorKey) : null;
 
   return (
-    <Screen>
-      <Text variant="title">{t('onboarding.join.title')}</Text>
-      <Text color="textMuted">{t('onboarding.join.intro')}</Text>
-      <TextField
-        label={t('onboarding.join.codeLabel')}
-        value={code}
-        onChangeText={setCode}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoComplete="off"
-        maxLength={9}
-        returnKeyType="join"
-        onSubmitEditing={join}
-        testID="join-code"
-      />
-      <Button label={t('onboarding.join.submit')} onPress={join} disabled={busy || !valid} />
-      {errorKey ? <Banner tone="error" message={t(errorKey)} /> : null}
-    </Screen>
+    <OnboardingFrame
+      step="join"
+      title={t('onboarding.join.title')}
+      subtitle={t('onboarding.join.subtitle')}
+      // Signed in straight onto this screen: Back returns to the two ways in.
+      onBackWithoutHistory={() => {
+        setLinkCode(null);
+        setIntent(null);
+      }}
+      footer={
+        <Button
+          label={online ? t('common.continue') : t('settings.needsConnection')}
+          onPress={check}
+          disabled={busy || !valid || !online}
+          testID="join-continue"
+        />
+      }
+      testID="join-screen"
+    >
+      <Card>
+        <TextField
+          label={t('onboarding.join.codeLabel')}
+          value={code}
+          onChangeText={(value) => {
+            setCode(typedInviteCode(value).code);
+            setErrorKey(null);
+          }}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={6}
+          returnKeyType="go"
+          onSubmitEditing={check}
+          testID="join-code"
+        />
+      </Card>
+      {shownError ? <Banner tone="error" message={shownError} /> : null}
+      <Text variant="caption" color="textMuted">
+        {t('onboarding.join.note')}
+      </Text>
+    </OnboardingFrame>
   );
 }
+

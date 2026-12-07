@@ -1,1 +1,1 @@
-export { default } from '@/core/modules/screens/LifeStageScreen';
+export { default } from '@/core/family/screens/LifeStageScreen';

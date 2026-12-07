@@ -1,8 +1,8 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useTranslation } from '@/core/i18n';
-import { Banner, Button, Screen, Text, TextField } from '@/ui';
+import { Banner, Button, Screen, ScreenHeader, Text, TextField } from '@/ui';
 
 import { normalizeEmail, sendEmailCode } from '../email';
 import type { AuthErrorCode } from '../errors';
@@ -15,6 +15,8 @@ import { useAuthStore } from '../store';
 export default function SignInScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  // Arrived through an invite link (D15): "Sign in to join".
+  const { join } = useLocalSearchParams<{ join?: string }>();
   const setPendingEmail = useAuthStore((state) => state.setPendingEmail);
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -48,8 +50,14 @@ export default function SignInScreen() {
 
   return (
     <Screen>
-      <Text variant="title">{t('auth.signIn.title')}</Text>
-      <Text color="textMuted">{t('auth.signIn.intro')}</Text>
+      <ScreenHeader
+        title={join === '1' ? t('auth.signIn.titleJoin') : t('auth.signIn.title')}
+        subtitle={t('auth.signIn.intro')}
+        back={{
+          label: t('common.back'),
+          onPress: () => (router.canGoBack() ? router.back() : router.replace('/welcome')),
+        }}
+      />
       <Button label={t('auth.signIn.google')} onPress={google} disabled={busy} testID="sign-in-google" />
       <Text variant="caption" color="textMuted">
         {t('auth.signIn.or')}
@@ -76,6 +84,9 @@ export default function SignInScreen() {
         testID="sign-in-send-code"
       />
       {error ? <Banner tone="error" message={t(`auth.error.${error}`)} /> : null}
+      <Text variant="caption" color="textMuted">
+        {t('auth.signIn.sameAccount')}
+      </Text>
     </Screen>
   );
 }

@@ -31,6 +31,7 @@ export {
   type ModuleChange,
   type PresetId,
 } from './presets';
+export { usePresetStore } from './presetStore';
 export type {
   CalendarItem,
   CalendarItemKind,

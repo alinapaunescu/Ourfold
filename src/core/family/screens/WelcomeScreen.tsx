@@ -1,62 +1,89 @@
-// Onboarding step 1: your name and colour (shown to the rest of the family).
+// The first screen (D15, "hello" in ourfold-onboarding.html): the mark, the name, one line, and the two ways in.
+// Signed out it leads to sign-in; signed in without a family (the "start" route) it leads straight on.
+// Someone who arrived through an invite link and taps "Start a family" is asked once whether they meant to join.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { useUserId } from '@/core/auth';
+import { signOut, useAuthStore } from '@/core/auth';
 import { useTranslation } from '@/core/i18n';
-import { Banner, Button, ColorSwatches, Screen, Text, TextField, memberColors } from '@/ui';
+import { Banner, Button, FamilyMark, Screen, Text, spacing } from '@/ui';
 
-import { HEALTH_DATA_CONSENT, useFamilyWrites, useHasConsent, useMyProfile } from '../repo';
-import { useColorNames } from './useColorNames';
+import { useGoWhen } from '../components/useGoWhen';
+import type { OnboardingIntent } from '../flow';
+import { onboardingGuards } from '../flow';
+import { useOnboardingFacts } from '../gate';
+import { useInviteStore } from '../inviteStore';
+import { useOnboardingStore } from '../onboardingStore';
 
 export default function WelcomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const userId = useUserId();
-  const profile = useMyProfile(userId);
-  const { granted } = useHasConsent(userId, HEALTH_DATA_CONSENT);
-  const writes = useFamilyWrites(userId);
-  const colorNames = useColorNames();
-  const [name, setName] = useState<string | null>(null);
-  const [color, setColor] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const signedIn = useAuthStore((state) => state.status === 'signedIn');
+  const linkCode = useInviteStore((state) => state.pendingCode);
+  const setPendingCode = useInviteStore((state) => state.setPendingCode);
+  const setIntent = useOnboardingStore((state) => state.setIntent);
+  const facts = useOnboardingFacts();
+  const guards = onboardingGuards(facts);
+  const [askedJoin, setAskedJoin] = useState(false);
+  const goStart = useGoWhen(guards['about-you'], '/about-you');
+  const goJoin = useGoWhen(guards.join, '/join');
 
-  const shownName = name ?? profile?.display_name ?? '';
-  const shownColor = color ?? profile?.color ?? memberColors[0];
-  const valid = shownName.trim().length >= 1 && shownName.trim().length <= 50;
+  const choose = (intent: OnboardingIntent) => {
+    setIntent(intent);
+    if (!signedIn) router.push('/sign-in');
+    else if (intent === 'start') goStart();
+    else goJoin();
+  };
 
-  const next = async () => {
-    if (!valid) return;
-    try {
-      await writes.updateProfile(shownName, shownColor);
-      router.push(granted ? '/start' : '/consent');
-    } catch {
-      setError(true);
+  const start = () => {
+    if (linkCode !== null && !askedJoin) {
+      setAskedJoin(true);
+      return;
     }
+    // Starting after all: the link's code no longer steers the flow towards joining.
+    setPendingCode(null);
+    choose('start');
   };
 
   return (
-    <Screen>
-      <Text variant="title">{t('onboarding.welcome.title')}</Text>
-      <Text color="textMuted">{t('onboarding.welcome.intro')}</Text>
-      <TextField
-        label={t('onboarding.welcome.nameLabel')}
-        value={shownName}
-        onChangeText={setName}
-        maxLength={50}
-        autoComplete="name"
-        textContentType="givenName"
-        testID="welcome-name"
-      />
-      <Text variant="label">{t('onboarding.welcome.colorLabel')}</Text>
-      <ColorSwatches
-        label={t('onboarding.welcome.colorLabel')}
-        value={shownColor}
-        onChange={setColor}
-        colorNames={colorNames}
-      />
-      <Button label={t('common.continue')} onPress={next} disabled={!valid} testID="welcome-next" />
-      {error ? <Banner tone="error" message={t('common.saveFailed')} /> : null}
+    <Screen testID="welcome-screen">
+      <View style={styles.hello}>
+        <FamilyMark label={t('onboarding.hello.mark')} size={88} />
+        <Text variant="title" style={styles.center}>
+          {t('onboarding.hello.title')}
+        </Text>
+        <Text color="textMuted" style={styles.center}>
+          {t('onboarding.hello.tagline')}
+        </Text>
+      </View>
+      {askedJoin ? <Banner message={t('onboarding.hello.joiningSomeone')} /> : null}
+      <View style={styles.buttons}>
+        {askedJoin ? (
+          <Button label={t('onboarding.hello.useCode')} onPress={() => choose('join')} testID="welcome-use-code" />
+        ) : null}
+        <Button
+          label={t('onboarding.hello.start')}
+          variant={askedJoin ? 'secondary' : 'primary'}
+          onPress={start}
+          testID="welcome-start"
+        />
+        {askedJoin ? null : (
+          <Button
+            label={t('onboarding.hello.haveCode')}
+            variant="secondary"
+            onPress={() => choose('join')}
+            testID="welcome-have-code"
+          />
+        )}
+        {signedIn ? <Button label={t('family.signOut')} variant="ghost" onPress={() => void signOut()} /> : null}
+      </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  hello: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.xxl, paddingBottom: spacing.xl },
+  center: { textAlign: 'center' },
+  buttons: { gap: spacing.sm },
+});

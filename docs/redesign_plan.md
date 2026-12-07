@@ -65,7 +65,7 @@ Phases 0–7. The final product, in one picture:
 | Baby and 3 a.m. log, with Notes ✅ | `docs/design/ourfold-baby.html` | "Baby and 3 a.m. log redesign" |
 | Home and module screens ✅ | `docs/design/ourfold-home.html` | "Home and module screens redesign" |
 | Settings, privacy and family ✅ | `docs/design/ourfold-settings.html` | "Settings, privacy and family redesign" |
-| Onboarding, joining, free trial ⏳ **not approved** | `docs/design/ourfold-onboarding.html` | "Onboarding, joining and free trial" |
+| Onboarding and joining ✅ approved 7 Dec 2026 (free trial: still gated on G-i) | `docs/design/ourfold-onboarding.html` | "Onboarding, joining and free trial" |
 | Pregnancy, cycle, loss ❌ **not designed yet** | none | none |
 
 **How to read a design file** (they are big single-file HTML prototypes):
@@ -113,7 +113,7 @@ A phase whose gate is not ✅ must **not** start. Ask the owner instead.
 | G-e | Medicine takes 3 taps (exception to "two taps") | ✅ approved | D9 |
 | G-f | Fair Share weights editable in the app (plan change) | ✅ approved with the Settings design; written into plan Phase 13 in D0 | Phase 13 |
 | G-g | App lock with `expo-local-authentication` (already in tech_stack §5.4) | ✅ | D13 |
-| G-h | Onboarding and joining design | ⏳ **not approved** | D15 |
+| G-h | Onboarding and joining design | ✅ approved 7 Dec 2026 (“Approve as designed”; trial and payment parts stay with M1–M3) | D15 |
 | G-i | Paid app: plan §1.3 change + `react-native-purchases` approval + after-trial rule ("read and download" or "baby logs stay free") | ⏳ **pending** | M1–M3 |
 | G-j | Firebase for Android push (manual_tasks H6) | ⏳ owner task | D16 |
 | G-k | Apple Developer account (iPhone builds, Apple sign-in, App Store purchases) | ⏸ paused (Android-first) | iPhone checks, M-phases on iOS |

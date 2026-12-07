@@ -16,7 +16,6 @@ import { useHomeNotice } from '../pinning';
 import { usePresetStore } from '../presetStore';
 import type { ModuleWrites } from '../repo';
 import HomeScreen from '../screens/HomeScreen';
-import LifeStageScreen from '../screens/LifeStageScreen';
 import ModuleDisabledScreen from '../screens/ModuleDisabledScreen';
 import ModulesSettingsScreen from '../screens/ModulesSettingsScreen';
 import TodayScreen from '../screens/TodayScreen';
@@ -462,15 +461,6 @@ describe('Settings → Life stage & modules', () => {
       { moduleId: 'pregnancy', scope: 'family', enabled: false },
     ]);
     expect(await screen.findByText('Done. Your family’s phones update in a moment.')).toBeTruthy();
-  });
-});
-
-describe('Onboarding → life stage', () => {
-  it('keeps the chosen preset and continues to creating the family', async () => {
-    await render(<LifeStageScreen />);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Expecting' }));
-    expect(usePresetStore.getState().pendingPreset).toBe('expecting');
-    expect(mockRouter.push).toHaveBeenCalledWith('/create-family');
   });
 });
 
