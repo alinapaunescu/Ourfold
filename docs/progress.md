@@ -212,8 +212,9 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
    - the `notify-family-sweep` cron job runs every minute but sends nothing until the H6b Vault secrets exist;
    - **0025 pushed and `notify-family` v2 deployed** the same day, with the owner's OK. The dry run showed only
      0025, and v2 answers 405 to a GET and 401 to a wrong 40-character secret.
-3. **H6b:** two SQL lines in the SQL editor. Claude typed them into a new query in the owner's Chrome (not run);
-   the owner clicks **Run**.
+3. ~~**H6b:** two SQL lines in the SQL editor~~ **done** on 2026-12-07. Claude typed them into the owner's Chrome
+   and the owner ran them. A read-only check lists `notify_family_secret` (64 characters) and `notify_family_url`
+   in Vault.
 4. A new Android dev build: `eas build --profile development --platform android`. It now includes
    `google-services.json`. Install it on both phones and allow notifications.
 5. Check: Alina gives Alex a task → Alex's phone shows "Alina asked you: …" within a minute.
