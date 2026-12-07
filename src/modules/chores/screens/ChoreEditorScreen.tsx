@@ -276,9 +276,6 @@ function ChoreForm({ chore, today, onSaved }: FormProps) {
           {notDoneBy !== null ? (
             <TimeField label={t('chores.editor.lateTime')} value={notDoneBy} onChange={setNotDoneBy} testID="chore-late-time" />
           ) : null}
-          <Text variant="caption" color="textMuted">
-            {t('chores.editor.tellHint')}
-          </Text>
         </>
       ) : null}
       <TextField

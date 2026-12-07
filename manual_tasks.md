@@ -247,6 +247,20 @@ When you're done, tell Claude "the .env.local file is filled in".
 5. **Delete the downloaded service-account JSON** from your Downloads folder (and empty the Recycle Bin). EAS keeps the copy it needs.
 6. Tell Claude "Firebase is set up".
 
+### H6b. Turn on push between parents (D16, after H6)
+Claude pushes migration `0024_notify_family.sql` and deploys the `notify-family` Edge Function once you say so.
+Then the function and the database need to share one secret, so only your database can make the function send.
+1. Supabase (project **ourfold-dev**) → **SQL Editor** → run this. It makes a random secret inside the database's
+   Vault and stores the function's address next to it:
+   ```sql
+   select vault.create_secret('https://nhqfutvwitppqegnfxyq.supabase.co/functions/v1/notify-family', 'notify_family_url');
+   select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'notify_family_secret');
+   select decrypted_secret from vault.decrypted_secrets where name = 'notify_family_secret';
+   ```
+2. Copy the 64 characters the last line shows. **Edge Functions → Secrets → Add new secret**: name
+   `NOTIFY_FAMILY_SECRET`, value = what you copied → Save. Don't paste it anywhere else (not into chat).
+3. Tell Claude "push secrets are set". From then on a change on one phone reaches the other within a minute.
+
 ---
 
 ## Part F: Content, legal & store items (start early; needed by Phases 8–14)

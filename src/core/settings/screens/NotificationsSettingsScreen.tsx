@@ -1,8 +1,9 @@
 // Settings › Notifications (D12, ourfold-settings.html "notif"): per person, saved in their prefs row. Tasks
 // given to you and your own reminders change what this phone schedules at once; "Hide details" makes every
-// notification read "You have an update in Ourfold" (Cycle and Pregnancy always do, R33). The handover brief comes
-// with Night shifts (Phase 12) and the partner's baby logs with push between parents (D16): their switches are
-// kept now so they work from the day those arrive. On Android, "Reminders on time" (exact alarms) sits here too.
+// notification read "You have an update in Ourfold" (Cycle and Pregnancy always do, R33). The server reads the same
+// row for pushes from the other parent (D16, notify-family): "Tasks given to you" and "Hide details" apply there
+// too. The handover brief and the partner's baby logs come with Night shifts (Phase 12, on notify-family): their
+// switches are kept now so they work from the day those arrive. On Android, "Reminders on time" sits here too.
 import { useTranslation } from '@/core/i18n';
 import { ReminderTimingCard } from '@/core/notifications';
 import { usePrefs, useResolvedPrefs, type NotificationPrefs } from '@/core/prefs';

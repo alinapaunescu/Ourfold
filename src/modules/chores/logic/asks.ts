@@ -1,5 +1,6 @@
-// The partner messages of D7 (ourfold-calendar.html "Notification wording"), shown in the app until push arrives
-// (D16): they need a message to the *other* phone, and a local notification can't be that (G10). Pure and tested.
+// The partner messages of D7 (ourfold-calendar.html "Notification wording") as Today cards. Since D16 the server
+// also pushes them to the other phone (supabase/functions/notify-family, same wording); the cards stay as the
+// in-app record. Never local notifications: those can't reach the other phone (G10). Pure and tested.
 //   * "Sam asked you: Buy nappies · today by 18:00": for the doer, a task someone else gave them that nobody has
 //     ticked yet (a one-off until it's done, a repeating task until its first tick).
 //   * "Alex finished Buy nappies": for the creator who asked to be told, when someone else ticks it today.

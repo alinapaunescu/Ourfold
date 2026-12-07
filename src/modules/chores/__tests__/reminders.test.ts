@@ -154,7 +154,7 @@ describe('taskReminderRequests: the doer’s phone only', () => {
   });
 });
 
-describe('asks (in-app partner messages until D16)', () => {
+describe('asks (the partner messages as Today cards)', () => {
   const completed = (keys: string[]) => (id: string, d: CalendarDate) => keys.includes(occurrenceKey(id, d));
 
   it('"Sam asked you" lists a task someone else gave you until its first tick', () => {

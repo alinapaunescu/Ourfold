@@ -476,7 +476,6 @@
       "tellDone": "Tell me when it’s done",
       "tellLate": "If it’s not done by a set time, tell me",
       "lateTime": "Not done by",
-      "tellHint": "For now these show on your Today screen, not as notifications.",
       "skipHint": "It moves on to the next time, and nobody gets credit for it."
     },
     "weekdays": {

@@ -80,9 +80,146 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D16: Push between parents (2026-12-07)
+
+**Status:** ⏸ built and tested locally; waiting for approval. Gate **G-j** is partly done: the Firebase project
+`ourfold`, its Android app `com.ourfoldapp.app` and `google-services.json` are set up. The FCM V1 key upload
+(manual_tasks H6 steps 3–5) is the owner's. Real pushes reach a phone only after that, the H6b secrets, the
+migration push, the function deploy and a new dev build.
+
+### Built (tasks 1–4)
+- **Firebase (G-j), done in the built-in browser and the CLI with the owner's OK:**
+  - Firebase project on the existing Google Cloud project `ourfold`, with Analytics off.
+  - Android app `com.ourfoldapp.app` ("Ourfold Android").
+  - `google-services.json` is in the project root and kept out of git (`.gitignore`). It is uploaded as the EAS
+    **file variable `GOOGLE_SERVICES_JSON`** (visibility "sensitive") for development, preview and production.
+    `app.config.ts` already turns it into `android.googleServicesFile`. Checked with `expo config`.
+- **Migration 0024 `notify_family`:**
+  - `push_outbox`: a server-only table. RLS is on, there are no policies, and only `service_role` has grants. It
+    is not in the PowerSync publication.
+  - **Triggers write the messages, with who did it.** A plain database webhook can't say who ticked or handed
+    back a task, so triggers on `chores` and `chore_completions` write the rows instead:
+    - **asked**: a task given to someone else is new, comes back from deleted, or changes doer;
+    - **handed back**: the doer moves a task someone else gave them to Anyone or back to the asker. The asker
+      is told, and that move isn't also an "asked";
+    - **finished**: someone other than the creator ticks it (not a skip), and the creator switched on "Tell me
+      when it's done". Once per occurrence (`dedupe_key`).
+  - **Sending:** a statement trigger kicks the function at once through `pg_net` (sent after commit).
+    A **`pg_cron` job every minute** (`notify-family-sweep`) kicks it again when messages wait. Every 5 minutes
+    it also lets the function look for "not done by". `pg_cron` and `pg_net` come with every Supabase plan,
+    the free one included.
+  - The kick reads the function URL and the shared secret from **Supabase Vault**. There are no secrets in the
+    migration (R5). Until the owner adds them (H6b), the kick does nothing and messages wait.
+  - `claim_push_outbox(limit)` (service_role only) claims waiting rows with `for update skip locked`. A claim
+    older than 5 minutes counts as failed. There are 5 tries at most. Rows are deleted after 30 days.
+- **Edge Function `supabase/functions/notify-family`** (Deno; `verify_jwt = false` in `config.toml`, because the
+  caller is the database, which proves itself with `x-notify-secret`):
+  - On a sweep it queues **"…isn't done yet"** for today's tasks past their "not done by" time in the family's
+    zone that are still open (a skip closes them). Only today's, so switching it on never sends a backlog.
+  - It **re-checks each message before sending**. It drops a message if the task was deleted, is done
+    already, was given to someone else or taken back, if "not done by" was switched off, or if the recipient left
+    the family.
+  - It reads the recipient's **Settings** from their prefs row: "Tasks given to you" off stops asks;
+    **Hide details** sends "You have an update in Ourfold.".
+  - **Quiet nights** 22:00–07:00 in the family's home zone: a message is held until 07:00.
+  - It sends to every phone of the recipient through Expo Push (channel `chores`, opening `/chore/<id>`). A token
+    Expo calls `DeviceNotRegistered` is deleted.
+  - **The wording** is the design's table, word for word: "Sam asked you: Buy nappies · today by 18:00",
+    "Alex finished Buy nappies", "Buy nappies isn't done yet. It's Alex's." / "…It's for anyone.", "Alex handed
+    back Buy nappies".
+  - The service role key exists only in the function's environment (R5). Logs carry no names or titles.
+  - The pure part, `logic.ts` (wording, quiet nights, occurrences with the app's `rrule` the app's way, "not done
+    by"), has no Deno APIs. `tsc` checks it through a `paths` entry for `npm:rrule@2.8.1`, and Jest tests it
+    (`jest.config.js` roots include `supabase/functions`). Only the Deno entry file is left out of `tsc`.
+- **D7's stand-ins:** the editor caption "For now these show on your Today screen, not as notifications." is
+  gone. The **Today cards stay** as the in-app record. The comments saying "until D16" are updated.
+- **`manual_tasks.md` H6b:** the owner's steps for the shared secret. It is made in the SQL editor, so it never
+  goes through chat or the PowerShell history.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1305 tests**, all 6 time zones.
+- **New Jest tests (25)** in `supabase/functions/notify-family/logic.test.ts`:
+  - every sentence of the wording table, and "Someone" for a former member;
+  - "today by 18:00", "tomorrow", "Mon by 09:30" and "any time";
+  - the Settings defaults;
+  - the quiet-night table;
+  - local time in three zones and across a DST change;
+  - repeating and one-off occurrences, and broken rules occurring never;
+  - "not done by": the time passed, closed by a tick or a skip, today only, Anyone, the creator's own task.
+- **pgTAP:** `supabase/tests/150-notify-family.sql` has **22 assertions**, all passing:
+  - parents can't read the outbox or claim from it;
+  - asks, edits, finishes (once, not for skips or the creator's own tick, not when it's switched off), both
+    kinds of hand-back, and deleted tasks;
+  - a claim is never taken twice;
+  - with Vault secrets, a parent's change kicks the function once with the secret, the function's own rows
+    don't kick it again, and the sweep kicks when a message waits.
+
+  Every other pgTAP file still passes (run with `psql` in the container).
+- **`functions serve` with a mocked Expo endpoint:** `scripts/notify-family-e2e.mjs` (not part of `verify`).
+  It seeds a family through the real triggers, calls the function as the sweep does, and checks what the mock
+  received. **11 checks pass:** a wrong secret is refused; the design's sentences reach Sam; Alex gets only the
+  open ask, on both phones, as "You have an update in Ourfold." (Hide details); a tap opens the task; the
+  re-check drops the ask Alex already ticked and the one he handed back; the uninstalled phone's token is
+  deleted; a second run sends nothing.
+  - **It found a real bug:** in Deno, rrule loads as CommonJS, so the named import failed to boot the function
+    (Jest and `tsc` hadn't shown it). The import is now fixed in `logic.ts`.
+  - **Windows note:** Windows has reserved ports 54266–54365 here, which covers Supabase's default ports. With
+    the owner's OK the local stack was restarted (data kept) on other ports:
+    `SUPABASE_API_PORT=55321 SUPABASE_DB_PORT=55322 SUPABASE_DB_SHADOW_PORT=55320 npx supabase start -x …`.
+    `config.toml` is unchanged.
+
+### On-device results
+- Not run: a real push needs the FCM V1 key in EAS (owner, H6 steps 3–5), the H6b secrets, the migration and
+  function on `ourfold-dev`, and a new dev build with `google-services.json`. The phones' Today cards behave as
+  before (no client logic changed beyond one caption).
+
+### Deviations
+- **Triggers and an outbox instead of a webhook calling the function directly.** A webhook payload doesn't say
+  who made the change, which "Alex finished…" and "Alex handed back…" need. Triggers also cover
+  `chore_completions`, not only `chores`. The outbox lets quiet nights hold messages and failed sends retry.
+- **"Not done by" is checked every 5 minutes**, so a 18:00 time is told between 18:00 and 18:05.
+- **Quiet nights use the family's home time zone.** The server doesn't know each phone's zone. The hold counts
+  wall-clock minutes, so on the two nights a year the clocks change it can land an hour off 07:00.
+- **No lock-screen buttons yet** ("Done · Hand back", "I'll do it · Leave it", "I'll do it · Anyone"). They need
+  notification categories and a write from the background, which aren't in D16's tasks. A tap opens the task.
+- **"An event is coming up"** stays a local reminder on each phone (D7). It isn't a partner message.
+- **Times read "18:00"**, as in the design: the server doesn't know the phone's 12/24-hour setting. The text is
+  English only, like the app.
+- **The partner's baby logs** (the Settings switch kept in D12) are not sent yet. They belong with Phase 12's
+  handover brief on the same function.
+
+### Owner's steps (Android; iPhone paused)
+1. **H6 steps 3–5:** Firebase → Project settings → Service accounts → Generate new private key → `eas credentials`
+   → Android → development and production → Google Service Account → Push Notifications (FCM V1) → upload. Then
+   delete the key file and empty the Recycle Bin. You can also delete `google-services.json` from Downloads; the
+   project has its copy.
+2. Say yes to pushing **migration 0024** to `ourfold-dev` (dry run first) and deploying **`notify-family`**.
+   Claude runs both.
+3. **H6b:** the two Vault secrets and the function secret, in the dashboard.
+4. A new Android dev build: `eas build --profile development --platform android`. It now includes
+   `google-services.json`. Install it on both phones and allow notifications.
+5. Check: Alina gives Alex a task → Alex's phone shows "Alina asked you: …" within a minute.
+- iPhone: paused (push on iPhone needs the Apple account, G-k).
+
+### Open questions
+- Should the lock-screen buttons come next (a small phase of their own), or wait for Phase 12?
+- Should quiet nights follow each person's own night-look hours instead of 22:00–07:00?
+
+### Checklist (H)
+- [~] Gate G-j: Firebase and `google-services.json` done; FCM V1 key upload is the owner's
+- [x] Only this phase's tasks
+- [x] `npm run verify` green; pgTAP green
+- [x] No migration pushed and no function deployed without the owner's OK
+- [ ] On device: waits for the owner's steps above
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D15: Onboarding and joining (2026-12-07)
 
-**Status:** built, verified, and checked on the two emulators. Waiting for the owner's approval. Gate **G-h**
+**Status:** ✅ complete. The owner replied “approve D15 continue with D16” on 2026-12-07. Gate **G-h**
 was answered by the owner on 2026-12-07: "Approve as designed". The trial and payment screens stay with M1–M3.
 
 ### Built (tasks 1–6)

@@ -15,12 +15,14 @@ module.exports = {
       { ...babelOptions, caller: { ...babelOptions.caller, supportsReactCompiler: true } },
     ],
   },
-  roots: ['<rootDir>/src', '<rootDir>/plugins'],
+  roots: ['<rootDir>/src', '<rootDir>/plugins', '<rootDir>/supabase/functions'],
   // Only *.test.ts(x) files are suites, so __tests__ folders can hold shared fixtures.
   testMatch: ['**/*.test.[jt]s?(x)'],
   moduleNameMapper: {
     '^@/assets/(.*)$': '<rootDir>/assets/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
+    // Edge Function code imports npm packages the Deno way (supabase/functions/*/logic.ts).
+    '^npm:rrule@.*$': 'rrule',
   },
   // jest-expo's list, plus the ESM-only packages this app uses (uuid, fractional-indexing, PowerSync, Phosphor's
   // per-icon TypeScript source).

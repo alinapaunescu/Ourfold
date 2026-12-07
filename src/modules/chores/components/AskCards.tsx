@@ -1,5 +1,5 @@
-// Today cards for the D7 partner messages, in the app until push arrives (D16; never faked with local
-// notifications, G10). "Sam asked you" for the doer: tasks someone else gave them that nobody has ticked yet, with
+// Today cards for the D7 partner messages, kept as the in-app record now that D16 pushes them to the other phone
+// (never local notifications, G10). "Sam asked you" for the doer: tasks someone else gave them that nobody has ticked yet, with
 // a checkbox (tier 2, needs you). "Your asks" for the creator: "Alex finished Buy nappies" and "Buy nappies isn't
 // done yet. It's Alex's." when they switched those on (tier 4, good to know). Logic in logic/asks.ts.
 import { useMemo } from 'react';
