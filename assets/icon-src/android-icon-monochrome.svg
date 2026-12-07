@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <!-- Android 13+ themed icon: the outline, white on transparent (the launcher tints it). -->
+  <g transform="translate(50 50) scale(0.6667) translate(-50 -50)"><circle cx="40" cy="50" r="23" fill="none" stroke="#fff" stroke-width="5"/><circle cx="60" cy="50" r="23" fill="none" stroke="#fff" stroke-width="5"/></g>
+</svg>

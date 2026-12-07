@@ -28,19 +28,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: '0.1.0',
   scheme: 'ourfold',
   orientation: 'portrait',
+  // "Two circles" (D14, ourfold-icons.html). Sources in assets/icon-src/*.svg; PNGs rendered with headless Edge (G-l).
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: APP_IDENTIFIER,
     supportsTablet: false,
-    icon: './assets/expo.icon',
+    icon: {
+      light: './assets/images/icon.png',
+      dark: './assets/images/icon-dark.png',
+      tinted: './assets/images/icon-tinted.png',
+    },
   },
   android: {
     package: APP_IDENTIFIER,
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#F4EFE4', // cream
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
@@ -61,7 +65,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-local-authentication', { faceIDPermission: 'Ourfold uses Face ID to open when App lock is on.' }],
     '@react-native-community/datetimepicker',
     // Local reminders everywhere; push once FCM (Android, manual_tasks H6) and APNs (iPhone) are set up.
-    ['expo-notifications', { color: '#5F6D2F' }], // olive `primary` (ADR 011)
+    // Android's small icon: the two rings, white on transparent (D14); tinted olive `primary` (ADR 011).
+    ['expo-notifications', { icon: './assets/images/notification-icon.png', color: '#5F6D2F' }],
     // Figtree (ADR 011): linked at build time, one file per weight. Font family names = file names
     // (`fonts` in src/ui/theme/tokens.ts). Needs a new dev build.
     [
@@ -79,9 +84,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#208AEF',
+        backgroundColor: '#F4EFE4', // cream
         image: './assets/images/splash-icon.png',
-        imageWidth: 76,
+        imageWidth: 120,
+        dark: { backgroundColor: '#16180F', image: './assets/images/splash-icon-dark.png' },
       },
     ],
     // Caps C++ compile jobs per CMake build when OURFOLD_NINJA_JOBS is set (EAS dev builds; see the file).

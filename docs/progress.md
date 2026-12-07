@@ -80,11 +80,93 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D14: App icon, splash and notification icon (2026-12-07)
+
+**Status:** ⏳ built, waiting for the owner's approval. **The icons show only after a new dev build** (app icon,
+splash and notification icon are native resources), so the on-device acceptance waits for that build too.
+
+### Built (tasks 1–3)
+- **Gate G-l answered** by the owner on 2026-12-07: "Headless Edge". The PNGs are rendered from the SVGs by the
+  Edge already on this PC (`--headless --screenshot`, transparent background, scale factor 1). Nothing is
+  downloaded and nothing is added to the project.
+- **SVG sources** in `assets/icon-src/`. Each uses the exact "Two circles" geometry from `ourfold-icons.html`
+  (circles r 23 at x 40 and 60 on a 100 grid, the lens between them):
+  - `icon-light.svg`: olive `#6f7d3c` and terracotta `#c9673f` on cream `#f4efe4`, overlap `#3d4224`;
+  - `icon-dark.svg`: on `#262a19`, with a cream overlap;
+  - `icon-tinted.svg`: the one-colour outline (stroke 5), white on black;
+  - `android-icon-foreground.svg`: transparent, art scaled to 2/3 around the centre, so it fills the adaptive mask
+    as much as it fills the iOS tile and stays inside the 66 dp safe zone;
+  - `android-icon-monochrome.svg`: the outline at the same scale, white on transparent;
+  - `splash-icon.svg` / `splash-icon-dark.svg`: the art cropped, on transparent;
+  - `notification-icon.svg`: the two rings, heavier (stroke 7) for 24 dp, white on transparent, 96 px.
+- **PNGs** in `assets/images/`:
+  - `icon.png`, `icon-dark.png`, `icon-tinted.png`, `android-icon-foreground.png`, `android-icon-monochrome.png`,
+    `splash-icon.png`, `splash-icon-dark.png`: 1024 px;
+  - `notification-icon.png`: 96 px.
+  - Pixels checked: background, overlap and both circles are the exact hex values, and the corners of the
+    transparent layers are fully transparent.
+  - Re-render one: `msedge --headless=new --force-device-scale-factor=1 --default-background-color=00000000
+    --window-size=1024,1024 --screenshot=<out.png> file:///<path>/assets/icon-src/<name>.svg` (96 for the
+    notification icon).
+- **`app.config.ts`:**
+  - `icon`;
+  - `ios.icon` {light, dark, tinted}, replacing Expo's template `.icon` folder;
+  - `android.adaptiveIcon`: cream background colour, the foreground and the monochrome;
+  - `expo-notifications` gets `icon`, keeping the olive colour;
+  - `expo-splash-screen`: cream `#F4EFE4` with the light art, `imageWidth` 120, and dark `#16180F` with the dark art.
+  - `expo config` shows all of these.
+- **Removed:** Expo's template `assets/expo.icon/` and `android-icon-background.png` (the background is now a
+  colour).
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1241 tests**, all 6 time zones (no code changed).
+- Expo's own `@expo/image-utils` (what prebuild uses to make each density) read and resized every new PNG: the
+  adaptive foreground and monochrome at 432 px (xxxhdpi), the icon, the notification icon and the splash.
+- A full `expo prebuild` in a scratch copy stalled on Expo's package-rename step, which has nothing to do with the
+  icons. I stopped it; the dev build is the real check.
+
+### On-device acceptance (waiting for the new dev build)
+- Not run. After the build, check:
+  - the launcher icon and the round icon;
+  - the themed (monochrome) icon on Android 13+ (Pixel: Wallpaper & style › Themed icons);
+  - the splash in light and dark mode;
+  - the small notification icon in the status bar.
+
+### Deviations
+- **The iOS icon is three PNGs** (light, dark, tinted), as the plan says, instead of an Icon Composer `.icon`
+  folder. iPhone builds are paused anyway.
+- **The tinted icon is the outline**, white on black, like the design's "one colour" tile.
+- **The notification icon's rings are heavier** than the app icon's outline (stroke 7 instead of 5), so they stay
+  readable at 24 dp.
+- **The splash art is 120 dp wide** (it was 76). The plan doesn't give a size.
+
+### Owner's steps (Android; iPhone paused)
+- **New dev build** (one build covers D13's app lock and D14's icons):
+  `eas build --profile development --platform android`, then install it on the emulators or your phone.
+- To change the art later: edit `assets/icon-src/*.svg` and re-render (the command is in this entry's Built list).
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- Should the Play Store listing icon (512 px, a separate upload in Play Console) use `icon.png` as it is?
+
+### Checklist (H)
+- [x] Gate G-l answered (headless Edge), D1 done
+- [x] Only this phase's tasks
+- [x] `npm run verify` green
+- [x] Colours exactly as the design, checked by pixel
+- [ ] Checked on a device after a new build: **waiting for the build**
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D13: App lock (2026-12-07)
 
-**Status:** ⏳ built and unit-tested. **The on-device acceptance waits for the new dev build** (G15: only the owner
-runs EAS). Then I'll run the emulator check: fingerprint enrolled, the lock asks at start, and at 03:00 with "Night
-look opens without the lock" the night look opens while Settings stays locked.
+**Status:** ✅ complete. The owner replied “approved without device check, go to D14” on 2026-12-07; recorded
+here as D13's approval. **The on-device acceptance was not run** (it needs the new dev build). It's still worth
+doing once the build is in: fingerprint enrolled, the lock asks at start, and at 03:00 with "Night look opens
+without the lock" the night look opens while Settings stays locked.
 
 ### Built (tasks 1–5)
 - **Package:** `npx expo install expo-local-authentication` → `~58.0.3` (tech_stack §5.4, gate G-g).
@@ -203,7 +285,7 @@ look opens without the lock" the night look opens while Settings stays locked.
 - [x] Only this phase's tasks (plus the D12 switch-row inset seen on the phone)
 - [x] `npm run verify` green
 - [x] No raw colours or sizes outside tokens; every string in `en.json`
-- [ ] Checked on an Android emulator with a fingerprint enrolled: **waiting for the new dev build**
+- [ ] Checked on an Android emulator with a fingerprint enrolled: **not run**; the owner approved without it
 - [x] Accessibility: the locked screen is modal, the app behind it hidden from screen readers; labelled switches
 - [x] Owner's steps written, iPhone steps marked "paused"
 - [x] Deviations and open questions written
