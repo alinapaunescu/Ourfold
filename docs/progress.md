@@ -209,9 +209,11 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
    - the dry run showed only 0024, then it was pushed;
    - `notify-family` v1 is ACTIVE with `verify_jwt` off;
    - on the hosted runtime, a GET gets the function's own 405, and a POST without the secret gets its own 401;
-   - the `notify-family-sweep` cron job runs every minute but sends nothing until the H6b Vault secrets exist.
-3. **H6b:** paste two SQL lines in the SQL editor. Migration 0025 is pushed and the function redeployed first,
-   with the owner's OK.
+   - the `notify-family-sweep` cron job runs every minute but sends nothing until the H6b Vault secrets exist;
+   - **0025 pushed and `notify-family` v2 deployed** the same day, with the owner's OK. The dry run showed only
+     0025, and v2 answers 405 to a GET and 401 to a wrong 40-character secret.
+3. **H6b:** two SQL lines in the SQL editor. Claude typed them into a new query in the owner's Chrome (not run);
+   the owner clicks **Run**.
 4. A new Android dev build: `eas build --profile development --platform android`. It now includes
    `google-services.json`. Install it on both phones and allow notifications.
 5. Check: Alina gives Alex a task → Alex's phone shows "Alina asked you: …" within a minute.
