@@ -84,8 +84,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 **Status:** ⏸ built and tested locally; waiting for approval. Gate **G-j** is partly done: the Firebase project
 `ourfold`, its Android app `com.ourfoldapp.app` and `google-services.json` are set up. The FCM V1 key upload
-(manual_tasks H6 steps 3–5) is the owner's. Real pushes reach a phone only after that, the H6b secrets, the
-migration push, the function deploy and a new dev build.
+(manual_tasks H6 steps 3–5) is the owner's. **Migration 0024 and the function are live on `ourfold-dev`**
+(owner's OK, 2026-12-07). Real pushes reach a phone only after the key upload, the H6b secrets and a new dev build.
 
 ### Built (tasks 1–4)
 - **Firebase (G-j), done in the built-in browser and the CLI with the owner's OK:**
@@ -193,8 +193,11 @@ migration push, the function deploy and a new dev build.
    → Android → development and production → Google Service Account → Push Notifications (FCM V1) → upload. Then
    delete the key file and empty the Recycle Bin. You can also delete `google-services.json` from Downloads; the
    project has its copy.
-2. Say yes to pushing **migration 0024** to `ourfold-dev` (dry run first) and deploying **`notify-family`**.
-   Claude runs both.
+2. ~~Push migration 0024 and deploy `notify-family`~~ **done** with the owner's OK on 2026-12-07:
+   - the dry run showed only 0024, then it was pushed;
+   - `notify-family` v1 is ACTIVE with `verify_jwt` off;
+   - on the hosted runtime, a GET gets the function's own 405, and a POST without the secret gets its own 401;
+   - the `notify-family-sweep` cron job runs every minute but sends nothing until the H6b Vault secrets exist.
 3. **H6b:** the two Vault secrets and the function secret, in the dashboard.
 4. A new Android dev build: `eas build --profile development --platform android`. It now includes
    `google-services.json`. Install it on both phones and allow notifications.
@@ -209,7 +212,7 @@ migration push, the function deploy and a new dev build.
 - [~] Gate G-j: Firebase and `google-services.json` done; FCM V1 key upload is the owner's
 - [x] Only this phase's tasks
 - [x] `npm run verify` green; pgTAP green
-- [x] No migration pushed and no function deployed without the owner's OK
+- [x] Migration pushed and function deployed only with the owner's OK (dry run first)
 - [ ] On device: waits for the owner's steps above
 - [x] Owner's steps written, iPhone steps marked "paused"
 - [x] Deviations and open questions written
