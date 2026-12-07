@@ -60,9 +60,16 @@ describe('taskReminderRequests: the doer’s phone only', () => {
         title: 'Buy nappies',
         body: `Due by ${formatWallTime(wallTime('18:00'))}`,
         url: '/chore/nappies',
+        kind: 'task',
       },
     ]);
     expect(plan([chore()], 'sam')).toEqual([]);
+  });
+
+  it('D12: a task someone else gave you is a "task"; your own and Anyone tasks are "reminders"', () => {
+    expect(plan([chore()], 'alex')[0]?.kind).toBe('task');
+    expect(plan([chore({ assignedBy: 'alex' })], 'alex')[0]?.kind).toBe('reminder');
+    expect(plan([chore({ assigneeUserId: null, assignedBy: null })], 'alex')[0]?.kind).toBe('reminder');
   });
 
   it('an Anyone task reminds both phones', () => {

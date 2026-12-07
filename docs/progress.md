@@ -80,6 +80,177 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ---
 
+## D12: Settings (2026-12-07)
+
+**Status:** ⏳ built and checked, waiting for the owner's approval. Migration 0022 is **not pushed** to ourfold-dev
+yet (a dry run shows only 0022). It needs your OK.
+
+### Built (tasks 1–9)
+- **Root** (`core/settings/screens/SettingsScreen.tsx`, on `ModuleScreen` with the sync badge):
+  - the You card (avatar, name, "Name and colour · email");
+  - Family: Family ("Nae · Lisa, Olive", or "Waiting for your partner") and Life stage & modules ("3 on · Baby
+    pinned");
+  - Your day: Notifications and Night look ("Every night 22:00–06:00"). The Fair Share row stays hidden until
+    Phase 13;
+  - Privacy and security;
+  - App: Appearance and units ("System · kg, cm, ml") and Help and about (plus Developer tools in dev builds);
+  - Sign out on its own, last.
+- **You** (`/settings/profile`):
+  - the name, saved on blur or return (an empty name is refused);
+  - 6 colour swatches. The partner's colour is disabled and dimmed, with their name under it ("Blue, Alex's
+    colour" for the screen reader);
+  - Signing in: the email, and the sign-in methods (opens the existing account screen).
+  - The colour is written to the profile and to your own `family_members.color`, which wins for everyone.
+- **Family** (`/settings/family`):
+  - the family name (editable) and home time zone;
+  - the adults, with role and "Joined …". Before the partner joins, a dashed "Waiting for your partner" row opens
+    **Invite** (`/settings/invite`): the code, "Valid for 72 hours · works once", Share and New code. Offline, it
+    says "Needs a connection";
+  - children, each opening the child page. That page now has a corrected-age note for babies born early, and an
+    optional sex "only for growth charts" (`children.sex`);
+  - "Leave this family" → an explanation ("What you logged stays … shown as “a former member”", "Alex becomes the
+    owner") → `leave_family`. Offline, it says "Needs a connection". The "Something difficult has happened" link
+    stays hidden.
+- **Migration `0022_leave_family_handover.sql`** (`create or replace public.leave_family`):
+  - when the last owner leaves, the adult who joined first becomes the owner;
+  - `last_owner` is raised only when nobody but caregivers would be left;
+  - the leaver's open chores become "for anyone";
+  - completions, logs and notes stay.
+- **Prefs** (`core/prefs/prefs.ts`; every key is optional and falls back if unreadable):
+  - `theme` → D1's preference store (`ThemeFromPrefs` in AppShell);
+  - `weightUnit` kg|lb (lengths follow it: cm|in) and `volumeUnit` ml|oz. These are **display only**: stored values
+    stay metric. `core/prefs/units.ts` holds the converters and formatters, and `useUnits()` applies them;
+  - `weekStart` mon|sun → the week strip, month and timeline views (`startOfWeek` in `core/time`);
+  - `nightLook` {mode window|off, from, to} → `shouldShowNightLook` (Night look screen: mode and hour steppers);
+  - `notifications` {tasks, reminders, handoverBrief, partnerLogs (default off), hideDetails}.
+- **Notifications:**
+  - requests carry `kind` 'task' (a task someone else gave you) or 'reminder'. The planner drops each kind when
+    its switch is off;
+  - with **Hide details**, every local notification reads "Ourfold · You have an update in Ourfold."
+- **Units across the app:** growth values, chart and labels; note numbers and changes; the pump and bottle
+  details; the bottle toast.
+- **"A former member"** (`core/family/formerMember.ts`, `useMemberName`). It is used wherever a creator, logger or
+  completer has no readable member row: calendar ask lines, chores, Ask cards, baby notes, stopped-by-other,
+  today's log.
+- **Help and about:** the full disclaimer, privacy policy and terms links (placeholder `TERMS_URL` with a
+  TODO(owner)), and the version.
+- **Sign out:** with nothing unsent it signs out at once. Otherwise "3 logs haven't reached the family yet." with
+  "Wait and sign out" (signs out by itself once the queue is empty), "Sign out anyway" and Cancel.
+- **Privacy:** the "No ads, no tracking, no analytics" card. The Phase 14 rows are hidden.
+- **Kit and other changes:**
+  - icons `modules`, `shield`, `palette`, `help`, `doc`, `signOut`;
+  - `sizes.avatarLarge`;
+  - `ColorSwatches` takes `taken`.
+  - The old Family screen is deleted (Settings replaces it). All routes are one-line re-exports.
+
+### Verified
+- `npm run verify` green: typecheck, lint, depcheck, **1192 tests**, all 6 time zones.
+- **pgTAP: 282 assertions in 15 files, PASS** (0022 applied with `psql` in the container, as in D11).
+  - New `130-leave-handover.sql` (9):
+    - the owner leaves and Adam (the adult who joined first, not the caregiver who joined earlier) becomes owner;
+    - Bea stays an adult;
+    - the leaver is gone;
+    - their own chore becomes "for anyone", but a chore they gave Adam stays Adam's;
+    - their completion stays theirs;
+    - caregiver-only → `last_owner`;
+    - the leaver no longer sees the family.
+  - `030-membership-rpcs.sql` is updated: the last owner's leaving now hands the family to Fay instead of failing.
+- New and changed tests:
+  - `prefs/__tests__/units.test.ts`:
+    - round trips (fast-check);
+    - pounds and ounces, with the 16 oz carry;
+    - display rounding (kg to 2 decimals, cm/in to 1, fl oz to the half);
+    - signed changes.
+  - `prefs.test.ts`: the new keys parse or fall back, `resolvePrefs` defaults (partner logs off), and
+    `nightLookPrefsOf`.
+  - `scheduler.test.ts`: Hide details text, and the Tasks and Reminders switches.
+  - `chores/reminders.test.ts`: the request kind.
+  - `family/formerMember.test.ts`, `settings/helpers.test.ts` (the colour lock, the hour stepper), and
+    `calendarDate.test.ts` (`startOfWeek`, with a property test).
+  - `settings/__tests__/screens.test.tsx` (11):
+    - the root rows and lines, and the waiting line;
+    - sign out at once vs. asking first;
+    - the colour lock and saving a colour;
+    - name saving and refusal;
+    - a notification switch writes only itself;
+    - lb / fl oz / Sunday;
+    - Wait and sign out, and Sign out anyway;
+    - the invite code online, and "Needs a connection" offline.
+
+### On-device results (2026-12-07, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, same dev build + Metro, JS only)
+- **Root on A** matches the design: the You card, then Family "Nae · Lisa, Olive", Life stage & modules "3 on · Baby
+  pinned", Notifications, Night look "Every night 22:00–06:00", Privacy "No ads, no tracking", Appearance
+  "System · kg, cm, ml", Help and about, and Sign out.
+- **Colour, acceptance:**
+  - on A's You screen, Blue was disabled with "Alex" under it;
+  - A picked Violet, and **B's Family screen showed Alina's avatar violet within about 6 s** (it was rose);
+  - A was set back to Rose afterwards.
+- **Units, acceptance:**
+  - A switched to lb, in and fl oz. A's Baby screen read **"9 lb 15 oz · 21.7 in"**, while **B's read "4.5 kg ·
+    55 cm"** for the same weight;
+  - the root line on A read "System · lb, in, fl oz";
+  - A is back on kg and ml.
+- **Hide details, acceptance:**
+  - B has two scheduled Swimming reminders. Read from expo-notifications' store on the phone, they were "Swimming ·
+    Starts at 6:00 PM";
+  - after B turned on Hide details, both read **"Ourfold · You have an update in Ourfold."**;
+  - turned off again, they went back to "Swimming". I didn't wait for one to fire.
+- Also opened on A: Night look (Every night / Off, the From and Until steppers), Privacy (the card and "App lock
+  comes in the next update."), Help and about (disclaimer, Privacy policy, Terms, Version 0.1.0), and Leave this
+  family (the explanation with "Alex becomes the owner"; **not pressed**). B's Family showed both adults, with
+  Alina's "Joined Nov 29, 2026" and the Owner and Adult roles.
+- **Not checked on device:**
+  - Invite (both have joined, so the waiting row doesn't show) and actually leaving (0022 isn't on ourfold-dev);
+  - the sign-out wait with pending logs, the offline "Needs a connection";
+  - week start on Sunday, dark mode, TalkBack, iPhone.
+  - These are covered by the screen and unit tests.
+
+### Deviations
+- **Lengths follow the weight unit** (kg → cm, lb → in). There is no separate length switch.
+- **Inputs stay metric:** the bottle sheet and the quick "Bottle: 120 ml" button still take ml. Only what's shown
+  is converted.
+- **"My shifts" in Night look waits for Phase 12.** The screen says so.
+- **App lock:** a "comes in the next update" caption until D13.
+- **Handover brief and partner logs are stored** but nothing sends them yet (Phases 12 and later).
+- **"New code" makes another invite.** Older codes still expire on their own; the server can't revoke them yet.
+- **Language, 24-hour time and Text size** are static "Follows your phone" rows.
+- **"a former member"** is lowercase, because it sits mid-sentence ("Asked by a former member").
+- **`leave_family` changed (0022)** so that the design's "Alex becomes the owner" is true. Before, the owner
+  couldn't leave at all while others remained.
+- **The Settings root sign-out** skips the confirm screen when nothing is waiting to upload.
+
+### Owner's steps (Android; iPhone paused)
+- **Approve pushing migration 0022 to ourfold-dev** (`npx supabase db push --remote`; the dry run shows only
+  0022). Until then, "Leave this family" uses the old rule: the owner can't leave while others remain. No Sync
+  Streams change is needed.
+- Optional, on your phone: Settings › Appearance and units → lb. The baby's weight changes on your phone only.
+  Settings › Notifications → Hide details.
+- Replace the placeholder `TERMS_URL` (and the privacy policy URL) in `src/core/config/links.ts` when the pages
+  exist.
+- iPhone checks: paused (no Apple Developer account).
+
+### Open questions
+- Should the bottle sheet also **take fl oz** when Bottles is set to fl oz (stored as ml)?
+- **Invite revocation:** should "New code" also cancel the earlier codes (needs a small RPC)?
+- When a leaver's chores become "for anyone", should the **other parent get a note** ("Alina's 3 chores are now
+  for anyone")?
+
+### Checklist (H)
+- [x] Gate was ✅ before starting (D11 approved)
+- [x] Only this phase's tasks
+- [x] `npm run verify` green; pgTAP green
+- [x] No raw colours or sizes outside tokens; every string in `en.json`
+- [x] Checked on two Android emulators: a colour change recolours on the other phone; lb on one phone only; Hide
+      details changes the scheduled reminder text
+- [x] Accessibility labels on new touchables (the You card, rows, swatches with the owner's name, steppers,
+      switches)
+- [x] Owner's steps written, iPhone steps marked "paused"
+- [x] Deviations and open questions written
+- [ ] Migration 0022 pushed to ourfold-dev: **waiting for your OK**
+- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+
+---
+
 ## D11: Chores and Lists screens (2026-12-07)
 
 **Status:** ✅ complete. The owner replied “approved, continue with d12” on 2026-12-07 (after the 0021 push

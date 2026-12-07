@@ -249,7 +249,8 @@
       "already_member": "You’re already in this family.",
       "too_many_attempts": "Too many tries. Please wait an hour and try again.",
       "unexpected": "Couldn’t reach Ourfold. This needs an internet connection."
-    }
+    },
+    "formerMember": "a former member"
   },
   "children": {
     "title": "Children",
@@ -860,7 +861,7 @@
         "sleep": "sleep stopped",
         "breastfeed": "feed stopped"
       },
-      "bottle": "Bottle · {{ml}} ml"
+      "bottle": "Bottle · {{amount}}"
     },
     "quickActions": {
       "log": "Feed, sleep, diaper",
@@ -930,8 +931,7 @@
     "details": {
       "sides": "Left {{left}} · Right {{right}}",
       "side": "{{side}}",
-      "bottle": "{{ml}} ml {{content}}",
-      "pump": "{{ml}} ml",
+      "bottle": "{{amount}} {{content}}",
       "medication": "{{name}} {{dose}} {{unit}}",
       "temperature": "{{value}} °C",
       "duration": "{{duration}}",
@@ -968,9 +968,7 @@
       "head": "Head (cm)",
       "date": "Measured on",
       "row": "{{date}}",
-      "weightValue": "{{value}} kg",
-      "lengthValue": "{{value}} cm",
-      "headValue": "Head {{value}} cm",
+      "headValue": "Head {{value}}",
       "edit": "Edit the measurement of {{date}}",
       "chartWeight": "Weight over time",
       "noPercentiles": "Percentile curves come later.",
@@ -1146,9 +1144,7 @@
       "groupPinned": "Pinned",
       "today": "Today",
       "editedBy": "edited by {{name}}",
-      "weightValue": "{{kg}} kg",
-      "lengthValue": "{{cm}} cm",
-      "change": "{{change}} kg since {{date}}",
+      "change": "{{change}} since {{date}}",
       "pin": "Pin to the top",
       "unpin": "Unpin",
       "newTitle": "New note",
@@ -1185,6 +1181,187 @@
       "notFound": "This note was deleted.",
       "openLabel": "{{kind}}, {{date}}{{who}}. {{body}}",
       "byWho": ", {{name}}"
+    }
+  },
+  "units": {
+    "kg": "{{value}} kg",
+    "lbOz": "{{lb}} lb {{oz}} oz",
+    "oz": "{{oz}} oz",
+    "cm": "{{value}} cm",
+    "inch": "{{value}} in",
+    "ml": "{{value}} ml",
+    "flOz": "{{value}} fl oz"
+  },
+  "settings": {
+    "needsConnection": "Needs a connection",
+    "you": {
+      "title": "You",
+      "cardLine": "Name and colour · {{email}}",
+      "cardLineNoEmail": "Name and colour",
+      "cardLabel": "You: {{name}}. Name and colour",
+      "nameLabel": "Your name",
+      "colorLabel": "Your colour",
+      "colorHint": "Your colour marks your events, tasks and logs for everyone in the family.",
+      "takenBy": "{{name}}",
+      "takenLabel": "{{color}}, {{name}}’s colour",
+      "signingIn": "Signing in",
+      "email": "Email",
+      "how": "How",
+      "methods": "Sign-in methods",
+      "nameRequired": "Your name can’t be empty."
+    },
+    "groups": {
+      "family": "Family",
+      "yourDay": "Your day",
+      "privacy": "Privacy and security",
+      "app": "App"
+    },
+    "root": {
+      "familyWaiting": "Waiting for your partner",
+      "familyLine": "{{family}} · {{children}}",
+      "modulesLine_one": "{{count}} on",
+      "modulesLine_other": "{{count}} on",
+      "modulesPinned_one": "{{count}} on · {{name}} pinned",
+      "modulesPinned_other": "{{count}} on · {{name}} pinned",
+      "notificationsLine": "Tasks, reminders, handover",
+      "notificationsHidden": "Details hidden on the lock screen",
+      "nightWindow": "Every night {{from}}–{{to}}",
+      "nightOff": "Off",
+      "privacyLine": "No ads, no tracking",
+      "lookLine": "{{theme}} · {{weight}}, {{volume}}",
+      "signOut": "Sign out"
+    },
+    "family": {
+      "title": "Family",
+      "zone": "Home time zone: {{zone}}",
+      "nameLabel": "Family name",
+      "adults": "Adults",
+      "you": "{{name}} (you)",
+      "joined": "Joined {{date}}",
+      "waiting": "Waiting for your partner",
+      "waitingLine": "Show or share the code",
+      "waitingLabel": "Waiting for your partner. Show or share the invite code",
+      "caregiversLater": "Grandparents and other caregivers come in a later version.",
+      "children": "Children",
+      "childLine": "Born {{date}} · {{age}}",
+      "childDue": "Due {{date}}",
+      "addChild": "Add a child or a due date",
+      "leave": "Leave this family",
+      "nameSaved": "Family name saved"
+    },
+    "invite": {
+      "title": "Invite your partner",
+      "subtitle": "They join on their own phone",
+      "codeLabel": "Your family code",
+      "validity": "Valid for 72 hours · works once",
+      "share": "Share the invite",
+      "newCode": "New code",
+      "newCodeDone": "New code made.",
+      "explain": "They’ll choose their own name and colour. Nothing private of yours is shared: only family things like the calendar, chores and baby logs.",
+      "making": "Making a code…"
+    },
+    "leave": {
+      "title": "Leave this family",
+      "body": "You’ll lose access to the family calendar, chores, lists and baby logs. What you logged stays for the family, shown as “a former member”. Your open chores become “for anyone”. Your private data stays with your account.",
+      "owner": "{{name}} becomes the owner.",
+      "again": "You can join again later with a new code.",
+      "confirm": "Leave the family",
+      "stay": "Stay"
+    },
+    "child": {
+      "correctedNote": "Born more than 3 weeks before the due date, so Ourfold also shows {{name}}’s corrected age. Development and growth use it.",
+      "correctedHint": "If the birth was more than 3 weeks before the due date, Ourfold also shows a corrected age.",
+      "sexLabel": "Sex, only for growth charts (optional)",
+      "sex": {
+        "unset": "Not set",
+        "female": "Female",
+        "male": "Male"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Only you change these, on your phones",
+      "forYou": "For you",
+      "tasks": "Tasks given to you",
+      "tasksHint": "From {{name}}, with any reminders they set",
+      "tasksHintFamily": "From your family, with any reminders they set",
+      "reminders": "Your own reminders",
+      "brief": "Handover brief",
+      "briefHint": "When a night shift passes to you (comes with Night shifts)",
+      "about": "About {{name}}",
+      "aboutFamily": "About your family",
+      "partnerLogs": "When {{name}} logs for the baby",
+      "partnerLogsFamily": "When someone logs for the baby",
+      "partnerLogsHint": "Off by default: logs sync quietly",
+      "lockScreen": "Lock screen",
+      "hide": "Hide details on the lock screen",
+      "hideHint": "Shows “You have an update in Ourfold”"
+    },
+    "night": {
+      "title": "Night look",
+      "subtitle": "Dim, one thing at a time, no white light",
+      "turnOn": "Turn it on",
+      "window": "Every night",
+      "off": "Off",
+      "from": "From",
+      "until": "Until",
+      "earlier": "{{label}} an hour earlier",
+      "later": "{{label}} an hour later",
+      "windowHint": "The same hours on your phone every night.",
+      "offHint": "You can still open it from the Night button on the Baby tab.",
+      "shiftsLater": "Following your night shifts comes with Night shifts."
+    },
+    "privacy": {
+      "title": "Privacy and security",
+      "promise": "No ads, no tracking, no analytics. Your health data is encrypted on this phone and only shared with your family.",
+      "lockLater": "App lock comes in the next update."
+    },
+    "look": {
+      "title": "Appearance and units",
+      "look": "Look",
+      "theme": {
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "weight": "Weight and length",
+      "weightUnits": {
+        "kg": "kg, cm",
+        "lb": "lb, in"
+      },
+      "volume": "Bottles",
+      "volumeUnits": {
+        "ml": "ml",
+        "oz": "fl oz"
+      },
+      "unitsHint": "Only for you. What’s stored never changes.",
+      "week": "Week starts on",
+      "weekDays": {
+        "mon": "Monday",
+        "sun": "Sunday"
+      },
+      "language": "Language",
+      "clock": "24-hour time",
+      "textSize": "Text size",
+      "followsPhone": "Follows your phone"
+    },
+    "about": {
+      "title": "Help and about",
+      "disclaimerTitle": "Not medical advice",
+      "disclaimer": "Estimates for information only. Not medical advice. Not a method of contraception.",
+      "privacy": "Privacy policy",
+      "terms": "Terms",
+      "version": "Version {{version}}"
+    },
+    "signOut": {
+      "title": "Sign out",
+      "pending_one": "{{count}} log hasn’t reached the family yet.",
+      "pending_other": "{{count}} logs haven’t reached the family yet.",
+      "pendingHint": "Signing out now loses them. With a connection they upload in a few seconds.",
+      "wait": "Wait and sign out",
+      "waiting": "Waiting for them to upload…",
+      "anyway": "Sign out anyway",
+      "done": "Everything has reached the family. Signing out…"
     }
   }
 }

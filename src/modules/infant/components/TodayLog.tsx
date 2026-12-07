@@ -5,6 +5,7 @@ import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { useMembers } from '@/core/family/repo';
+import { memberDisplayName } from '@/core/family/formerMember';
 import { useModuleContext } from '@/core/modules';
 import { localDateOf, type Instant } from '@/core/time';
 import { Avatar, GroupedList, Icon, Text, minTouchTarget, spacing } from '@/ui';
@@ -46,7 +47,13 @@ export function TodayLog({ events, now }: { events: readonly CareEvent[]; now: I
             <Pressable
               key={event.id}
               accessibilityRole="button"
-              accessibilityLabel={t('infant.todayLog.entryLabel', { time, what: line, who: member?.display_name ?? '' })}
+              accessibilityLabel={t('infant.todayLog.entryLabel', {
+                time,
+                what: line,
+                who: event.loggedBy
+                  ? memberDisplayName(members, event.loggedBy, { former: t('family.formerMember'), unnamed: '' })
+                  : '',
+              })}
               onPress={() => router.push(`/infant/entry/${event.id}` as Href)}
               style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
               testID={`today-log-${event.id}`}

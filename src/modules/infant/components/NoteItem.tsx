@@ -48,6 +48,7 @@ export function NoteItem({
   const { colors } = useTheme();
   const { t } = text;
   const author = text.member(note.createdBy);
+  const authorName = text.nameOf(note.createdBy);
   const editor = note.editedBy !== null ? text.nameOf(note.editedBy) : null;
   const numbers = text.numbers(note);
   const change = weightChange(note, measurements);
@@ -70,7 +71,7 @@ export function NoteItem({
           accessibilityLabel={t('infant.notes.openLabel', {
             kind,
             date,
-            who: author?.display_name ? t('infant.notes.byWho', { name: author.display_name }) : '',
+            who: authorName ? t('infant.notes.byWho', { name: authorName }) : '',
             body,
           })}
           {...swipeAccessibility([del])}

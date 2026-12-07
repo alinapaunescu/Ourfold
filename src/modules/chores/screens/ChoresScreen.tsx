@@ -56,7 +56,9 @@ export default function ChoresScreen() {
   const groups = groupChores(plan, plan.chores, plan.closed, whose, today, timeZone);
   const factOf = (entry: DueChore<Chore>) => plan.closed.get(occurrenceKey(entry.chore.id, entry.date));
 
-  const nameOf = (id: string | null) => (id ? byId.get(id)?.name : undefined) || t('chores.chores.someone');
+  // Someone no longer in the family reads "a former member" (D12).
+  const nameOf = (id: string | null) =>
+    id === null ? t('chores.chores.someone') : (byId.get(id)?.name ?? t('family.formerMember')) || t('family.unnamed');
   const closedLine = (entry: DueChore<Chore>): string | null => {
     const fact = factOf(entry);
     if (!fact) return null;

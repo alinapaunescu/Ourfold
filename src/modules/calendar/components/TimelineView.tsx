@@ -13,6 +13,7 @@ import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useModuleContext, type CalendarItem } from '@/core/modules';
+import { useResolvedPrefs } from '@/core/prefs';
 import {
   addMinutes,
   combineLocal,
@@ -51,6 +52,8 @@ export function TimelineView({
 }: TimelineViewProps) {
   const { colors, scheme } = useTheme();
   const { timeZone } = useModuleContext();
+  // Settings › Week starts on (D12).
+  const firstDay = useResolvedPrefs().weekStart === 'sun' ? 0 : 1;
   const barColor = useBarColor();
 
   const { events, byKitId } = useMemo(() => {
@@ -94,7 +97,7 @@ export function TimelineView({
         key={scheme}
         numberOfDays={1}
         scrollByDay
-        firstDay={1}
+        firstDay={firstDay}
         initialDate={initialDate}
         timeZone={timeZone}
         events={events}

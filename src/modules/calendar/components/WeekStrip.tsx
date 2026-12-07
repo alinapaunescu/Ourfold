@@ -5,7 +5,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
 import { useModuleContext, type CalendarItem } from '@/core/modules';
-import { addDays, datePartsOf, formatDayHeading, isoWeekday, type CalendarDate } from '@/core/time';
+import { useResolvedPrefs } from '@/core/prefs';
+import { addDays, datePartsOf, formatDayHeading, isoWeekday, startOfWeek, type CalendarDate } from '@/core/time';
 import {
   Text,
   displayMemberColor,
@@ -35,12 +36,13 @@ export function WeekStrip({ items, shown, today, onPick }: WeekStripProps) {
   const { colors } = useTheme();
   const { timeZone } = useModuleContext();
   const { byId } = useSharedMembers();
-  const monday = addDays(shown, 1 - isoWeekday(shown));
-  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const sunday = addDays(monday, 6);
+  // The week starts on Monday or Sunday, as the person chose in Settings (D12).
+  const first = startOfWeek(shown, useResolvedPrefs().weekStart);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
+  const last = addDays(first, 6);
 
   // The React Compiler memoises this.
-  const byDay = itemsByDay(items, monday, sunday, timeZone);
+  const byDay = itemsByDay(items, first, last, timeZone);
   const colorOf = (id: string) => byId.get(id)?.color ?? null;
   const dots = new Map(
     [...byDay.entries()].map(([day, dayItems]) => [

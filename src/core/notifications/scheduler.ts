@@ -10,6 +10,7 @@ import {
   SCHEDULE_LIMIT,
   type DiscreetText,
   type ModuleNotificationBatch,
+  type NotificationFilter,
   type PlannedNotification,
 } from './plan';
 
@@ -31,6 +32,8 @@ export interface ReplanInput {
   registry: ModuleRegistry;
   ctx: ModuleContext;
   discreet: DiscreetText;
+  /** Settings › Notifications (D12); everything shows when left out. */
+  filter?: NotificationFilter;
 }
 
 export interface ReplanResult {
@@ -83,6 +86,7 @@ export function createNotificationScheduler(
       input.discreet,
       input.ctx.timeZone,
       limit,
+      input.filter,
     );
     const timing = backend.timingMode ? await backend.timingMode().catch(() => '') : '';
     const wanted = new Map(planned.map((n) => [n.identifier, n]));

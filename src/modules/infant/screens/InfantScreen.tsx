@@ -2,14 +2,15 @@
 // pattern. The header is the baby's name (both names for twins) with the age, corrected too when born early, and
 // the date. From Home the app's header keeps the back button.
 //
-// D9: the "Night" button opens the night look at any hour, and between 22:00 and 06:00 (the default night window)
-// the screen opens it by itself, once per night. Undo floats over the content, so logging never moves the screen.
+// D9: the "Night" button opens the night look at any hour, and in the night window (22:00–06:00 by default, set in
+// Settings › Night look since D12, or off) the screen opens it by itself, once per night. Undo floats over the content, so logging never moves the screen.
 import { useIsFocused, useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useTranslation } from '@/core/i18n';
 import { MINUTE_MS, useIsTabRoot, useModuleContext, useNow, useToday } from '@/core/modules';
-import { DEFAULT_NIGHT_LOOK, formatChildAge, formatDayHeading } from '@/core/time';
+import { nightLookPrefsOf, useResolvedPrefs } from '@/core/prefs';
+import { formatChildAge, formatDayHeading } from '@/core/time';
 import { Button, ModuleScreen, UndoOfferProvider, useUndoOffers } from '@/ui';
 
 import { shouldAutoOpenNightLook } from '../logic/night';
@@ -34,9 +35,10 @@ export default function InfantScreen() {
   // "Note saved" / "Note deleted" from the note editor (D10), with Undo, when the parent comes back here.
   useTakeNoteUndo(focused, undo.show);
 
+  const nightLook = nightLookPrefsOf(useResolvedPrefs().nightLook);
   // Night shifts (Phase 12) will pass whether this parent is on duty; until then the night window decides.
   const autoNight =
-    selected !== null && shouldAutoOpenNightLook(now, timeZone, DEFAULT_NIGHT_LOOK, null, nightShownAt);
+    selected !== null && shouldAutoOpenNightLook(now, timeZone, nightLook, null, nightShownAt);
   useEffect(() => {
     if (focused && autoNight) router.push(NIGHT_HREF);
   }, [focused, autoNight, router]);

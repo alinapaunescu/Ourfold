@@ -28,6 +28,8 @@ export interface RemindedChore extends ChoreSchedule {
   reminders: readonly Reminder[];
   dueTime: WallTime | null;
   childId: string | null;
+  /** Who gave it (null: nobody, or yourself). A task from someone else is a 'task' notification (D12). */
+  assignedBy?: string | null;
 }
 
 export interface TaskReminderText {
@@ -67,6 +69,7 @@ export function taskReminderRequests(
           title: chore.title,
           body: chore.dueTime === null ? text.today() : text.dueBy(formatWallTime(chore.dueTime)),
           url: `/chore/${chore.id}`,
+          kind: chore.assignedBy != null && chore.assignedBy !== userId ? 'task' : 'reminder',
           ...(chore.childId !== null ? { urgent: true } : {}),
         });
       });

@@ -7,6 +7,7 @@ import { Calendar, type DateData } from 'react-native-calendars';
 
 import { useTranslation } from '@/core/i18n';
 import { useModuleContext, type CalendarItem } from '@/core/modules';
+import { useResolvedPrefs } from '@/core/prefs';
 import { parseCalendarDate, type CalendarDate } from '@/core/time';
 import {
   Avatar,
@@ -47,6 +48,8 @@ export function MonthView({
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
   const { timeZone } = useModuleContext();
+  // Settings › Week starts on (D12).
+  const firstDay = useResolvedPrefs().weekStart === 'sun' ? 0 : 1;
   const { members, byId } = useSharedMembers();
 
   const marks = useMemo<MonthMarks & Record<string, object>>(() => {
@@ -71,7 +74,7 @@ export function MonthView({
         key={scheme}
         testID="calendar-month"
         current={shown}
-        firstDay={1}
+        firstDay={firstDay}
         enableSwipeMonths
         // React 19 ignores the header's defaultProps, so the format is passed explicitly.
         monthFormat="MMMM yyyy"

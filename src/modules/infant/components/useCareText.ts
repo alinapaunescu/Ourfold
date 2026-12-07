@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from 'react';
 
 import { useTranslation } from '@/core/i18n';
+import { useUnits } from '@/core/prefs';
 import {
   formatDuration,
   formatWallTime,
@@ -17,6 +18,7 @@ import { sideSeconds, type CareEvent } from '../logic/timers';
 
 export function useCareText() {
   const { t } = useTranslation();
+  const units = useUnits();
 
   const what = useCallback((type: CareType) => t(`infant.types.${type}`), [t]);
   const side = useCallback((value: FeedSide) => t(`infant.sides.${value}`), [t]);
@@ -50,13 +52,13 @@ export function useCareText() {
           if (running) return t('infant.details.running');
           const length = duration(durationOf(event, now));
           if (event.type === 'pump' && event.data.ml !== undefined) {
-            return `${t('infant.details.pump', { ml: event.data.ml })} · ${length}`;
+            return `${units.volume(event.data.ml)} · ${length}`;
           }
           return length;
         }
         case 'bottle':
           return t('infant.details.bottle', {
-            ml: event.data.ml,
+            amount: units.volume(event.data.ml),
             content: t(`infant.bottleContents.${event.data.content}`),
           });
         case 'diaper':
@@ -77,7 +79,7 @@ export function useCareText() {
           return event.data.note ?? '';
       }
     },
-    [t, duration, side, diaperKind],
+    [t, duration, side, diaperKind, units],
   );
 
   return useMemo(

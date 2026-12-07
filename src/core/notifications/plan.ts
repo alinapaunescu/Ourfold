@@ -43,6 +43,18 @@ export interface DiscreetText {
   body: string;
 }
 
+/** The person's Settings › Notifications switches that the planner applies (D12). */
+export interface NotificationFilter {
+  /** Tasks someone else gave you. */
+  tasks: boolean;
+  /** Your own reminders. */
+  reminders: boolean;
+  /** Every notification shows the discreet text, not only sensitive modules' (R33). */
+  hideDetails: boolean;
+}
+
+export const SHOW_ALL: NotificationFilter = { tasks: true, reminders: true, hideDetails: false };
+
 /** Quiet nights: from 22:00 (inclusive) to 07:00 (exclusive), local time. */
 export const QUIET_FROM = wallTime('22:00');
 export const QUIET_UNTIL = wallTime('07:00');
@@ -83,13 +95,16 @@ export function planNotifications(
   /** This phone's zone, for quiet nights. */
   tz: TimeZoneId,
   limit: number = SCHEDULE_LIMIT,
+  filter: NotificationFilter = SHOW_ALL,
 ): PlannedNotification[] {
   const nowMs = instantToMillis(now);
   const planned: PlannedNotification[] = [];
   const seen = new Set<string>();
   for (const batch of batches) {
     if (!enabled.has(batch.moduleId)) continue;
+    const hidden = batch.sensitive || filter.hideDetails;
     for (const request of batch.requests) {
+      if (!(request.kind === 'task' ? filter.tasks : filter.reminders)) continue;
       const asked = parseInstant(request.fireAt);
       if (asked === null) continue;
       const fireAt = request.urgent === true ? asked : quietNightShift(asked, tz);
@@ -102,8 +117,8 @@ export function planNotifications(
         moduleId: batch.moduleId,
         channelId: batch.moduleId,
         fireAt,
-        title: batch.sensitive ? discreet.title : request.title,
-        body: batch.sensitive ? discreet.body : request.body,
+        title: hidden ? discreet.title : request.title,
+        body: hidden ? discreet.body : request.body,
         ...(request.url ? { url: request.url } : {}),
       });
     }

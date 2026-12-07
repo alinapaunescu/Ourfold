@@ -162,9 +162,10 @@ select lives_ok(
   format('select public.remove_member(%L, %L)', current_setting('tests.family'), 'dddddddd-0000-4000-8000-000000000002'),
   'an owner can remove a member'
 );
-select throws_ok(
+-- Since 0022 the last owner may leave: the adult who joined first (Fay; Cara is a caregiver) takes over.
+select lives_ok(
   format('select public.leave_family(%L)', current_setting('tests.family')),
-  'P0001', 'last_owner', 'the last owner cannot leave while others are still in the family'
+  'the last owner can leave while others remain: ownership passes to an adult'
 );
 
 select tests.authenticate_as('dddddddd-0000-4000-8000-000000000002');
@@ -177,21 +178,19 @@ select throws_ok(
   'P0001', 'not_a_member', 'leaving a family you are not in is an error'
 );
 
--- With a second owner, the first owner may leave.
 reset role;
-update public.family_members set role = 'owner'
-where family_id = current_setting('tests.family')::uuid and user_id = 'dddddddd-0000-4000-8000-000000000003';
-
-select tests.authenticate_as('dddddddd-0000-4000-8000-000000000001');
-select lives_ok(
-  format('select public.leave_family(%L)', current_setting('tests.family')),
-  'an owner can leave when another owner remains'
+select is(
+  (select role from public.family_members
+    where family_id = current_setting('tests.family')::uuid and user_id = 'dddddddd-0000-4000-8000-000000000005'
+      and deleted_at is null),
+  'owner',
+  'Fay, the adult who joined first, is now the owner'
 );
 
--- Fay (adult) and Cara (owner) remain. Fay leaves, then Cara is alone and leaves: the family closes.
-select tests.authenticate_as('dddddddd-0000-4000-8000-000000000005');
-select public.leave_family(current_setting('tests.family')::uuid);
+-- Fay (owner) and Cara (caregiver) remain. Cara leaves, then Fay is alone and leaves: the family closes.
 select tests.authenticate_as('dddddddd-0000-4000-8000-000000000003');
+select public.leave_family(current_setting('tests.family')::uuid);
+select tests.authenticate_as('dddddddd-0000-4000-8000-000000000005');
 select public.leave_family(current_setting('tests.family')::uuid);
 
 reset role;

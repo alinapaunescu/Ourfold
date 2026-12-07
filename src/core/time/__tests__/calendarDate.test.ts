@@ -18,6 +18,7 @@ import {
   parseCalendarDate,
   parseLocalDateTime,
   parseWallTime,
+  startOfWeek,
   TimeValueError,
   toEpochDay,
   wallTime,
@@ -167,6 +168,33 @@ describe('weekday', () => {
     ['2028-02-29', 2],
   ])('%s is ISO weekday %i', (s, w) => {
     expect(isoWeekday(d(s))).toBe(w);
+  });
+});
+
+describe('startOfWeek (D12)', () => {
+  // 2026-12-07 is a Monday; 2026-12-06 a Sunday.
+  it.each<[string, 'mon' | 'sun', string]>([
+    ['2026-12-07', 'mon', '2026-12-07'],
+    ['2026-12-13', 'mon', '2026-12-07'],
+    ['2026-12-06', 'mon', '2026-11-30'],
+    ['2026-12-06', 'sun', '2026-12-06'],
+    ['2026-12-12', 'sun', '2026-12-06'],
+    ['2026-12-07', 'sun', '2026-12-06'],
+  ])('%s, weeks from %s → %s', (date, start, expected) => {
+    expect(startOfWeek(calendarDate(date), start)).toBe(expected);
+  });
+
+  it('is always on the chosen weekday, at most 6 days back', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 40_000 }), fc.constantFrom<'mon' | 'sun'>('mon', 'sun'), (days, start) => {
+        const date = addDays(calendarDate('1970-01-01'), days);
+        const first = startOfWeek(date, start);
+        expect(isoWeekday(first)).toBe(start === 'mon' ? 1 : 7);
+        const back = diffDays(first, date);
+        expect(back).toBeGreaterThanOrEqual(0);
+        expect(back).toBeLessThanOrEqual(6);
+      }),
+    );
   });
 });
 

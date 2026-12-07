@@ -29,6 +29,8 @@ const memberRow = z.object({
   display_name: z.string().nullable(),
   // A retired colour (clay) still on this phone is shown as its replacement (migration 0017).
   color: z.string().nullable().transform(displayMemberColor),
+  /** When they joined (an instant), for "Joined 3 Oct 2026" in Settings › Family (D12). */
+  joined_at: z.string().nullish(),
 });
 export type Member = z.infer<typeof memberRow>;
 
@@ -46,8 +48,11 @@ const childRow = z.object({
   name: z.string(),
   birth_date: calendarDateText.nullable(),
   due_date: calendarDateText.nullable(),
+  /** Optional, only for growth-chart references (D12). */
+  sex: z.enum(['female', 'male']).nullish().catch(null),
 });
 export type Child = z.infer<typeof childRow>;
+export type ChildSex = 'female' | 'male';
 
 /** The family the user belongs to (the earliest joined, if several). Null while they have none. */
 export function useActiveFamily(userId: string): { family: ActiveFamily | null; isLoading: boolean } {
@@ -81,7 +86,7 @@ export function useMembers(familyId: string) {
   return useParsedQuery(
     memberRow,
     'family_members',
-    `SELECT m.id, m.user_id, m.role, p.display_name, COALESCE(m.color, p.color) AS color
+    `SELECT m.id, m.user_id, m.role, p.display_name, COALESCE(m.color, p.color) AS color, m.joined_at
        FROM family_members m LEFT JOIN profiles p ON p.id = m.user_id
       WHERE m.family_id = ? AND m.deleted_at IS NULL
       ORDER BY m.joined_at, m.id`,
@@ -103,7 +108,7 @@ export function useChildren(familyId: string) {
   return useParsedQuery(
     childRow,
     'children',
-    `SELECT id, name, birth_date, due_date FROM children
+    `SELECT id, name, birth_date, due_date, sex FROM children
       WHERE family_id = ? AND deleted_at IS NULL ORDER BY created_at, id`,
     [familyId],
   );
@@ -113,7 +118,7 @@ export function useChild(childId: string): { child: Child | null; isLoading: boo
   const { rows, isLoading } = useParsedQuery(
     childRow,
     'children',
-    'SELECT id, name, birth_date, due_date FROM children WHERE id = ? AND deleted_at IS NULL',
+    'SELECT id, name, birth_date, due_date, sex FROM children WHERE id = ? AND deleted_at IS NULL',
     [childId],
   );
   return { child: rows[0] ?? null, isLoading };
@@ -179,6 +184,32 @@ export function useFamilyWrites(userId: string) {
           color,
           userId,
         ]);
+      },
+
+      /** Settings › You (D12): your name, everywhere in the family. */
+      async updateMyName(displayName: string): Promise<void> {
+        await db.execute('UPDATE profiles SET display_name = ? WHERE id = ?', [displayName.trim(), userId]);
+      },
+
+      /**
+       * Settings › You (D12): your colour. The family shows the member row's colour over the profile's, so both
+       * change (RLS lets a member change only their own row's colour).
+       */
+      async updateMyColor(memberId: string | null, color: string): Promise<void> {
+        await db.writeTransaction(async (tx) => {
+          await tx.execute('UPDATE profiles SET color = ? WHERE id = ?', [color, userId]);
+          if (memberId !== null) await tx.execute('UPDATE family_members SET color = ? WHERE id = ?', [color, memberId]);
+        });
+      },
+
+      /** Settings › Family (D12): owner or adult only (RLS). */
+      async renameFamily(familyId: string, name: string): Promise<void> {
+        await db.execute('UPDATE families SET name = ? WHERE id = ?', [name.trim(), familyId]);
+      },
+
+      /** Settings › Family › a child (D12): null clears it. */
+      async setChildSex(childId: string, sex: ChildSex | null): Promise<void> {
+        await db.execute('UPDATE children SET sex = ? WHERE id = ?', [sex, childId]);
       },
 
       async grantConsent(kind: string, policyVersion: string): Promise<void> {

@@ -12,6 +12,7 @@ import { registerSignOutTask } from '@/core/auth';
 import { usePowerSync } from '@/core/db';
 import { useTranslation } from '@/core/i18n';
 import { useModules } from '@/core/modules/context';
+import { useResolvedPrefs } from '@/core/prefs';
 import { systemClock } from '@/core/time';
 
 import {
@@ -32,6 +33,7 @@ const CHANGE_THROTTLE_MS = 5_000;
 export function useNotificationScheduler(): void {
   const { registry, ctx, isLoading } = useModules();
   const { t } = useTranslation();
+  const { tasks, reminders, hideDetails } = useResolvedPrefs().notifications;
 
   const replan = useRef(() => {});
   useEffect(() => {
@@ -45,12 +47,13 @@ export function useNotificationScheduler(): void {
             title: t('notifications.discreet.title'),
             body: t('notifications.discreet.body'),
           },
+          filter: { tasks, reminders, hideDetails },
         })
         .catch(() => console.warn('notification replan failed'));
     };
-    // Re-plans whenever enablement (part of ctx) or the registry changes.
+    // Re-plans whenever enablement (part of ctx), the registry or the Settings › Notifications switches change.
     replan.current();
-  }, [registry, ctx, isLoading, t]);
+  }, [registry, ctx, isLoading, t, tasks, reminders, hideDetails]);
 
   useEffect(() => {
     configureForegroundPresentation();

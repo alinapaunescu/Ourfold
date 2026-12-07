@@ -4,6 +4,7 @@ import { useRouter, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/core/i18n';
+import { gramsToPounds, useUnits } from '@/core/prefs';
 import { formatCalendarDate, formatCalendarDateLong } from '@/core/time';
 import {
   Button,
@@ -24,8 +25,6 @@ import { ChildSwitcher } from '../components/ChildSwitcher';
 import { useInfantChildren } from '../components/useInfantChildren';
 import { useUndoToast } from '../components/useUndoToast';
 import {
-  formatCm,
-  formatKg,
   growthSeries,
   sortNewestFirst,
   type Measurement,
@@ -34,6 +33,7 @@ import { useInfantWrites, useMeasurements } from '../repo';
 
 export default function GrowthScreen() {
   const { t } = useTranslation();
+  const units = useUnits();
   const router = useRouter();
   const { colors } = useTheme();
   const { selected } = useInfantChildren();
@@ -51,13 +51,9 @@ export default function GrowthScreen() {
 
   const values = (row: Measurement) =>
     [
-      row.weightG !== null
-        ? t('infant.growth.weightValue', { value: formatKg(row.weightG) })
-        : null,
-      row.lengthMm !== null
-        ? t('infant.growth.lengthValue', { value: formatCm(row.lengthMm) })
-        : null,
-      row.headMm !== null ? t('infant.growth.headValue', { value: formatCm(row.headMm) }) : null,
+      row.weightG !== null ? units.weight(row.weightG) : null,
+      row.lengthMm !== null ? units.length(row.lengthMm) : null,
+      row.headMm !== null ? t('infant.growth.headValue', { value: units.length(row.headMm) }) : null,
     ]
       .filter((value): value is string => value !== null)
       .join(' · ');
@@ -77,13 +73,14 @@ export default function GrowthScreen() {
             <LineChart
               data={weights.map((point) => ({
                 label: formatCalendarDate(point.date),
-                value: point.value / 1000,
+                // In the person's unit (D12): kilograms or pounds.
+                value: units.weightUnit === 'kg' ? point.value / 1000 : gramsToPounds(point.value),
               }))}
               labelEvery={Math.max(1, Math.ceil(weights.length / 4))}
               accessibilityLabel={`${t('infant.growth.chartWeight')}: ${weights
                 .map(
                   (point) =>
-                    `${formatCalendarDate(point.date)} ${t('infant.growth.weightValue', { value: formatKg(point.value) })}`,
+                    `${formatCalendarDate(point.date)} ${units.weight(point.value)}`,
                 )
                 .join(', ')}`}
               testID="growth-chart"

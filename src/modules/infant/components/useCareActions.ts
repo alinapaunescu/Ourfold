@@ -7,6 +7,7 @@
 import { useCallback } from 'react';
 
 import { useModuleContext } from '@/core/modules';
+import { useUnits } from '@/core/prefs';
 import type { Instant } from '@/core/time';
 import { hapticLog, hapticTap } from '@/ui';
 
@@ -29,6 +30,7 @@ export function useCareActions(feedback: Feedback, running: readonly CareEvent[]
   const { clock } = useModuleContext();
   const { targets, selected, nameOf } = useInfantChildren();
   const text = useCareText();
+  const units = useUnits();
   const { t } = text;
   const rememberStops = useMyStops((state) => state.add);
   const forgetStops = useMyStops((state) => state.remove);
@@ -110,7 +112,7 @@ export function useCareActions(feedback: Feedback, running: readonly CareEvent[]
     logBottle: (ml: number, content: BottleContent) =>
       logMoment(
         { type: 'bottle', data: { ml, content } },
-        t('infant.toast.bottle', { ml }),
+        t('infant.toast.bottle', { amount: units.volume(ml) }),
       ),
     /** A dose of a medicine the parent entered before, for the baby shown only (never "for both"). */
     logDose: (data: MedicationData) =>

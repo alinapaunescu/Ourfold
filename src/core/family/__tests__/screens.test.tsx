@@ -13,7 +13,6 @@ import AddChildScreen from '../screens/AddChildScreen';
 import ConsentScreen from '../screens/ConsentScreen';
 import CreateFamilyScreen from '../screens/CreateFamilyScreen';
 import EditChildScreen from '../screens/EditChildScreen';
-import FamilyScreen from '../screens/FamilyScreen';
 import JoinFamilyScreen from '../screens/JoinFamilyScreen';
 import StartScreen from '../screens/StartScreen';
 import SyncingScreen from '../screens/SyncingScreen';
@@ -188,23 +187,6 @@ describe('onboarding screens', () => {
 });
 
 describe('app screens', () => {
-  it('family: shows members and children, and creates an invite', async () => {
-    await render(<FamilyScreen />);
-    expect(screen.getByText('Demo Family')).toBeTruthy();
-    expect(screen.getByText('Alex (you)')).toBeTruthy();
-    expect(screen.getByText('Sam')).toBeTruthy();
-    expect(screen.getByText('Robin')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('family-invite'));
-    expect(await screen.findByText('ABC234')).toBeTruthy();
-    expect(mockApi.createInvite).toHaveBeenCalledWith('family-1');
-  });
-
-  it('family: signs out straight away when nothing is waiting to upload', async () => {
-    await render(<FamilyScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
-    expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
-  });
-
   it('add child: save stays disabled until there is a name and a date', async () => {
     await render(<AddChildScreen />);
     await fireEvent.changeText(screen.getByTestId('child-name'), 'Kit');

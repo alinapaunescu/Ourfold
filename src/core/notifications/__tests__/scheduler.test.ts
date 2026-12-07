@@ -19,6 +19,7 @@ import type {
 import {
   moduleOfIdentifier,
   planNotifications,
+  SHOW_ALL,
   SCHEDULE_LIMIT,
   type PlannedNotification,
 } from '../plan';
@@ -244,6 +245,44 @@ describe('planNotifications', () => {
         }
       }),
     );
+  });
+});
+
+describe('planNotifications: Settings › Notifications (D12)', () => {
+  const mixed: ModuleNotificationRequest[] = [
+    { ...requests('t', 1, 10)[0]!, id: 'task', kind: 'task' },
+    { ...requests('r', 1, 11)[0]!, id: 'mine', kind: 'reminder' },
+    { ...requests('n', 1, 12)[0]!, id: 'plain' },
+  ];
+  const plan = (filter: Partial<typeof SHOW_ALL>) =>
+    planNotifications(
+      [{ moduleId: 'chores', sensitive: false, requests: mixed }],
+      new Set<ModuleId>(['chores']),
+      NOW,
+      discreet,
+      UTC,
+      SCHEDULE_LIMIT,
+      { ...SHOW_ALL, ...filter },
+    );
+
+  it('shows everything by default, with the module’s own words', () => {
+    const planned = plan({});
+    expect(planned.map((n) => n.identifier)).toEqual(['chores:task', 'chores:mine', 'chores:plain']);
+    expect(planned[0]?.title).toBe('t title 0');
+  });
+
+  it('with Hide details on, every notification reads "You have an update in Ourfold"', () => {
+    const planned = plan({ hideDetails: true });
+    expect(planned).toHaveLength(3);
+    for (const n of planned) {
+      expect(n.title).toBe(discreet.title);
+      expect(n.body).toBe('You have an update in Ourfold.');
+    }
+  });
+
+  it('"Tasks for you" off drops tasks someone gave you; "Your reminders" off drops the rest', () => {
+    expect(plan({ tasks: false }).map((n) => n.identifier)).toEqual(['chores:mine', 'chores:plain']);
+    expect(plan({ reminders: false }).map((n) => n.identifier)).toEqual(['chores:task']);
   });
 });
 

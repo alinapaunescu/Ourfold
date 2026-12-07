@@ -1,5 +1,14 @@
 // Per-person prefs (D4): reading a stored config, merging a patch, and the row write (create, update, undelete).
-import { mergePrefs, parsePrefs, PREFS_MODULE_ID, prefsRowId } from '../prefs';
+import {
+  DEFAULT_NIGHT_LOOK_CHOICE,
+  DEFAULT_NOTIFICATIONS,
+  mergePrefs,
+  nightLookPrefsOf,
+  parsePrefs,
+  PREFS_MODULE_ID,
+  prefsRowId,
+  resolvePrefs,
+} from '../prefs';
 import { writePrefs } from '../repo';
 
 jest.mock('@/core/db', () => ({}));
@@ -14,6 +23,11 @@ describe('parsePrefs', () => {
     ['{"pinned": "lists", "homeOrder": ["lists", "infant"]}', { pinned: 'lists', homeOrder: ['lists', 'infant'] }],
     ['{"pinned": null}', { pinned: null }],
     ['{"theme": "dark"}', { theme: 'dark' }],
+    ['{"weightUnit": "lb", "volumeUnit": "oz", "weekStart": "sun"}', { weightUnit: 'lb', volumeUnit: 'oz', weekStart: 'sun' }],
+    ['{"weightUnit": "stone"}', {}],
+    ['{"nightLook": {"mode": "off", "from": "22:00", "to": "06:00"}}', { nightLook: { mode: 'off', from: '22:00', to: '06:00' } }],
+    ['{"nightLook": {"mode": "window", "from": "25:00", "to": "06:00"}}', {}],
+    ['{"notifications": {"hideDetails": true}}', { notifications: { hideDetails: true } }],
   ])('%s', (config, expected) => {
     expect(parsePrefs(config)).toEqual(expected);
   });
@@ -75,5 +89,29 @@ describe('writePrefs', () => {
         params: ['{"pinned":null}', 'r1'],
       },
     ]);
+  });
+});
+
+describe('resolvePrefs (D12)', () => {
+  it('fills the defaults: metric, Monday, night look 22–06, partner logs off', () => {
+    const resolved = resolvePrefs({});
+    expect(resolved.weightUnit).toBe('kg');
+    expect(resolved.volumeUnit).toBe('ml');
+    expect(resolved.weekStart).toBe('mon');
+    expect(resolved.nightLook).toEqual(DEFAULT_NIGHT_LOOK_CHOICE);
+    expect(resolved.notifications).toEqual(DEFAULT_NOTIFICATIONS);
+    expect(DEFAULT_NOTIFICATIONS.partnerLogs).toBe(false);
+    expect(DEFAULT_NOTIFICATIONS.hideDetails).toBe(false);
+  });
+
+  it('keeps stored switches and defaults the missing ones', () => {
+    const resolved = resolvePrefs({ notifications: { hideDetails: true, tasks: false } });
+    expect(resolved.notifications).toEqual({ ...DEFAULT_NOTIFICATIONS, hideDetails: true, tasks: false });
+  });
+
+  it('night look "off" has no window; "window" keeps its hours', () => {
+    expect(nightLookPrefsOf({ mode: 'off', from: '22:00', to: '06:00' }).window).toBeNull();
+    const on = nightLookPrefsOf({ mode: 'window', from: '21:00', to: '07:00' });
+    expect(on.window).toEqual({ from: '21:00', to: '07:00' });
   });
 });

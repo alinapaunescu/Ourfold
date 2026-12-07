@@ -164,6 +164,13 @@ export function isoWeekday(date: CalendarDate): number {
   return mod + 1;
 }
 
+/** The first day of the week holding `date`, for a week that starts on Monday or on Sunday (Settings, D12). */
+export function startOfWeek(date: CalendarDate, weekStart: 'mon' | 'sun'): CalendarDate {
+  const weekday = isoWeekday(date); // 1 = Monday … 7 = Sunday
+  const back = weekStart === 'mon' ? weekday - 1 : weekday % 7;
+  return addDays(date, -back);
+}
+
 // ---------------------------------------------------------------------------------------------------
 // WallTime and LocalDateTime
 // ---------------------------------------------------------------------------------------------------

@@ -3,7 +3,14 @@
 export { ensureNotificationPermission } from './expoBackend';
 export { ReminderTimingCard } from './ReminderTimingCard';
 export { requestReplan } from './replan';
-export { SCHEDULE_LIMIT, planNotifications, quietNightShift, type PlannedNotification } from './plan';
+export {
+  SCHEDULE_LIMIT,
+  SHOW_ALL,
+  planNotifications,
+  quietNightShift,
+  type NotificationFilter,
+  type PlannedNotification,
+} from './plan';
 export {
   MAX_REMINDERS,
   MORNING_TIME,

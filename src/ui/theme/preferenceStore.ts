@@ -1,5 +1,5 @@
-// The person's light/dark choice. Memory only for now: D12 loads and saves it through the `prefs` row
-// (src/core/prefs, ADR 010) and connects it to Settings › Appearance and units.
+// The person's light/dark choice, on this phone. AppShell copies it from the `prefs` row (D12, Settings › Appearance
+// and units), so it follows the person to a new phone; outside the signed-in app it stays "system".
 import { create } from 'zustand';
 
 export type ThemePreference = 'system' | 'light' | 'dark';

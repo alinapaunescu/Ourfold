@@ -111,6 +111,11 @@ export interface ModuleNotificationRequest {
    * until 07:00 (D7, "Nights stay quiet").
    */
   urgent?: boolean;
+  /**
+   * Which Settings › Notifications switch governs it (D12): 'task' for a task someone else gave you, 'reminder'
+   * (the default) for your own reminders.
+   */
+  kind?: 'task' | 'reminder';
 }
 
 /**

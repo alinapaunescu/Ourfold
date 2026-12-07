@@ -4,5 +4,6 @@ export { linkEmail, normalizeCode, normalizeEmail, sendEmailCode, verifyEmailCod
 export { classifyAuthError, type AuthErrorCode, type AuthResult } from './errors';
 export { linkGoogle, signInWithGoogle } from './google';
 export { useAuthStore, useUserId, type AuthStatus } from './store';
+export { useAccountEmail } from './useAccountEmail';
 export { getSupabase } from './supabase';
 export { secureBackend } from './secureStore';

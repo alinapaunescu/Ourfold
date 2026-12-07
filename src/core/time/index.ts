@@ -26,6 +26,7 @@ export {
   parseLocalDateTime,
   parseWallTime,
   splitLocal,
+  startOfWeek,
   toEpochDay,
   wallTime,
   wallTimeFromMinutes,

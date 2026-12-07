@@ -81,7 +81,7 @@ export function AskedCard() {
   const [only] = [...askers];
   const title =
     askers.size === 1 && only
-      ? t('chores.asks.askedTitle', { name: byId.get(only)?.name ?? t('chores.asks.someone') })
+      ? t('chores.asks.askedTitle', { name: byId.get(only)?.name ?? t('family.formerMember') })
       : t('chores.asks.askedTitleMany');
 
   return (
@@ -145,7 +145,7 @@ export function AsksCard() {
   const ctx = useModuleContext();
   const { lines } = useCreatorLines(ctx, ctx.timeZone);
   const { byId } = useMemberDirectory();
-  const name = (id: string) => byId.get(id)?.name ?? t('chores.asks.someone');
+  const name = (id: string) => byId.get(id)?.name ?? t('family.formerMember');
   return (
     <Card testID="chores-today-asks">
       <Text variant="heading">{t('chores.asks.asksTitle')}</Text>

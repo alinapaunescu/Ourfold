@@ -174,6 +174,8 @@ export const sizes = {
   rowLeadIcon: 18,
   fab: 56,
   avatar: 28,
+  /** The "You" card's avatar in Settings (D12). */
+  avatarLarge: 48,
   /** The empty state's icon circle. */
   emptyIcon: 56,
 } as const;

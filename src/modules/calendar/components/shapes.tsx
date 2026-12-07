@@ -199,7 +199,8 @@ export function TaskRow({ item }: { item: CalendarItem }) {
     item.start && !item.allDay
       ? t('calendar.byTime', { time: formatWallTime(instantToLocal(item.start, timeZone).time) })
       : t('calendar.anyTime');
-  const asker = item.askedBy ? byId.get(item.askedBy)?.name : undefined;
+  // Someone no longer in the family reads "a former member" (D12).
+  const asker = item.askedBy ? (byId.get(item.askedBy)?.name ?? t('family.formerMember')) : undefined;
   const meta = overdue
     ? t('calendar.overdueSince', {
         day: t(`calendar.weekdays.${isoWeekday(item.overdueSince ?? item.date)}`),

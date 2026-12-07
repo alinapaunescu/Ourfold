@@ -2,8 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useUserId } from '@/core/auth';
 import { useTranslation } from '@/core/i18n';
-import { deviceTimeZone, parseCalendarDate, parseTimeZoneId } from '@/core/time';
-import { EmptyState, LoadingView, Screen } from '@/ui';
+import { deviceTimeZone, isPreterm, parseCalendarDate, parseTimeZoneId } from '@/core/time';
+import { EmptyState, LoadingView, Screen, SegmentedControl, Text } from '@/ui';
 
 import { ChildForm } from '../components/ChildForm';
 import { useActiveFamily, useChild, useFamilyWrites } from '../repo';
@@ -26,6 +26,11 @@ export default function EditChildScreen() {
     );
   }
 
+  const born = child.birth_date ? parseCalendarDate(child.birth_date) : null;
+  const due = child.due_date ? parseCalendarDate(child.due_date) : null;
+  // Settings › Family › a child (D12): the corrected-age note, and the optional sex for growth charts.
+  const early = born !== null && due !== null && isPreterm(born, due);
+
   return (
     <Screen edges={['bottom']}>
       <ChildForm
@@ -42,6 +47,21 @@ export default function EditChildScreen() {
           await writes.updateChild(child, input);
           router.back();
         }}
+      />
+      <Text color="textMuted" testID="child-corrected-note">
+        {early
+          ? t('settings.child.correctedNote', { name: child.name })
+          : t('settings.child.correctedHint')}
+      </Text>
+      <Text variant="label">{t('settings.child.sexLabel')}</Text>
+      <SegmentedControl
+        segments={(['unset', 'female', 'male'] as const).map((value) => ({
+          value,
+          label: t(`settings.child.sex.${value}`),
+        }))}
+        value={child.sex ?? 'unset'}
+        onChange={(value) => void writes.setChildSex(child.id, value === 'unset' ? null : value)}
+        testID="child-sex"
       />
     </Screen>
   );
