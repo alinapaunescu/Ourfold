@@ -115,7 +115,7 @@ A phase whose gate is not ✅ must **not** start. Ask the owner instead.
 | G-g | App lock with `expo-local-authentication` (already in tech_stack §5.4) | ✅ | D13 |
 | G-h | Onboarding and joining design | ✅ approved 7 Dec 2026 (“Approve as designed”; trial and payment parts stay with M1–M3) | D15 |
 | G-i | Paid app: plan §1.3 change + `react-native-purchases` approval + after-trial rule ("read and download" or "baby logs stay free") | ⏳ **pending** | M1–M3 |
-| G-j | Firebase for Android push (manual_tasks H6) | 🟡 2026-12-07: Firebase project, Android app, `google-services.json` as EAS file variable done; FCM V1 key upload (H6 steps 3–5) and H6b secrets are the owner’s | D16 |
+| G-j | Firebase for Android push (manual_tasks H6) | ✅ 2026-12-08: Firebase project, Android app, `google-services.json` as EAS file variable, FCM V1 key in EAS and H6b secrets done; a real push reached a second Android phone | D16 |
 | G-k | Apple Developer account (iPhone builds, Apple sign-in, App Store purchases) | ⏸ paused (Android-first) | iPhone checks, M-phases on iOS |
 | G-l | A tool to turn the icon SVGs into PNGs (owner exports them, or approves a one-off `npx` rasterizer) | ⏳ ask in D14 | D14 |
 | G-m | Pregnancy, cycle and loss designs (design step 8) | ❌ not designed | Phases 9, 10 UI; "Something difficult has happened" link target |

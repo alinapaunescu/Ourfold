@@ -236,6 +236,8 @@ When you're done, tell Claude "the .env.local file is filled in".
 4. If Supabase's React Native Google guide (Claude will point you to it) says to turn on **"Skip nonce checks"** for iOS, do so.
 
 ### H6. Firebase, used only for Android push notifications (before Phase 4)
+✅ **Done 2026-12-08.** The key was uploaded on expo.dev → project → Credentials → Android → `com.ourfoldapp.app` →
+**FCM V1 service account key**, which is simpler than step 4's `eas credentials` and covers every build profile.
 1. Go to https://console.firebase.google.com → **Create a project** → pick the existing Google Cloud project **`ourfold`** from H1 → when asked about **Google Analytics, turn it OFF** (privacy) → Create.
 2. Project overview → **Add app → Android** → package name = your identifier (A4) → Register → **Download `google-services.json`** → save it into `C:\Users\Alina\Documents\HomeBase\` (Claude keeps it out of git and wires it into the cloud build). Skip the remaining SDK steps in the wizard: Claude handles the config, and we don't use other Firebase SDKs.
 3. ⚙️ **Project settings → Service accounts → Generate new private key** → this downloads a JSON key. **This one is secret.**

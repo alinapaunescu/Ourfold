@@ -82,10 +82,10 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D16: Push between parents (2026-12-07)
 
-**Status:** ⏸ built and tested locally; waiting for approval. Gate **G-j** is partly done: the Firebase project
-`ourfold`, its Android app `com.ourfoldapp.app` and `google-services.json` are set up. The FCM V1 key upload
-(manual_tasks H6 steps 3–5) is the owner's. **Migration 0024 and the function are live on `ourfold-dev`**
-(owner's OK, 2026-12-07). Real pushes reach a phone only after the key upload, the H6b secrets and a new dev build.
+**Status:** ⏸ built, live on `ourfold-dev` and checked on two Android phones; waiting for approval. Gate
+**G-j** is done for Android: the Firebase project `ourfold`, its Android app `com.ourfoldapp.app`,
+`google-services.json` and the FCM V1 key in EAS (uploaded by the owner on 2026-12-08). Migrations 0024 and 0025
+and the function are live on `ourfold-dev` (owner's OK, 2026-12-07).
 
 ### Built (tasks 1–4)
 - **Firebase (G-j), done in the built-in browser and the CLI with the owner's OK:**
@@ -180,10 +180,18 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
     `SUPABASE_API_PORT=55321 SUPABASE_DB_PORT=55322 SUPABASE_DB_SHADOW_PORT=55320 npx supabase start -x …`.
     `config.toml` is unchanged.
 
-### On-device results
-- Not run: a real push needs the FCM V1 key in EAS (owner, H6 steps 3–5), the H6b secrets, the migration and
-  function on `ourfold-dev`, and a new dev build with `google-services.json`. The phones' Today cards behave as
-  before (no client logic changed beyond one caption).
+### On-device results (2026-12-08, Claude via adb; A = Alina on emulator-5554, B = Alex on emulator-5556, new dev build 554166da with `google-services.json`, `ourfold-dev`)
+- **The build:** EAS dev build `554166da` (Android) was installed on both phones over the old one, data kept.
+  Firebase starts in the app on both. Notifications are allowed, and there's no "push skipped" warning.
+- **Tokens:** both phones saved an Android Expo push token to `push_tokens` on start (read-only query).
+- **Asked:** A made "Buy nappies" for Alex with "Tell me when it's done" on, while B's app was in the
+  background. The outbox row `asked` was claimed and **sent 1 s after the save**. B's tray showed
+  **"Alina asked you: Buy nappies · today"** from Ourfold, on the `chores` channel.
+- **Tap:** tapping the push on B opened that task ("Edit chore · Buy nappies").
+- **Finished:** B ticked it from the "Alina asked you" card on Today while A's app was in the background. The
+  row `finished` was sent in the same second, and A's tray showed **"Alex finished Buy nappies"**.
+- Not checked on a device: "…isn't done yet" (cron, every 5 minutes), "handed back", quiet nights and Hide
+  details. The Jest, pgTAP and `functions serve` checks above cover them.
 
 ### Deviations
 - **Triggers and an outbox instead of a webhook calling the function directly.** A webhook payload doesn't say
@@ -201,10 +209,9 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
   handover brief on the same function.
 
 ### Owner's steps (Android; iPhone paused)
-1. **H6 steps 3–5:** Firebase → Project settings → Service accounts → Generate new private key → `eas credentials`
-   → Android → development and production → Google Service Account → Push Notifications (FCM V1) → upload. Then
-   delete the key file and empty the Recycle Bin. You can also delete `google-services.json` from Downloads; the
-   project has its copy.
+1. ~~**H6 steps 3–5:** the FCM V1 key~~ **done** on 2026-12-08. Claude got the pages ready in Chrome. The owner
+   generated the key in Firebase and uploaded it on expo.dev (Credentials → Android → `com.ourfoldapp.app` → FCM
+   V1 service account key). Expo uses one key for every build profile. The key file is gone from Downloads.
 2. ~~Push migration 0024 and deploy `notify-family`~~ **done** with the owner's OK on 2026-12-07:
    - the dry run showed only 0024, then it was pushed;
    - `notify-family` v1 is ACTIVE with `verify_jwt` off;
@@ -215,9 +222,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 3. ~~**H6b:** two SQL lines in the SQL editor~~ **done** on 2026-12-07. Claude typed them into the owner's Chrome
    and the owner ran them. A read-only check lists `notify_family_secret` (64 characters) and `notify_family_url`
    in Vault.
-4. A new Android dev build: `eas build --profile development --platform android`. It now includes
-   `google-services.json`. Install it on both phones and allow notifications.
-5. Check: Alina gives Alex a task → Alex's phone shows "Alina asked you: …" within a minute.
+4. ~~A new Android dev build~~ **done**: build `554166da`, installed on both emulators by Claude.
+5. ~~Check: Alina gives Alex a task~~ **done**; see On-device results.
 - iPhone: paused (push on iPhone needs the Apple account, G-k).
 
 ### Open questions
@@ -225,11 +231,11 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 - Should quiet nights follow each person's own night-look hours instead of 22:00–07:00?
 
 ### Checklist (H)
-- [~] Gate G-j: Firebase and `google-services.json` done; FCM V1 key upload is the owner's
+- [x] Gate G-j (Android): Firebase, `google-services.json` and the FCM V1 key are done
 - [x] Only this phase's tasks
 - [x] `npm run verify` green; pgTAP green
 - [x] Migration pushed and function deployed only with the owner's OK (dry run first)
-- [ ] On device: waits for the owner's steps above
+- [x] On device: asked → Alex and finished → Alina arrive as real pushes on two Android phones
 - [x] Owner's steps written, iPhone steps marked "paused"
 - [x] Deviations and open questions written
 - [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
