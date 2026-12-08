@@ -82,7 +82,8 @@ Newest phase first. Each entry: what was built, deviations, owner's manual check
 
 ## D16: Push between parents (2026-12-07)
 
-**Status:** ⏸ built, live on `ourfold-dev` and checked on two Android phones; waiting for approval. Gate
+**Status:** ✅ complete. The owner replied “Approve D16” on 2026-12-08. Built, live on `ourfold-dev` and
+checked on two Android phones. Gate
 **G-j** is done for Android: the Firebase project `ourfold`, its Android app `com.ourfoldapp.app`,
 `google-services.json` and the FCM V1 key in EAS (uploaded by the owner on 2026-12-08). Migrations 0024 and 0025
 and the function are live on `ourfold-dev` (owner's OK, 2026-12-07).
@@ -238,7 +239,7 @@ and the function are live on `ourfold-dev` (owner's OK, 2026-12-07).
 - [x] On device: asked → Alex and finished → Alina arrive as real pushes on two Android phones
 - [x] Owner's steps written, iPhone steps marked "paused"
 - [x] Deviations and open questions written
-- [x] Committed (conventional message, `verify` green). **STOP and wait for approval.**
+- [x] Committed (conventional message, `verify` green). Approved by the owner on 2026-12-08.
 
 ---
 
